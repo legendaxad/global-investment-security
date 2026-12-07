@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
@@ -169,6 +169,9 @@ class NotificationOut(BaseModel):
     alert_id: uuid.UUID | None
     channel: NotificationChannel
     message: str
+    data: dict[str, Any] | None = Field(
+        default=None, description="Alert facts (symbol, condition, threshold, price, change_pct) for localized display"
+    )
     status: NotificationStatus
     created_at: UtcDatetime
     sent_at: UtcDatetime | None

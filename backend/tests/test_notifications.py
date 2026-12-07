@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Notification, NotificationChannel, User
+from app.models.features import NotificationStatus
 from tests.conftest import auth_for
 
 API = "/api/v1/notifications"
@@ -61,3 +62,18 @@ async def test_mark_read(client: AsyncClient, auth_headers: dict[str, str], db: 
     again = await client.post(f"{API}/{item['id']}/read", headers=auth_headers)
     assert again.json()["read_at"] == resp.json()["read_at"]  # idempotent
     assert (await client.post(f"{API}/999999/read", headers=auth_headers)).status_code == 404
+
+
+async def test_expired_and_alert_data_are_listed(
+    client: AsyncClient, auth_headers: dict[str, str], db: AsyncSession
+) -> None:
+    user = await db.scalar(select(User).where(User.email == "alice@example.com"))
+    assert user is not None
+    data = {"v": 1, "symbol": "AAPL", "condition": "price_above", "threshold": "200.0000", "price": 201.3, "change_pct": 1.2}
+    db.add(Notification(user_id=user.id, channel=NotificationChannel.telegram, message="old", status=NotificationStatus.expired))
+    await db.commit()
+    db.add(Notification(user_id=user.id, channel=NotificationChannel.telegram, message="new", data=data))
+    await db.commit()
+    items = (await client.get(API, headers=auth_headers)).json()["items"]
+    assert [(n["message"], n["status"], n["data"]) for n in items] == [("new", "queued", data), ("old", "expired", None)]
+    assert (await client.get(f"{API}?limit=1", headers=auth_headers)).json()["items"][0]["data"]["symbol"] == "AAPL"

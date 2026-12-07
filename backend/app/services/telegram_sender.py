@@ -8,8 +8,10 @@ One run:
   3. outcome:  sent -> status sent  |  429 -> pause all sending for retry_after, leave queued
                403 (bot blocked) -> failed + unlink  |  other -> attempts += 1 with backoff,
                failed after NOTIFY_MAX_ATTEMPTS
-Notifications of users without a telegram_id are not selected at all: they stay queued for
-other channels and never count as failures. Sending is capped globally at
+Before each batch, queued Telegram notifications older than NOTIFY_MAX_AGE_HOURS become
+"expired" and are never sent. Notifications of users without a telegram_id are not
+selected: they stay queued (until they expire) and never count as failures. Text is
+rendered in the user's language at send time (app.services.alert_messages). Sending is capped globally at
 TELEGRAM_MESSAGES_PER_SECOND by the shared Redis limiter.
 """
 
@@ -23,7 +25,7 @@ from enum import StrEnum
 
 import httpx
 from redis.asyncio import Redis
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
@@ -33,6 +35,8 @@ from app.models.features import Notification, NotificationChannel, NotificationS
 from app.models.user import AuditEvent, User
 from app.providers.errors import ProviderRateLimited
 from app.providers.http import get_http_client, redact
+from app.services.alert_messages import notification_text
+from app.services.alert_messages import title as alert_title
 from app.services.audit import write_audit
 
 logger = logging.getLogger(__name__)
@@ -88,13 +92,18 @@ class TelegramSender:
         return SendOutcome(SendResult.error, reason=f"HTTP {status} {description}".strip())
 
 
-def render(notification_text: str) -> str:
-    """The Telegram HTML message. Every dynamic part is escaped."""
-    return f"\U0001f514 <b>Price alert</b>\n{html.escape(notification_text, quote=False)}"
+def render(notification: Notification, language: str | None) -> str:
+    """The Telegram HTML message in the user's language. Every dynamic part is escaped.
+
+    Rows with structured `data` are rendered in `language`; older rows send their stored text.
+    """
+    text = notification_text(notification.message, notification.data, language)
+    return f"\U0001f514 <b>{html.escape(alert_title(language))}</b>\n{html.escape(text, quote=False)}"
 
 
 @dataclass
 class SendSummary:
+    expired: int = 0
     picked: int = 0
     sent: int = 0
     retried: int = 0
@@ -106,7 +115,7 @@ class SendSummary:
 
     def __str__(self) -> str:
         return (
-            f"send_telegram: picked={self.picked} sent={self.sent} retry={self.retried} "
+            f"send_telegram: expired={self.expired} picked={self.picked} sent={self.sent} retry={self.retried} "
             f"failed={self.failed} blocked={self.blocked} locked={self.skipped_locked}"
             f"{' rate_limited' if self.rate_limited else ''} in {self.duration_ms}ms"
         )
@@ -114,6 +123,30 @@ class SendSummary:
 
 def _backoff(attempts: int) -> timedelta:
     return timedelta(seconds=settings.NOTIFY_RETRY_BASE_SECONDS * 2 ** (attempts - 1))
+
+
+async def expire_old(session_factory: async_sessionmaker[AsyncSession], now: datetime) -> int:
+    """Mark queued Telegram notifications older than NOTIFY_MAX_AGE_HOURS as expired.
+
+    A day-old price alert is no longer useful, so it is never sent; it stays visible in
+    GET /notifications with status "expired". Applies whether or not the user has linked
+    Telegram, so nothing waits in the queue forever.
+    """
+    async with session_factory() as db, db.begin():
+        result = await db.execute(
+            update(Notification)
+            .where(
+                Notification.status == NotificationStatus.queued,
+                Notification.channel == NotificationChannel.telegram,
+                Notification.created_at < now - timedelta(hours=settings.NOTIFY_MAX_AGE_HOURS),
+            )
+            .values(status=NotificationStatus.expired, next_attempt_at=None)
+            .execution_options(synchronize_session=False)
+        )
+    expired = result.rowcount or 0
+    if expired:
+        logger.info("send_telegram: expired %s notification(s) older than %sh", expired, settings.NOTIFY_MAX_AGE_HOURS)
+    return expired
 
 
 async def _pending_ids(session_factory: async_sessionmaker[AsyncSession], now: datetime) -> list[int]:
@@ -126,7 +159,6 @@ async def _pending_ids(session_factory: async_sessionmaker[AsyncSession], now: d
                 Notification.channel == NotificationChannel.telegram,
                 User.telegram_id.is_not(None),
                 or_(Notification.next_attempt_at.is_(None), Notification.next_attempt_at <= now),
-                Notification.created_at >= now - timedelta(hours=settings.NOTIFY_MAX_AGE_HOURS),
             )
             .order_by(Notification.id)
             .limit(settings.NOTIFY_BATCH_SIZE)
@@ -159,7 +191,7 @@ async def _deliver_one(
             return None
 
         await limiter.acquire(LIMITER_NAME, max_wait=5)
-        outcome = await sender.send_message(user.telegram_id, render(notification.message))
+        outcome = await sender.send_message(user.telegram_id, render(notification, user.language.value))
         now = utcnow()
         if outcome.result is SendResult.sent:
             notification.status = NotificationStatus.sent
@@ -205,7 +237,9 @@ async def send_telegram_notifications(
     started = time.monotonic()
     summary = SendSummary()
     limiter = ProviderLimiter(redis, {LIMITER_NAME: settings.TELEGRAM_MESSAGES_PER_SECOND}, window_seconds=1)
-    ids = await _pending_ids(session_factory, now or utcnow())
+    now = now or utcnow()
+    summary.expired = await expire_old(session_factory, now)
+    ids = await _pending_ids(session_factory, now)
     summary.picked = len(ids)
     for notification_id in ids:
         try:
@@ -229,7 +263,8 @@ async def run_send_telegram(
 ) -> SendSummary | str:
     """The job body: skip when not configured, paused after a 429, or already running."""
     if sender is None:
-        return "skipped: TELEGRAM_BOT_TOKEN not set"
+        expired = await expire_old(session_factory, utcnow())  # nothing waits forever
+        return f"skipped: TELEGRAM_BOT_TOKEN not set (expired={expired})"
     if (pause := await redis.ttl(PAUSE_KEY)) > 0:
         return f"skipped: Telegram asked us to wait ({pause}s left)"
     token = uuid.uuid4().hex
@@ -237,7 +272,7 @@ async def run_send_telegram(
         return "skipped: previous run still in progress"
     try:
         summary = await send_telegram_notifications(session_factory, redis, sender)
-        if summary.picked:
+        if summary.picked or summary.expired:
             logger.info("%s", summary)
         return summary
     finally:

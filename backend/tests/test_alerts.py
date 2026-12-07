@@ -209,6 +209,8 @@ async def test_notification_row_and_message(
 
     [n] = await notifications(db)
     assert n.message == "AAPL is $201.30, above your alert at $200.00 (+1.2% today). Delayed data. Not financial advice."
+    # The facts are stored too, so the text can be rendered in the user's language later.
+    assert n.data == {"v": 1, "symbol": "AAPL", "condition": "price_above", "threshold": "200.0000", "price": 201.3, "change_pct": 1.2}
     assert n.status == NotificationStatus.queued and n.channel == NotificationChannel.push and n.user_id == user_id
 
 
@@ -345,3 +347,15 @@ async def test_second_worker_with_same_data_does_not_fire_again(
     second = await check_alerts(session_factory, fetch, now=NOW)
     assert (first.triggered, second.triggered, second.skipped_cooldown) == (1, 0, 1)
     assert len(await notifications(db)) == 1
+
+
+@pytest.mark.parametrize("language", ["en", "uz", "ko", "ru"])
+@pytest.mark.parametrize("condition", list(AlertCondition))
+def test_every_language_renders_every_condition(language: str, condition: AlertCondition) -> None:
+    from app.services.alert_messages import TEMPLATES, AlertData, render_alert
+
+    for change_pct in (2.5, -2.5, None):
+        text = render_alert(AlertData(symbol="AAPL", condition=condition, threshold=Decimal("2"), price=10.5, change_pct=change_pct), language)
+        assert text.startswith("AAPL") and "$10.50" in text
+        assert text.endswith(TEMPLATES[language]["disclaimer"])
+    assert set(TEMPLATES[language]) == set(TEMPLATES["en"])

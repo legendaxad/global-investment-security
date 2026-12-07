@@ -35,6 +35,7 @@ from app.models.market import Stock
 from app.models.user import User
 from app.providers.base import Quote
 from app.providers.errors import ProviderError, SymbolNotFound
+from app.services.alert_messages import AlertData, render_alert
 from app.services.market_data import Fetched, MarketDataService
 from app.services.watchlists import find_stock
 
@@ -44,7 +45,6 @@ PRICE_CONDITIONS = {AlertCondition.price_above, AlertCondition.price_below}
 PCT_CONDITIONS = {AlertCondition.pct_change_up, AlertCondition.pct_change_down}
 PRICE_MIN, PRICE_MAX = Decimal("0.01"), Decimal("1000000")
 PCT_MIN, PCT_MAX = Decimal("0.1"), Decimal("50")
-NOTIFICATION_DISCLAIMER = "Delayed data. Not financial advice."
 RUN_LOCK_KEY = "lock:check_alerts"
 LAST_RUN_KEY = "check_alerts:recent_run"
 
@@ -202,23 +202,14 @@ def is_triggered(condition: AlertCondition, threshold: Decimal, quote: Quote) ->
     return pct <= -threshold  # pct_change_down
 
 
-def _money(value: Decimal | float) -> str:
-    return f"${Decimal(str(value)):,.2f}"
+def alert_data(symbol: str, condition: AlertCondition, threshold: Decimal, quote: Quote) -> AlertData:
+    """The facts stored on the notification, rendered per language at send time."""
+    return AlertData(symbol=symbol, condition=condition, threshold=threshold, price=quote.price, change_pct=quote.change_pct)
 
 
 def build_message(symbol: str, condition: AlertCondition, threshold: Decimal, quote: Quote) -> str:
-    """Human-readable notification text, always ending with the disclaimer."""
-    change = f" ({quote.change_pct:+.1f}% today)" if quote.change_pct is not None else ""
-    price = _money(quote.price)
-    if condition is AlertCondition.price_above:
-        text = f"{symbol} is {price}, above your alert at {_money(threshold)}{change}."
-    elif condition is AlertCondition.price_below:
-        text = f"{symbol} is {price}, below your alert at {_money(threshold)}{change}."
-    elif condition is AlertCondition.pct_change_up:
-        text = f"{symbol} is up {quote.change_pct:.1f}% today (at {price}), past your +{threshold:.1f}% alert."
-    else:
-        text = f"{symbol} is down {abs(quote.change_pct or 0):.1f}% today (at {price}), past your -{threshold:.1f}% alert."
-    return f"{text} {NOTIFICATION_DISCLAIMER}"
+    """English notification text (stored in `message`), always ending with the disclaimer."""
+    return render_alert(alert_data(symbol, condition, threshold, quote), "en")
 
 
 @dataclass
@@ -286,12 +277,14 @@ async def _process_alert(
             return
 
         alert.last_triggered_at = now
+        data = alert_data(symbol, alert.condition, Decimal(alert.threshold), quote)
         db.add(
             Notification(
                 user_id=alert.user_id,
                 alert_id=alert.id,
                 channel=alert.channel,
-                message=build_message(symbol, alert.condition, Decimal(alert.threshold), quote),
+                message=render_alert(data, "en"),
+                data=data.to_json(),
                 status=NotificationStatus.queued,
             )
         )

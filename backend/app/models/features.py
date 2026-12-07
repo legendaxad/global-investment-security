@@ -4,8 +4,10 @@ import enum
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     ForeignKey,
@@ -46,6 +48,7 @@ class NotificationStatus(enum.StrEnum):
     queued = "queued"
     sent = "sent"
     failed = "failed"
+    expired = "expired"  # too old to be useful; never sent
 
 
 class Watchlist(CreatedAtMixin, Base):
@@ -131,7 +134,10 @@ class Notification(CreatedAtMixin, Base):
     channel: Mapped[NotificationChannel] = mapped_column(
         pg_enum(NotificationChannel, "notification_channel"), nullable=False
     )
-    message: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)  # English text
+    # Structured alert facts (app.services.alert_messages.AlertData), rendered in the user's
+    # language at send time. NULL for rows created before it existed: `message` is sent.
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     status: Mapped[NotificationStatus] = mapped_column(
         pg_enum(NotificationStatus, "notification_status"),
         default=NotificationStatus.queued,

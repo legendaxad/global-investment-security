@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.models import Notification, User
 from app.models.base import utcnow
 from app.models.features import NotificationChannel, NotificationStatus
-from app.models.user import AuditEvent, AuditLog
+from app.models.user import AuditEvent, AuditLog, Language
 from app.services.telegram_sender import (
     PAUSE_KEY,
     TelegramSender,
@@ -38,8 +38,12 @@ async def sender() -> TelegramSender:
     return sender
 
 
-async def add_user(db: AsyncSession, email: str, telegram_id: int | None) -> uuid.UUID:
-    user = User(email=email, password_hash="x", display_name=email.split("@")[0], telegram_id=telegram_id)
+async def add_user(
+    db: AsyncSession, email: str, telegram_id: int | None, language: Language = Language.en
+) -> uuid.UUID:
+    user = User(
+        email=email, password_hash="x", display_name=email.split("@")[0], telegram_id=telegram_id, language=language
+    )
     db.add(user)
     await db.commit()
     return user.id
@@ -187,7 +191,6 @@ async def test_users_without_telegram_and_other_channels_are_skipped(
     skipped = [
         await queue(db, unlinked),
         await queue(db, linked, channel=NotificationChannel.push),
-        await queue(db, linked, created_at=utcnow() - timedelta(hours=25)),  # too old to be useful
     ]
     wanted = await queue(db, linked)
 
@@ -271,3 +274,137 @@ def test_worker_schedules_delivery_every_10_seconds() -> None:
     assert schedule(10) == {"second": {0, 10, 20, 30, 40, 50}}
     names = {job.name for job in WorkerSettings.cron_jobs}
     assert names == {"cron:check_alerts", "cron:send_telegram_notifications"}
+
+
+# --- translated alert text -------------------------------------------------------------------
+
+DATA = {"v": 1, "symbol": "AAPL", "condition": "price_above", "threshold": "200.0000", "price": 201.3, "change_pct": 1.2}
+ENGLISH = "AAPL is $201.30, above your alert at $200.00 (+1.2% today). Delayed data. Not financial advice."
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "body"),
+    [
+        (Language.en, "Price alert", ENGLISH),
+        (Language.uz, "Narx ogohlantirishi",
+         "AAPL narxi $201.30, ogohlantirishingizdagi $200.00 dan yuqori (bugun +1.2%). "
+         "Kechiktirilgan ma’lumot. Moliyaviy maslahat emas."),
+        (Language.ko, "가격 알림",
+         "AAPL 현재 $201.30, 알림 기준 $200.00 이상입니다 (오늘 +1.2%). 지연된 데이터입니다. 투자 조언이 아닙니다."),
+        (Language.ru, "Ценовое оповещение",
+         "AAPL стоит $201.30, выше вашего порога $200.00 (+1.2% за день). "
+         "Данные с задержкой. Не является финансовым советом."),
+    ],
+)
+async def test_alert_text_rendered_in_users_language_at_send_time(
+    session_factory: async_sessionmaker[AsyncSession],
+    db: AsyncSession,
+    redis: fakeredis.FakeAsyncRedis,
+    sender: TelegramSender,
+    respx_mock: respx.MockRouter,
+    language: Language,
+    title: str,
+    body: str,
+) -> None:
+    route = respx_mock.post(SEND_URL).mock(return_value=OK)
+    user = await add_user(db, "a@example.com", 4242, language)
+    await queue(db, user, message=ENGLISH, data=DATA)
+    await send_telegram_notifications(session_factory, redis, sender)
+    assert json.loads(route.calls.last.request.content)["text"] == f"\U0001f514 <b>{title}</b>\n{body}"
+
+
+async def test_language_is_read_when_sending_not_when_queued(
+    session_factory: async_sessionmaker[AsyncSession],
+    db: AsyncSession,
+    redis: fakeredis.FakeAsyncRedis,
+    sender: TelegramSender,
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.post(SEND_URL).mock(return_value=OK)
+    user_id = await add_user(db, "a@example.com", 4242, Language.en)
+    await queue(db, user_id, message=ENGLISH, data=DATA)
+    user = await db.get(User, user_id)
+    user.language = Language.uz  # type: ignore[union-attr]  (e.g. /lang uz after the alert fired)
+    await db.commit()
+    await send_telegram_notifications(session_factory, redis, sender)
+    assert "ogohlantirishingizdagi" in json.loads(route.calls.last.request.content)["text"]
+
+
+@pytest.mark.parametrize("data", [None, {}, {"symbol": "AAPL"}, {"v": 1, "symbol": "AAPL", "condition": "nope"}])
+async def test_rows_without_usable_data_send_stored_text(
+    session_factory: async_sessionmaker[AsyncSession],
+    db: AsyncSession,
+    redis: fakeredis.FakeAsyncRedis,
+    sender: TelegramSender,
+    respx_mock: respx.MockRouter,
+    data: dict | None,
+) -> None:
+    route = respx_mock.post(SEND_URL).mock(return_value=OK)
+    user = await add_user(db, "a@example.com", 4242, Language.ru)
+    nid = await queue(db, user, message="Old plain text <kept> as is", data=data)
+    await send_telegram_notifications(session_factory, redis, sender)
+    text = json.loads(route.calls.last.request.content)["text"]
+    assert text == "\U0001f514 <b>Ценовое оповещение</b>\nOld plain text &lt;kept&gt; as is"
+    assert (await reload(db, nid)).status is NotificationStatus.sent
+
+
+async def test_dynamic_values_in_data_are_escaped(
+    session_factory: async_sessionmaker[AsyncSession],
+    db: AsyncSession,
+    redis: fakeredis.FakeAsyncRedis,
+    sender: TelegramSender,
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.post(SEND_URL).mock(return_value=OK)
+    user = await add_user(db, "a@example.com", 4242)
+    await queue(db, user, message="x", data=DATA | {"symbol": "<b>X&Y</b>"})
+    await send_telegram_notifications(session_factory, redis, sender)
+    text = json.loads(route.calls.last.request.content)["text"]
+    assert "&lt;b&gt;X&amp;Y&lt;/b&gt; is $201.30" in text and "<b>X" not in text
+
+
+# --- expiry ----------------------------------------------------------------------------------
+
+
+async def test_old_queued_notifications_expire_and_are_never_sent(
+    session_factory: async_sessionmaker[AsyncSession],
+    db: AsyncSession,
+    redis: fakeredis.FakeAsyncRedis,
+    sender: TelegramSender,
+    respx_mock: respx.MockRouter,
+) -> None:
+    route = respx_mock.post(SEND_URL).mock(return_value=OK)
+    linked = await add_user(db, "tg@example.com", 4242)
+    unlinked = await add_user(db, "no-tg@example.com", None)
+    old = utcnow() - timedelta(hours=25)
+    old_linked = await queue(db, linked, created_at=old)
+    old_unlinked = await queue(db, unlinked, created_at=old)
+    old_push = await queue(db, linked, channel=NotificationChannel.push, created_at=old)
+    old_retrying = await queue(db, linked, created_at=old, attempts=1, next_attempt_at=utcnow())
+    old_sent = await queue(db, linked, created_at=old, status=NotificationStatus.sent)
+    fresh = await queue(db, linked, created_at=utcnow() - timedelta(hours=23))
+
+    summary = await send_telegram_notifications(session_factory, redis, sender)
+    assert (summary.expired, summary.sent) == (3, 1)
+    assert route.call_count == 1
+    statuses = {nid: (await reload(db, nid)).status for nid in (old_linked, old_unlinked, old_push, old_retrying, old_sent, fresh)}
+    assert statuses == {
+        old_linked: NotificationStatus.expired,
+        old_unlinked: NotificationStatus.expired,
+        old_push: NotificationStatus.queued,  # other channels are not ours to expire
+        old_retrying: NotificationStatus.expired,
+        old_sent: NotificationStatus.sent,
+        fresh: NotificationStatus.sent,
+    }
+    # Expired stays expired: later runs never pick it up.
+    assert (await send_telegram_notifications(session_factory, redis, sender)).picked == 0
+    assert route.call_count == 1
+
+
+async def test_expiry_runs_even_without_a_bot_token(
+    session_factory: async_sessionmaker[AsyncSession], db: AsyncSession, redis: fakeredis.FakeAsyncRedis
+) -> None:
+    user = await add_user(db, "tg@example.com", 4242)
+    nid = await queue(db, user, created_at=utcnow() - timedelta(days=3))
+    assert "expired=1" in str(await run_send_telegram(session_factory, redis, None))
+    assert (await reload(db, nid)).status is NotificationStatus.expired

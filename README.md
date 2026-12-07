@@ -181,8 +181,12 @@ phone ──Telegram── bot container ──HTTP (Docker network)──> back
 - Delivery: the worker job `send_telegram_notifications` (every `NOTIFY_INTERVAL_SECONDS`)
   sends queued alert notifications. 429: waits `retry_after`. 403 (user blocked the bot):
   marks failed and unlinks. Other errors: retried with backoff, failed after 3 attempts.
-  At most `TELEGRAM_MESSAGES_PER_SECOND` (default 20) across all workers. Queued
-  notifications older than 24 hours are not sent to Telegram.
+  At most `TELEGRAM_MESSAGES_PER_SECOND` (default 20) across all workers.
+- Alert text is rendered in the user's language (en, uz, ko, ru) when it is sent, from the
+  structured `notifications.data` (symbol, condition, threshold, price, change_pct). `message`
+  keeps the English text; older rows without `data` are sent as stored.
+- Queued Telegram notifications older than 24 hours (`NOTIFY_MAX_AGE_HOURS`) get status
+  `expired`: never sent, still listed by `GET /notifications`.
 
 > **Production (Week 5): Nginx must block `/api/v1/internal/` from the internet**, e.g.
 > `location /api/v1/internal/ { return 404; }`. Those routes trust the bot secret and are
