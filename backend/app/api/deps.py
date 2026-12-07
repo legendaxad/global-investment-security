@@ -1,18 +1,22 @@
-"""Shared API dependencies: client info and the current user."""
+"""Shared API dependencies: client info, the current user and market data."""
 
 import uuid
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Path, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import rate_limit
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.redis import get_redis
 from app.core.security import TokenError, decode_access_token
 from app.models.user import User
+from app.providers.registry import Providers, build_providers
 from app.services.auth_service import ClientInfo
+from app.services.market_data import MarketDataService
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 RedisClient = Annotated[Redis, Depends(get_redis)]
@@ -64,3 +68,48 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+# --- Market data -------------------------------------------------------------
+
+
+def get_providers(redis: RedisClient) -> Providers:
+    """Providers configured in settings (tests override this or the settings)."""
+    return build_providers(redis)
+
+
+def get_market_data(
+    db: DbSession, redis: RedisClient, providers: Annotated[Providers, Depends(get_providers)]
+) -> MarketDataService:
+    """The market data service for this request."""
+    return MarketDataService(redis, db, providers)
+
+
+async def market_rate_limit(user: CurrentUser, redis: RedisClient) -> User:
+    """Per-user limit on market data endpoints (fixed 60-second window)."""
+    key = f"api:market:user:{user.id}"
+    count = await rate_limit.hit(redis, key, 60)
+    if count > settings.MARKET_REQUESTS_PER_MINUTE:
+        _, retry_after = await rate_limit.get_count(redis, key)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Slow down.",
+            headers={"Retry-After": str(max(retry_after, 1))},
+        )
+    return user
+
+
+MarketData = Annotated[MarketDataService, Depends(get_market_data)]
+
+
+def symbol_path(
+    symbol: Annotated[
+        str,
+        Path(min_length=1, max_length=16, pattern=r"^[A-Za-z0-9.\-]{1,16}$", examples=["AAPL"]),
+    ],
+) -> str:
+    """Validate a symbol path parameter; lowercase is accepted and uppercased."""
+    return symbol.upper()
+
+
+Symbol = Annotated[str, Depends(symbol_path)]

@@ -10,6 +10,13 @@ os.environ.update(
         "REDIS_URL": "redis://localhost:6379/15",
         "JWT_SECRET": "test-secret-that-is-at-least-32-characters-long",
         "CORS_ORIGINS": "http://localhost:3000",
+        # Fake keys: tests mock every HTTP call with respx and never reach real APIs.
+        "FINNHUB_API_KEY": "test-finnhub-key-S3CRET-1234",
+        "FINNHUB_BASE_URL": "https://finnhub.io/api/v1",
+        "MASSIVE_API_KEY": "test-massive-key-S3CRET-5678",
+        "MASSIVE_BASE_URL": "https://api.massive.com",
+        "PROVIDER_RETRY_BACKOFF_SECONDS": "0",
+        "PROVIDER_MAX_WAIT_SECONDS": "0",
     }
 )
 
@@ -27,11 +34,23 @@ from sqlalchemy.ext.asyncio import (  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.core.database import get_db  # noqa: E402
+from app.models import Exchange, Stock  # noqa: E402
+from app.providers.http import close_http_clients  # noqa: E402
+from app.scripts.seed_exchanges import EXCHANGES  # noqa: E402
 from app.core.redis import get_redis  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
 
 PASSWORD = "correct horse battery"
+FINNHUB = "https://finnhub.io/api/v1"
+MASSIVE = "https://api.massive.com"
+
+
+@pytest.fixture(autouse=True)
+async def _close_provider_clients() -> AsyncIterator[None]:
+    """Shared httpx clients are per event loop; close them after every test."""
+    yield
+    await close_http_clients()
 
 
 @pytest.fixture
@@ -108,3 +127,30 @@ async def login_user(
     resp = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, resp.text
     return resp.json()
+
+
+@pytest.fixture
+async def exchanges(db: AsyncSession) -> dict[str, int]:
+    """Insert the 4 exchanges (migrations do this in real databases)."""
+    rows = [Exchange(**row) for row in EXCHANGES]
+    db.add_all(rows)
+    await db.commit()
+    return {row.code: row.id for row in rows}
+
+
+async def add_stock(
+    db: AsyncSession, exchange_id: int, symbol: str, name: str, asset_type: str = "Common Stock"
+) -> Stock:
+    """Insert one stock row."""
+    stock = Stock(exchange_id=exchange_id, symbol=symbol, name=name, currency="USD", asset_type=asset_type)
+    db.add(stock)
+    await db.commit()
+    return stock
+
+
+@pytest.fixture
+async def auth_headers(client: AsyncClient) -> dict[str, str]:
+    """Register + log in a user and return the Authorization header."""
+    await register_user(client)
+    tokens = await login_user(client)
+    return {"Authorization": f"Bearer {tokens['access_token']}"}

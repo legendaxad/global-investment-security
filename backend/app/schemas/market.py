@@ -1,0 +1,49 @@
+"""Response schemas for market data endpoints. Every one carries the disclaimer."""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.providers.base import Candle, CompanyProfile, KeyMetrics, Quote, SymbolMatch
+from app.services.market_data import DISCLAIMER, OverviewItem
+
+
+class MarketResponse(BaseModel):
+    """Base for market responses."""
+
+    disclaimer: str = DISCLAIMER
+
+
+class Freshness(BaseModel):
+    """Where the data came from."""
+
+    cached: bool
+    stale: bool
+    as_of: datetime
+
+
+class SearchResponse(MarketResponse):
+    query: str
+    results: list[SymbolMatch]
+
+
+class QuoteResponse(Quote, Freshness, MarketResponse):
+    """Quote fields plus cached / stale / as_of."""
+
+
+class StockDetailResponse(Freshness, MarketResponse):
+    symbol: str
+    profile: CompanyProfile
+    metrics: KeyMetrics | None
+
+
+class CandlesResponse(Freshness, MarketResponse):
+    symbol: str
+    range: Literal["1M", "3M", "6M", "1Y", "2Y"]
+    interval: Literal["1d"]
+    candles: list[Candle]
+
+
+class OverviewResponse(Freshness, MarketResponse):
+    items: list[OverviewItem]

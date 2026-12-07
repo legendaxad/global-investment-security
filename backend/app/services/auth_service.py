@@ -113,10 +113,14 @@ async def login(
     email = str(data.email).lower()
     ip_email_key, ip_key = _login_keys(client.ip, email)
 
-    # 1. Rate limit: block once either counter has reached the maximum.
-    for key in (ip_email_key, ip_key):
+    # 1. Rate limit: block once either counter has reached its maximum.
+    limits = (
+        (ip_email_key, settings.LOGIN_MAX_ATTEMPTS),
+        (ip_key, settings.LOGIN_MAX_ATTEMPTS_PER_IP),
+    )
+    for key, max_attempts in limits:
         count, retry_after = await rate_limit.get_count(redis, key)
-        if count >= settings.LOGIN_MAX_ATTEMPTS:
+        if count >= max_attempts:
             await write_audit(
                 db,
                 AuditEvent.login_rate_limited,

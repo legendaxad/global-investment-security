@@ -1,0 +1,177 @@
+"""Finnhub client (free plan): quote, search, profile2, metrics and the US symbol list.
+
+/stock/candle is premium on the free plan, so candles come from Massive instead.
+"""
+
+from datetime import UTC, date, datetime
+from typing import Any
+
+import httpx
+
+from app.core.provider_limiter import ProviderLimiter
+from app.providers.base import CompanyProfile, KeyMetrics, ListedSymbol, Quote, SymbolMatch
+from app.providers.errors import ProviderError, SymbolNotFound
+from app.providers.http import ProviderHttp
+
+NAME = "finnhub"
+
+
+def _num(value: Any) -> float | None:
+    """Return a float, or None for missing / non-numeric values."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _first(data: dict[str, Any], *keys: str) -> float | None:
+    """Return the first numeric value found among keys."""
+    for key in keys:
+        value = _num(data.get(key))
+        if value is not None:
+            return value
+    return None
+
+
+def _parse_date(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(value) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_quote(symbol: str, data: dict[str, Any]) -> Quote:
+    """Normalise /quote. Finnhub returns all zeros for unknown symbols."""
+    price = _num(data.get("c"))
+    if not price:
+        raise SymbolNotFound(symbol)
+    ts = data.get("t")
+    return Quote(
+        symbol=symbol,
+        price=price,
+        change=_num(data.get("d")),
+        change_pct=_num(data.get("dp")),
+        high=_num(data.get("h")),
+        low=_num(data.get("l")),
+        open=_num(data.get("o")),
+        prev_close=_num(data.get("pc")),
+        ts=datetime.fromtimestamp(ts, UTC) if ts else None,
+        delayed=True,
+        source=NAME,
+    )
+
+
+def parse_profile(symbol: str, data: dict[str, Any]) -> CompanyProfile:
+    """Normalise /stock/profile2. marketCapitalization is in millions; convert it."""
+    if not data or not data.get("name"):
+        raise SymbolNotFound(symbol)
+    cap_millions = _num(data.get("marketCapitalization"))
+    return CompanyProfile(
+        symbol=symbol,
+        name=data["name"],
+        exchange=data.get("exchange") or None,
+        currency=data.get("currency") or None,
+        country=data.get("country") or None,
+        industry=data.get("finnhubIndustry") or None,
+        market_cap=cap_millions * 1_000_000 if cap_millions is not None else None,
+        logo_url=data.get("logo") or None,
+        website=data.get("weburl") or None,
+        ipo_date=_parse_date(data.get("ipo")),
+    )
+
+
+def parse_metrics(data: dict[str, Any]) -> KeyMetrics:
+    """Normalise /stock/metric?metric=all. Missing values become None (common for ETFs)."""
+    m = data.get("metric") or {}
+    return KeyMetrics(
+        pe=_first(m, "peTTM", "peBasicExclExtraTTM", "peExclExtraTTM"),
+        eps=_first(m, "epsTTM", "epsBasicExclExtraItemsTTM", "epsExclExtraItemsTTM"),
+        dividend_yield=_first(m, "currentDividendYieldTTM", "dividendYieldIndicatedAnnual"),
+        week52_high=_first(m, "52WeekHigh"),
+        week52_low=_first(m, "52WeekLow"),
+        beta=_first(m, "beta"),
+    )
+
+
+class FinnhubProvider:
+    """Async Finnhub client. Implements QuoteProvider and SymbolListProvider."""
+
+    name = NAME
+
+    def __init__(
+        self,
+        api_key: str,
+        client: httpx.AsyncClient,
+        limiter: ProviderLimiter,
+        *,
+        max_wait: float = 5.0,
+        retries: int = 2,
+        backoff: float = 0.5,
+    ) -> None:
+        # The key travels in a header, never in the URL, so it cannot end up in URL logs.
+        self.http = ProviderHttp(
+            NAME,
+            client,
+            limiter,
+            auth_headers={"X-Finnhub-Token": api_key},
+            secret=api_key,
+            max_wait=max_wait,
+            retries=retries,
+            backoff=backoff,
+        )
+
+    async def aclose(self) -> None:
+        """The HTTP client is shared and closed at app shutdown."""
+
+    async def get_quote(self, symbol: str) -> Quote:
+        data = await self.http.get_json("/quote", {"symbol": symbol}, symbol=symbol)
+        return parse_quote(symbol, _as_dict(data))
+
+    async def search(self, query: str) -> list[SymbolMatch]:
+        data = _as_dict(await self.http.get_json("/search", {"q": query, "exchange": "US"}))
+        matches: list[SymbolMatch] = []
+        for item in data.get("result") or []:
+            symbol = item.get("symbol") or item.get("displaySymbol")
+            if not symbol:
+                continue
+            matches.append(
+                SymbolMatch(
+                    symbol=symbol,
+                    name=item.get("description") or symbol,
+                    type=item.get("type") or None,
+                    exchange=None,
+                )
+            )
+        return matches
+
+    async def get_profile(self, symbol: str) -> CompanyProfile:
+        data = await self.http.get_json("/stock/profile2", {"symbol": symbol}, symbol=symbol)
+        return parse_profile(symbol, _as_dict(data))
+
+    async def get_metrics(self, symbol: str) -> KeyMetrics:
+        data = await self.http.get_json("/stock/metric", {"symbol": symbol, "metric": "all"}, symbol=symbol)
+        return parse_metrics(_as_dict(data))
+
+    async def list_symbols(self, exchange: str) -> list[ListedSymbol]:
+        data = await self.http.get_json("/stock/symbol", {"exchange": exchange})
+        if not isinstance(data, list):
+            raise ProviderError(NAME, "unexpected symbol list format")
+        return [
+            ListedSymbol(
+                symbol=item.get("symbol") or "",
+                name=item.get("description") or "",
+                type=item.get("type") or None,
+                mic=item.get("mic") or None,
+                currency=item.get("currency") or None,
+            )
+            for item in data
+            if item.get("symbol")
+        ]
+
+
+def _as_dict(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        raise ProviderError(NAME, "unexpected response format")
+    return data

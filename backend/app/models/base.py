@@ -3,7 +3,7 @@
 import enum
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, DateTime, Enum, Integer, MetaData, func
+from sqlalchemy import BigInteger, DateTime, Enum, Integer, MetaData, SmallInteger, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Stable constraint names so Alembic migrations are predictable.
@@ -15,8 +15,9 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-# BIGINT autoincrement on PostgreSQL; SQLite only autoincrements INTEGER PRIMARY KEY.
+# BIGINT/SMALLINT on PostgreSQL; SQLite only autoincrements INTEGER PRIMARY KEY.
 BigIntPK = BigInteger().with_variant(Integer(), "sqlite")
+SmallIntPK = SmallInteger().with_variant(Integer(), "sqlite")
 
 
 def utcnow() -> datetime:

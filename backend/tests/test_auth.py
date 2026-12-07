@@ -231,3 +231,17 @@ async def test_audit_logs_written(client: AsyncClient, db: AsyncSession) -> None
     for row in (await db.scalars(select(AuditLog))).all():
         assert PASSWORD not in str(row.details or "")
         assert "wrong-password-1" not in str(row.details or "")
+
+
+async def test_login_per_ip_limit_is_separate(client: AsyncClient) -> None:
+    """Failures spread over many emails hit the per-ip limit (20), not the per-email one (5)."""
+    per_ip = settings.LOGIN_MAX_ATTEMPTS_PER_IP
+    assert per_ip > settings.LOGIN_MAX_ATTEMPTS
+    for i in range(per_ip):
+        email = f"user{i % 10}@example.com"  # 10 emails x 2 failures: under the per-email limit
+        resp = await client.post(f"{AUTH}/login", json={"email": email, "password": "wrong-password-1"})
+        assert resp.status_code == 401, (i, resp.status_code)
+
+    resp = await client.post(f"{AUTH}/login", json={"email": "fresh@example.com", "password": "wrong-password-1"})
+    assert resp.status_code == 429
+    assert int(resp.headers["Retry-After"]) > 0

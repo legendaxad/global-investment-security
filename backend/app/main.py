@@ -1,5 +1,9 @@
 """FastAPI application entry point."""
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +11,23 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1 import api_router
 from app.core.config import settings
+from app.providers.errors import (
+    ProviderError,
+    ProviderNotConfigured,
+    ProviderRateLimited,
+    SymbolNotFound,
+)
+from app.providers.http import close_http_clients
 from app.services.auth_service import AuthError
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Close shared provider HTTP clients on shutdown."""
+    yield
+    await close_http_clients()
 
 
 def create_app() -> FastAPI:
@@ -16,6 +36,7 @@ def create_app() -> FastAPI:
         title="Global Investment & Security API",
         version="0.1.0",
         description="Watch and analyse stocks. Read-only: no trading or brokerage features.",
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -45,6 +66,28 @@ def create_app() -> FastAPI:
             f"{'.'.join(e['loc'][1:]) or 'body'}: {e['msg']}" for e in errors
         ) or "Invalid request"
         return JSONResponse({"detail": detail, "errors": errors}, status_code=422)
+
+    # Market data errors. Provider messages and bodies are logged, never sent to clients.
+    @app.exception_handler(SymbolNotFound)
+    async def _symbol_not_found(_: Request, exc: SymbolNotFound) -> JSONResponse:
+        return JSONResponse({"detail": "Symbol not found"}, status_code=404)
+
+    @app.exception_handler(ProviderNotConfigured)
+    async def _not_configured(_: Request, exc: ProviderNotConfigured) -> JSONResponse:
+        return JSONResponse({"detail": "Market data provider not configured"}, status_code=503)
+
+    @app.exception_handler(ProviderRateLimited)
+    async def _rate_limited(_: Request, exc: ProviderRateLimited) -> JSONResponse:
+        return JSONResponse(
+            {"detail": "Market data is busy right now. Try again shortly."},
+            status_code=503,
+            headers={"Retry-After": str(exc.retry_after)},
+        )
+
+    @app.exception_handler(ProviderError)
+    async def _provider_error(_: Request, exc: ProviderError) -> JSONResponse:
+        logger.warning("market data provider error: %s", exc)
+        return JSONResponse({"detail": "Market data provider unavailable"}, status_code=503)
 
     @app.get("/health", tags=["health"])
     async def health() -> dict[str, str]:

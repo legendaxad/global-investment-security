@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_JWT_SECRET = "change-me"
@@ -31,8 +31,44 @@ class Settings(BaseSettings):
     # Comma-separated in the env file, e.g. "http://localhost:3000,https://app.example.com"
     CORS_ORIGINS: Annotated[list[str], NoDecode] = []
 
-    LOGIN_MAX_ATTEMPTS: int = 5
+    LOGIN_MAX_ATTEMPTS: int = 5  # failed attempts per (ip + email)
+    LOGIN_MAX_ATTEMPTS_PER_IP: int = 20  # failed attempts per ip, any email
     LOGIN_WINDOW_SECONDS: int = 900
+
+    # --- Market data providers (free tiers). Empty key = provider not configured. ---
+    FINNHUB_API_KEY: SecretStr | None = None
+    FINNHUB_BASE_URL: str = "https://finnhub.io/api/v1"
+    FINNHUB_CALLS_PER_MINUTE: int = 50  # free plan allows 60
+    MASSIVE_API_KEY: SecretStr | None = None
+    MASSIVE_BASE_URL: str = "https://api.massive.com"
+    MASSIVE_CALLS_PER_MINUTE: int = 4  # free plan allows 5
+    MASSIVE_MAX_HISTORY_DAYS: int = 730  # free plan: 2 years of history
+
+    # How long an API request may wait for a provider slot before giving up (503).
+    PROVIDER_MAX_WAIT_SECONDS: float = 5.0
+    PROVIDER_RETRIES: int = 2
+    PROVIDER_RETRY_BACKOFF_SECONDS: float = 0.5
+
+    # --- Market data cache TTLs (seconds) ---
+    CACHE_TTL_QUOTE: int = 30
+    CACHE_TTL_SEARCH: int = 3600
+    CACHE_TTL_PROFILE: int = 86400
+    CACHE_TTL_METRICS: int = 43200
+    CACHE_TTL_CANDLES: int = 3600
+    CACHE_TTL_OVERVIEW: int = 60
+    CACHE_TTL_NOT_FOUND: int = 300
+    CACHE_TTL_LAST_KNOWN_GOOD: int = 86400
+
+    # Per-user limit on market data endpoints
+    MARKET_REQUESTS_PER_MINUTE: int = 120
+
+    @field_validator("FINNHUB_API_KEY", "MASSIVE_API_KEY", mode="before")
+    @classmethod
+    def _blank_key_is_none(cls, value: object) -> object:
+        """Treat an empty or whitespace-only key as not configured."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

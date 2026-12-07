@@ -12,7 +12,6 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     Numeric,
-    SmallInteger,
     String,
     UniqueConstraint,
     func,
@@ -20,7 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, pg_enum, utcnow
+from app.models.base import Base, SmallIntPK, pg_enum, utcnow
 
 
 class CandleInterval(enum.StrEnum):
@@ -35,7 +34,7 @@ class Exchange(Base):
 
     __tablename__ = "exchanges"
 
-    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(SmallIntPK, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     country: Mapped[str] = mapped_column(CHAR(2), nullable=False)
@@ -55,6 +54,7 @@ class Stock(Base):
     )
     symbol: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    asset_type: Mapped[str | None] = mapped_column(String(32))  # e.g. "Common Stock", "ETP"
     sector: Mapped[str | None] = mapped_column(String(100))
     industry: Mapped[str | None] = mapped_column(String(100))
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False)
