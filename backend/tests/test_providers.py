@@ -232,3 +232,51 @@ async def test_api_keys_never_logged(
     assert MASSIVE_KEY not in caplog.text
     assert settings.FINNHUB_API_KEY is not None
     assert settings.FINNHUB_API_KEY.get_secret_value() not in caplog.text
+
+
+# --- redirects (Finnhub serves big files from a signed static URL) ------------------------
+
+SIGNED = "https://static2.finnhub.io/file/privatedatany2/exchange/USf.json?Authorization=3_SIGNED_TOKEN_abc"
+
+
+async def test_symbol_list_follows_signed_redirect_without_key(
+    respx_mock: respx.MockRouter, finnhub: FinnhubProvider, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    respx_mock.get(f"{FINNHUB}/stock/symbol").mock(
+        return_value=httpx.Response(302, headers={"Location": SIGNED}, text=f'<a href="{SIGNED}">Found</a>.')
+    )
+    static = respx_mock.get(url__startswith="https://static2.finnhub.io/").mock(
+        return_value=httpx.Response(200, json=[{"symbol": "AAPL", "description": "APPLE INC", "type": "Common Stock", "mic": "XNAS"}])
+    )
+    listed = await finnhub.list_symbols("US")
+    assert [s.symbol for s in listed] == ["AAPL"]
+    followed = static.calls.last.request
+    assert "X-Finnhub-Token" not in followed.headers  # our key is never sent to the file host
+    assert "3_SIGNED_TOKEN_abc" not in caplog.text and FINNHUB_KEY not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "location",
+    ["https://evil.example.com/USf.json", "http://static2.finnhub.io/USf.json", "https://finnhub.io.evil.com/x"],
+)
+async def test_redirect_to_other_hosts_is_refused(
+    respx_mock: respx.MockRouter, finnhub: FinnhubProvider, location: str
+) -> None:
+    respx_mock.get(f"{FINNHUB}/stock/symbol").mock(return_value=httpx.Response(302, headers={"Location": location}))
+    other = respx_mock.get(url__regex=r".*USf\.json|.*/x$").mock(return_value=httpx.Response(200, json=[]))
+    with pytest.raises(ProviderError):
+        await finnhub.list_symbols("US")
+    assert other.call_count == 0
+
+
+async def test_massive_does_not_follow_redirects(respx_mock: respx.MockRouter, massive: MassiveProvider) -> None:
+    respx_mock.get(url__regex=rf"{MASSIVE}/v2/aggs/.*").mock(
+        return_value=httpx.Response(301, headers={"Location": "https://api.massive.com/elsewhere"})
+    )
+    with pytest.raises(ProviderError):
+        await massive.get_daily_candles("AAPL", date(2025, 1, 1), date(2025, 1, 31))
+
+
+def test_redact_signed_authorization_param() -> None:
+    assert "SIGNED" not in redact(SIGNED)

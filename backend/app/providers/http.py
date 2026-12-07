@@ -15,7 +15,23 @@ logger = logging.getLogger("app.providers")
 TIMEOUT = httpx.Timeout(connect=5.0, read=10.0, write=10.0, pool=5.0)
 
 # Query parameters that may carry credentials; their values are always masked in logs.
-_SECRET_PARAMS = re.compile(r"(?i)\b(apikey|api_key|token|access_token)=([^&\s]+)")
+_SECRET_PARAMS = re.compile(
+    r"(?i)\b(apikey|api_key|token|access_token|authorization|signature|sig)=([^&\s\"']+)"
+)
+
+class RedactingFilter(logging.Filter):
+    """Masks credential-like query parameters in log records (httpx logs full URLs)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        redacted = _SECRET_PARAMS.sub(r"\1=***", message)
+        if redacted != message:
+            record.msg, record.args = redacted, None
+        return True
+
+
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).addFilter(RedactingFilter())
 
 # One AsyncClient per provider, shared by all requests in this process.
 _clients: dict[str, httpx.AsyncClient] = {}
@@ -55,6 +71,7 @@ class ProviderHttp:
         limiter: ProviderLimiter,
         *,
         auth_headers: dict[str, str],
+        redirect_hosts: tuple[str, ...] = (),
         secret: str,
         max_wait: float,
         retries: int = 2,
@@ -68,6 +85,8 @@ class ProviderHttp:
         self.max_wait = max_wait
         self.retries = retries
         self.backoff = backoff
+        # Domains (and their subdomains) a 3xx may point to. Empty: redirects are errors.
+        self.redirect_hosts = redirect_hosts
 
     def _safe(self, value: object) -> str:
         return redact(str(value), self.secret)
@@ -89,6 +108,8 @@ class ProviderHttp:
             else:
                 url = self._safe(response.request.url)
                 status = response.status_code
+                if 300 <= status < 400:
+                    return await self._follow_redirect(response, url)
                 if status < 400:
                     logger.debug("%s GET %s -> %s", self.name, url, status)
                     try:
@@ -115,6 +136,41 @@ class ProviderHttp:
             logger.info("%s GET %s failed (%s); retrying in %.1fs", self.name, self._safe(path), failure, delay)
             attempt += 1
             await asyncio.sleep(delay)
+
+
+    def _redirect_allowed(self, location: httpx.URL) -> bool:
+        host = (location.host or "").lower()
+        return location.scheme == "https" and any(
+            host == allowed or host.endswith("." + allowed) for allowed in self.redirect_hosts
+        )
+
+    async def _follow_redirect(self, response: httpx.Response, url: str) -> Any:
+        """Follow ONE redirect to the provider's own (signed) file URL, WITHOUT our API key.
+
+        httpx's follow_redirects would forward custom headers such as X-Finnhub-Token to
+        the new host, so redirects are handled here instead. The target is fetched with a
+        plain request; it does not count against the API quota, so it takes no limiter slot.
+        """
+        target = response.headers.get("Location")
+        if not target:
+            raise ProviderError(self.name, f"HTTP {response.status_code} without Location")
+        location = response.request.url.join(target)
+        if not self._redirect_allowed(location):
+            logger.warning("%s GET %s redirected to a host that is not allowed", self.name, url)
+            raise ProviderError(self.name, "unexpected redirect")
+        safe_target = self._safe(location.copy_with(query=None))
+        try:
+            followed = await self.client.get(location)  # no auth headers
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            raise ProviderError(self.name, f"redirect fetch failed: {type(exc).__name__}") from exc
+        logger.debug("%s GET %s -> %s via %s", self.name, url, followed.status_code, safe_target)
+        if followed.status_code != 200:
+            logger.warning("%s redirect target %s -> %s", self.name, safe_target, followed.status_code)
+            raise ProviderError(self.name, f"redirect target HTTP {followed.status_code}")
+        try:
+            return followed.json()
+        except ValueError as exc:
+            raise ProviderError(self.name, "invalid JSON from redirect target") from exc
 
 
 def _parse_retry_after(value: str | None) -> int:

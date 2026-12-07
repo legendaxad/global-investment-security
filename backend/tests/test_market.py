@@ -249,6 +249,7 @@ async def test_search_merges_finnhub_when_few_local(
     client: AsyncClient, auth_headers: dict[str, str], respx_mock: respx.MockRouter, exchanges: dict[str, int], db: AsyncSession
 ) -> None:
     await add_stock(db, exchanges["NASDAQ"], "TSLA", "Tesla Inc")
+    await add_stock(db, exchanges["NASDAQ"], "TSLL", "Direxion Daily TSLA Bull 2X Shares")
     remote = respx_mock.get(f"{FINNHUB}/search").mock(
         return_value=httpx.Response(200, json={"count": 3, "result": [
             {"symbol": "TSLA", "description": "TESLA INC", "type": "Common Stock", "displaySymbol": "TSLA"},
@@ -258,8 +259,30 @@ async def test_search_merges_finnhub_when_few_local(
     )
     body = (await client.get(f"{API}/stocks/search?q=tesla", headers=auth_headers)).json()
     assert [r["symbol"] for r in body["results"]] == ["TSLA", "TSLL"]
+    # Remote hits are described from our table: our name and exchange, never null.
+    assert body["results"][1] == {**body["results"][1], "name": "Direxion Daily TSLA Bull 2X Shares", "exchange": "NASDAQ"}
     await client.get(f"{API}/stocks/search?q=Tesla", headers=auth_headers)
     assert remote.call_count == 1  # cached (key is case-insensitive)
+
+
+async def test_search_drops_finnhub_hits_not_in_stocks_table(
+    client: AsyncClient, auth_headers: dict[str, str], respx_mock: respx.MockRouter, exchanges: dict[str, int], db: AsyncSession
+) -> None:
+    """Live regression: OTC hits (APRU, AAPI, GAPJ) came back with exchange null."""
+    await add_stock(db, exchanges["NASDAQ"], "GOOGL", "Alphabet Inc")
+    gone = await add_stock(db, exchanges["NYSE"], "OLDX", "Google Old Listing")
+    gone.is_active = False
+    await db.commit()
+    respx_mock.get(f"{FINNHUB}/search").mock(
+        return_value=httpx.Response(200, json={"count": 4, "result": [
+            {"symbol": "GOOGL", "description": "ALPHABET INC-CL A", "type": "Common Stock"},
+            {"symbol": "GOOG", "description": "ALPHABET INC-CL C", "type": "Common Stock"},  # not loaded
+            {"symbol": "GOOGLX", "description": "Google OTC thing", "type": "Common Stock"},  # OTC
+            {"symbol": "OLDX", "description": "Google Old Listing", "type": "Common Stock"},  # inactive
+        ]})
+    )
+    body = (await client.get(f"{API}/stocks/search?q=google", headers=auth_headers)).json()
+    assert body["results"] == [{"symbol": "GOOGL", "name": "Alphabet Inc", "type": "Common Stock", "exchange": "NASDAQ"}]
 
 
 # --- overview ---------------------------------------------------------------------------
@@ -361,7 +384,12 @@ async def test_load_us_stocks_is_idempotent(
         {"symbol": "QQQ", "description": "INVESCO QQQ TRUST", "type": "ETP", "mic": "XNAS", "currency": "USD"},
         {"symbol": "SPY", "description": "SPDR S&P 500", "type": "ETP", "mic": "ARCX", "currency": "USD"},
         {"symbol": "OTCX", "description": "SOME OTC", "type": "Common Stock", "mic": "OOTC", "currency": "USD"},
-        {"symbol": "AAPL.WS", "description": "WARRANT", "type": "Warrant", "mic": "XNAS", "currency": "USD"},
+        {"symbol": "O", "description": "REALTY INCOME CORP", "type": "REIT", "mic": "XNYS", "currency": "USD"},
+        {"symbol": "TSM", "description": "TAIWAN SEMICONDUCTOR-SP ADR", "type": "ADR", "mic": "XNYS", "currency": "USD"},
+        {"symbol": "ACAH.WS", "description": "WARRANT", "type": "Equity WRT", "mic": "XNYS", "currency": "USD"},
+        {"symbol": "ACAH.U", "description": "UNIT", "type": "Unit", "mic": "XNYS", "currency": "USD"},
+        {"symbol": "ACAH.R", "description": "RIGHT", "type": "Right", "mic": "XNAS", "currency": "USD"},
+        {"symbol": "PSA-PA", "description": "PREFERRED", "type": "Preference", "mic": "XNYS", "currency": "USD"},
         {"symbol": "BAD SYM", "description": "BAD", "type": "Common Stock", "mic": "XNAS", "currency": "USD"},
     ]
     route = respx_mock.get(f"{FINNHUB}/stock/symbol", params={"exchange": "US"}).mock(
@@ -371,13 +399,29 @@ async def test_load_us_stocks_is_idempotent(
     assert provider is not None
 
     first = await load_us_stocks(db, provider)
-    assert (first.received, first.upserted, first.inserted) == (7, 3, 3)
-    assert first.skipped_type == 1 and first.skipped_invalid_symbol == 1
+    assert (first.received, first.upserted, first.inserted) == (12, 5, 5)
+    assert first.skipped_type == 4 and first.skipped_invalid_symbol == 1  # warrant, unit, right, preferred
     assert dict(first.skipped_exchange) == {"ARCX": 1, "OOTC": 1}
 
     second = await load_us_stocks(db, provider)
-    assert (second.upserted, second.inserted) == (3, 0)
+    assert (second.upserted, second.inserted) == (5, 0)
     assert route.call_count == 2
 
     rows = (await db.execute(select(Stock.symbol, Stock.asset_type).order_by(Stock.symbol))).all()
-    assert rows == [("AAPL", "Common Stock"), ("KO", "Common Stock"), ("QQQ", "ETP")]
+    assert rows == [
+        ("AAPL", "Common Stock"), ("KO", "Common Stock"), ("O", "REIT"), ("QQQ", "ETP"), ("TSM", "ADR")
+    ]
+
+
+async def test_search_ranks_name_prefix_before_substring(
+    client: AsyncClient, auth_headers: dict[str, str], exchanges: dict[str, int], db: AsyncSession
+) -> None:
+    """Live regression: 'MAUI LAND & PINEAPPLE' was ranked above 'APPLE INC'."""
+    await add_stock(db, exchanges["NYSE"], "MLP", "MAUI LAND & PINEAPPLE CO")
+    await add_stock(db, exchanges["NYSE"], "PTIV", "Pineapple Financial Inc")
+    await add_stock(db, exchanges["NASDAQ"], "AAPL", "APPLE INC")
+    await add_stock(db, exchanges["NYSE"], "APLE", "Apple Hospitality REIT Inc")
+    body = (await client.get(f"{API}/stocks/search?q=apple", headers=auth_headers)).json()
+    symbols = [r["symbol"] for r in body["results"]]
+    assert symbols[:2] == ["AAPL", "APLE"]  # names starting with "apple" first
+    assert set(symbols[2:]) == {"MLP", "PTIV"}  # "...pineapple..." after

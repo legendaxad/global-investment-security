@@ -57,6 +57,23 @@ def normalize_symbol(raw: str) -> str:
     return symbol
 
 
+def search_rank(query: str, symbol: str, name: str) -> tuple[int, int]:
+    """Lower is better: exact symbol, symbol prefix, name prefix, a word in the name
+    starting with the query, anything else; then shorter names first."""
+    q, sym, nm = query.strip().lower(), symbol.lower(), name.lower()
+    if sym == q:
+        tier = 0
+    elif sym.startswith(q):
+        tier = 1
+    elif nm.startswith(q):
+        tier = 2
+    elif f" {q}" in nm:
+        tier = 3
+    else:
+        tier = 4
+    return tier, len(name)
+
+
 @dataclass
 class Fetched(Generic[T]):
     """A value plus where it came from."""
@@ -290,7 +307,8 @@ class MarketDataService:
         return result
 
     async def search(self, query: str, limit: int = 10) -> list[SymbolMatch]:
-        """Search our stocks table; if it finds fewer than 3, merge in Finnhub /search."""
+        """Search our stocks table; if it finds fewer than 3, add Finnhub /search hits that
+        are also in our table. Only supported (NASDAQ/NYSE) symbols are ever returned."""
         query = query.strip()
         results = await self._search_db(query, limit)
         if len(results) >= 3 or self.providers.quotes is None:
@@ -308,17 +326,30 @@ class MarketDataService:
             logger.info("remote search failed, returning local results only: %s", exc)
             return results
 
+        # Finnhub only helps find symbols (e.g. "google" -> GOOGL, whose name is "Alphabet").
+        # Keep only the ones in our stocks table (active NASDAQ/NYSE listings) and describe
+        # them from our own rows; OTC and other venues are dropped.
         seen = {m.symbol for m in results}
-        for match in remote.value:
-            if len(results) >= limit:
-                break
-            if match.symbol not in seen and SYMBOL_RE.fullmatch(match.symbol):
-                results.append(match)
-                seen.add(match.symbol)
-        return results
+        wanted = [
+            m.symbol for m in remote.value if m.symbol not in seen and SYMBOL_RE.fullmatch(m.symbol)
+        ]
+        results.extend(await self._stocks_by_symbol(wanted))
+        results.sort(key=lambda m: search_rank(query, m.symbol, m.name))
+        return results[:limit]
+
+    async def _stocks_by_symbol(self, symbols: list[str]) -> list[SymbolMatch]:
+        """Active stocks among `symbols`, as SymbolMatch with our name, type and exchange."""
+        if not symbols:
+            return []
+        rows = await self.db.execute(
+            select(Stock.symbol, Stock.name, Stock.asset_type, Exchange.code)
+            .join(Exchange, Stock.exchange_id == Exchange.id)
+            .where(Stock.is_active.is_(True), Stock.symbol.in_(symbols))
+        )
+        return [SymbolMatch(symbol=s, name=n, type=t, exchange=code) for s, n, t, code in rows.all()]
 
     async def _search_db(self, query: str, limit: int) -> list[SymbolMatch]:
-        """ILIKE on symbol and name; exact symbol first, then symbol prefix, then the rest."""
+        """ILIKE on symbol and name, ranked like search_rank (best first)."""
         escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         upper = query.upper()
         rows = await self.db.execute(
@@ -335,9 +366,11 @@ class MarketDataService:
                 case(
                     (Stock.symbol == upper, 0),
                     (Stock.symbol.ilike(f"{escaped}%", escape="\\"), 1),
-                    else_=2,
+                    (Stock.name.ilike(f"{escaped}%", escape="\\"), 2),
+                    (Stock.name.ilike(f"% {escaped}%", escape="\\"), 3),
+                    else_=4,
                 ),
-                func.length(Stock.symbol),
+                func.length(Stock.name),
                 Stock.symbol,
             )
             .limit(limit)

@@ -116,6 +116,9 @@ class FinnhubProvider:
             client,
             limiter,
             auth_headers={"X-Finnhub-Token": api_key},
+            # Large files (e.g. /stock/symbol?exchange=US) redirect to a signed URL on
+            # static*.finnhub.io; that one hop is followed without our key.
+            redirect_hosts=("finnhub.io",),
             secret=api_key,
             max_wait=max_wait,
             retries=retries,

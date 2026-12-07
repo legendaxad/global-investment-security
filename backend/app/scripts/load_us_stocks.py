@@ -2,7 +2,7 @@
 
 Run from backend/:  python -m app.scripts.load_us_stocks
 
-Makes ONE Finnhub call (/stock/symbol?exchange=US), keeps "Common Stock" and "ETP", maps
+Makes ONE Finnhub call (/stock/symbol?exchange=US), keeps the types in KEEP_TYPES, maps
 the listing venue (MIC) to our NASDAQ / NYSE exchange rows, and upserts on
 (exchange_id, symbol). Other venues (NYSE Arca, NYSE American, Cboe, OTC, ...) are
 skipped and counted.
@@ -19,7 +19,14 @@ from app.models.market import Exchange, Stock
 from app.providers.base import ListedSymbol, SymbolListProvider
 from app.services.market_data import SYMBOL_RE
 
-KEEP_TYPES = {"Common Stock", "ETP"}
+# Finnhub "type" values we list. Everything else is skipped and counted, notably
+# "Equity WRT" (warrants), "Right", "Unit" and "Preference" (preferred shares).
+KEEP_TYPES = {
+    "Common Stock",
+    "ETP",  # ETFs / ETNs
+    "REIT",  # e.g. O, PLD, AMT, APLE
+    "ADR",  # American Depositary Receipts, e.g. TSM, BABA
+}
 MIC_TO_EXCHANGE = {"XNAS": "NASDAQ", "XNYS": "NYSE"}
 BATCH_SIZE = 1000
 
@@ -67,7 +74,7 @@ async def _upsert(db: AsyncSession, rows: list[dict[str, object]]) -> None:
 
 
 async def load_us_stocks(db: AsyncSession, provider: SymbolListProvider) -> LoadSummary:
-    """Fetch the US symbol list and upsert Common Stock / ETP rows on NASDAQ and NYSE."""
+    """Fetch the US symbol list and upsert KEEP_TYPES rows on NASDAQ and NYSE."""
     exchange_ids = dict(
         (await db.execute(select(Exchange.code, Exchange.id).where(Exchange.code.in_(MIC_TO_EXCHANGE.values())))).all()
     )
