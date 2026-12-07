@@ -1,0 +1,110 @@
+"""Test fixtures: a fresh in-memory SQLite DB and a fakeredis per test."""
+
+import os
+
+# Must be set before any app module reads settings.
+os.environ.update(
+    {
+        "ENV": "test",
+        "DATABASE_URL": "sqlite+aiosqlite:///:memory:",
+        "REDIS_URL": "redis://localhost:6379/15",
+        "JWT_SECRET": "test-secret-that-is-at-least-32-characters-long",
+        "CORS_ORIGINS": "http://localhost:3000",
+    }
+)
+
+from collections.abc import AsyncIterator  # noqa: E402
+
+import fakeredis  # noqa: E402
+import pytest  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.ext.asyncio import (  # noqa: E402
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+from app.core.database import get_db  # noqa: E402
+from app.core.redis import get_redis  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Base  # noqa: E402
+
+PASSWORD = "correct horse battery"
+
+
+@pytest.fixture
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """A brand-new in-memory database with all tables, dropped after the test."""
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_fk(dbapi_conn, _):  # type: ignore[no-untyped-def]
+        dbapi_conn.execute("PRAGMA foreign_keys=ON")
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield async_sessionmaker(engine, expire_on_commit=False)
+    await engine.dispose()
+
+
+@pytest.fixture
+async def db(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    """A session for inspecting the database directly in tests."""
+    async with session_factory() as session:
+        yield session
+
+
+@pytest.fixture
+async def redis() -> AsyncIterator[fakeredis.FakeAsyncRedis]:
+    """An isolated fake Redis."""
+    client = fakeredis.FakeAsyncRedis(decode_responses=True)
+    yield client
+    await client.aclose()
+
+
+@pytest.fixture
+async def client(
+    session_factory: async_sessionmaker[AsyncSession], redis: fakeredis.FakeAsyncRedis
+) -> AsyncIterator[AsyncClient]:
+    """HTTP client against the app, with DB and Redis dependencies overridden."""
+
+    async def _get_db() -> AsyncIterator[AsyncSession]:
+        async with session_factory() as session:
+            yield session
+
+    async def _get_redis() -> fakeredis.FakeAsyncRedis:
+        return redis
+
+    app.dependency_overrides[get_db] = _get_db
+    app.dependency_overrides[get_redis] = _get_redis
+    transport = ASGITransport(app=app, client=("203.0.113.7", 50000))
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+async def register_user(
+    client: AsyncClient, email: str = "alice@example.com", password: str = PASSWORD
+) -> dict:
+    """Register a user and return the response JSON."""
+    resp = await client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "display_name": "Alice"},
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def login_user(
+    client: AsyncClient, email: str = "alice@example.com", password: str = PASSWORD
+) -> dict:
+    """Log in and return the token JSON."""
+    resp = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert resp.status_code == 200, resp.text
+    return resp.json()

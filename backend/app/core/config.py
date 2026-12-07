@@ -1,0 +1,64 @@
+"""Application settings loaded from environment variables / .env."""
+
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_JWT_SECRET = "change-me"
+MIN_JWT_SECRET_LENGTH = 32
+
+
+class Settings(BaseSettings):
+    """Runtime configuration. Every value can be overridden by an env var."""
+
+    # Real env vars win over .env files; ../.env lets you run from backend/ with the root .env.
+    model_config = SettingsConfigDict(
+        env_file=("../.env", ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
+
+    ENV: Literal["development", "test", "production"] = "development"
+
+    DATABASE_URL: str = "postgresql+asyncpg://gis:gis@localhost:5432/gis"
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    JWT_SECRET: str = DEFAULT_JWT_SECRET
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_MINUTES: int = 15
+    REFRESH_TOKEN_DAYS: int = 30
+
+    # Comma-separated in the env file, e.g. "http://localhost:3000,https://app.example.com"
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = []
+
+    LOGIN_MAX_ATTEMPTS: int = 5
+    LOGIN_WINDOW_SECONDS: int = 900
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        """Accept a comma-separated string as well as a list."""
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _check_production_secret(self) -> "Settings":
+        """Refuse to start in production with a default or short JWT secret."""
+        if self.ENV == "production" and (
+            self.JWT_SECRET == DEFAULT_JWT_SECRET or len(self.JWT_SECRET) < MIN_JWT_SECRET_LENGTH
+        ):
+            raise ValueError(
+                f"JWT_SECRET must be set to a random value of at least "
+                f"{MIN_JWT_SECRET_LENGTH} characters when ENV=production"
+            )
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the cached settings instance."""
+    return Settings()
+
+
+settings = get_settings()
