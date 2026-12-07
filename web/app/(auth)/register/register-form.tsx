@@ -1,0 +1,73 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+
+import { PasswordInput } from "@/components/password-input";
+import { Button, Card, ErrorBox, Field, Input, describedBy } from "@/components/ui";
+import { request } from "@/lib/api";
+import { registerSchema } from "@/lib/schemas";
+import { zodResolver } from "@/lib/zod-resolver";
+
+export function RegisterForm() {
+  const t = useTranslations("auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const [error, setError] = useState<unknown>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { email: "", display_name: "", password: "", confirm: "" },
+  });
+
+  const onSubmit = handleSubmit(async ({ email, display_name, password }) => {
+    setError(null);
+    try {
+      await request("/api/auth/register", { method: "POST", body: { email, display_name, password, language: locale } });
+      router.push("/login?registered=1");
+    } catch (e) {
+      setError(e);
+    }
+  });
+
+  return (
+    <Card>
+      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("registerTitle")}</h1>
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("registerSubtitle")}</p>
+      {error !== null && (
+        <div className="mt-4">
+          <ErrorBox error={error} />
+        </div>
+      )}
+      <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">
+        <Field id="email" label={t("email")} error={errors.email?.message}>
+          <Input {...register("email")} {...describedBy("email", errors.email?.message)} type="email" autoComplete="email" inputMode="email" />
+        </Field>
+        <Field id="display_name" label={t("displayName")} error={errors.display_name?.message}>
+          <Input {...register("display_name")} {...describedBy("display_name", errors.display_name?.message)} autoComplete="nickname" maxLength={60} />
+        </Field>
+        <Field id="password" label={t("password")} hint={t("passwordHint")} error={errors.password?.message}>
+          <PasswordInput {...register("password")} {...describedBy("password", errors.password?.message, true)} autoComplete="new-password" />
+        </Field>
+        <Field id="confirm" label={t("confirmPassword")} error={errors.confirm?.message}>
+          <PasswordInput {...register("confirm")} {...describedBy("confirm", errors.confirm?.message)} autoComplete="new-password" />
+        </Field>
+        <Button type="submit" className="w-full" loading={isSubmitting}>
+          {isSubmitting ? t("registering") : t("registerButton")}
+        </Button>
+      </form>
+      <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+        {t("haveAccount")}{" "}
+        <Link href="/login" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+          {t("loginLink")}
+        </Link>
+      </p>
+    </Card>
+  );
+}

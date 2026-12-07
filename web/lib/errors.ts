@@ -1,0 +1,54 @@
+/**
+ * Map a failed request to a translation key under "errors.*". Users never see raw backend
+ * text: known codes and known messages get their own text, the rest a generic one.
+ */
+import { ApiError } from "./api";
+
+export const ERROR_CODES = [
+  "symbol_not_found",
+  "already_in_watchlist",
+  "watchlist_full",
+  "not_in_watchlist",
+  "alert_limit",
+  "alert_not_found",
+  "invalid_threshold",
+  "not_linked",
+  "already_linked",
+  "rate_limited",
+  "invalid_code",
+  "session_expired",
+  "mfa_expired",
+  "forbidden_origin",
+  "unavailable",
+  "network",
+] as const;
+
+// Backend errors that have no `code` yet: matched on their (stable, English) detail text.
+const DETAILS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^Invalid email or password/, "invalid_credentials"],
+  [/^Too many failed login attempts/, "too_many_attempts"],
+  [/^This email cannot be used/, "email_taken"],
+  [/^Invalid code/, "invalid_code"],
+  [/^Invalid password/, "invalid_password"],
+  [/^Login session expired/, "mfa_expired"],
+  [/already enabled/, "twofa_already_enabled"],
+  [/^Start two-factor setup first/, "twofa_setup_first"],
+  [/is not enabled/, "twofa_not_enabled"],
+  [/^You can have at most \d+ watchlists/, "watchlist_limit"],
+  [/^Two-factor authentication is not configured/, "unavailable"],
+];
+
+export function errorKey(error: unknown): string {
+  if (!(error instanceof ApiError)) return "errors.generic";
+  if (error.code && (ERROR_CODES as readonly string[]).includes(error.code)) return `errors.${error.code}`;
+  if (error.detail) {
+    for (const [pattern, key] of DETAILS) if (pattern.test(error.detail)) return `errors.${key}`;
+  }
+  if (error.status === 0) return "errors.network";
+  if (error.status === 429) return "errors.rate_limited";
+  if (error.status === 404) return "errors.not_found";
+  if (error.status === 409) return "errors.conflict";
+  if (error.status === 422 || error.status === 400) return "errors.invalid";
+  if (error.status >= 500) return "errors.unavailable";
+  return "errors.generic";
+}

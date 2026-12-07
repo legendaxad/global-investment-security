@@ -1,0 +1,43 @@
+"use client";
+
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+type Theme = "system" | "light" | "dark";
+const ORDER: Theme[] = ["system", "light", "dark"];
+
+/** Cycles system -> light -> dark. Stored in a plain "theme" cookie (not a secret) so the
+ * server renders the right theme on the first paint without any inline script. */
+export function ThemeToggle() {
+  const t = useTranslations("nav");
+  const [theme, setTheme] = useState<Theme>("system");
+
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme as Theme | undefined;
+    if (current && ORDER.includes(current)) setTheme(current);
+  }, []);
+
+  function next() {
+    const value = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length]!;
+    setTheme(value);
+    document.documentElement.dataset.theme = value;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `theme=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    window.dispatchEvent(new Event("themechange"));
+  }
+
+  const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const label = { system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") }[theme];
+  return (
+    <button
+      type="button"
+      onClick={next}
+      aria-label={t("switchTheme", { current: label })}
+      title={label}
+      className="inline-flex size-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
+  );
+}
