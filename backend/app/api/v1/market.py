@@ -46,10 +46,7 @@ async def stock_detail(symbol: Symbol, service: MarketData) -> StockDetailRespon
 @stocks_router.get("/{symbol}/quote", response_model=QuoteResponse)
 async def stock_quote(symbol: Symbol, service: MarketData) -> QuoteResponse:
     """Latest (delayed) quote."""
-    quote = await service.get_quote(symbol)
-    return QuoteResponse(
-        **quote.value.model_dump(), cached=quote.cached, stale=quote.stale, as_of=quote.as_of
-    )
+    return QuoteResponse.from_fetched(await service.get_quote(symbol))
 
 
 @stocks_router.get("/{symbol}/candles", response_model=CandlesResponse)
@@ -75,7 +72,4 @@ async def stock_candles(
 @market_router.get("/overview", response_model=OverviewResponse)
 async def market_overview(service: MarketData) -> OverviewResponse:
     """SPY, QQQ and DIA as proxies for the main US indexes."""
-    result = await service.get_overview()
-    return OverviewResponse(
-        items=result.value, cached=result.cached, stale=result.stale, as_of=result.as_of
-    )
+    return OverviewResponse.from_fetched(await service.get_overview())

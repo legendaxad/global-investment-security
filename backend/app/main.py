@@ -47,13 +47,23 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
+    @app.middleware("http")
+    async def _bot_user_prefs(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """Internal bot routes: tell the bot the user's language and timezone, also on errors."""
+        response = await call_next(request)
+        prefs = getattr(request.state, "bot_user_prefs", None)
+        if prefs is not None:
+            response.headers["X-User-Language"], response.headers["X-User-Timezone"] = prefs
+        return response
+
     @app.exception_handler(AppError)
     async def _app_error_handler(_: Request, exc: AppError) -> JSONResponse:
         """Turn service-level errors (AppError, AuthError) into {"detail": ...} responses."""
         headers = dict(exc.headers)
         if exc.status_code == 401:
             headers.setdefault("WWW-Authenticate", "Bearer")
-        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=headers)
+        body = {"detail": exc.detail} | ({"code": exc.code} if exc.code else {})
+        return JSONResponse(body, status_code=exc.status_code, headers=headers)
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -70,7 +80,7 @@ def create_app() -> FastAPI:
     # Market data errors. Provider messages and bodies are logged, never sent to clients.
     @app.exception_handler(SymbolNotFound)
     async def _symbol_not_found(_: Request, exc: SymbolNotFound) -> JSONResponse:
-        return JSONResponse({"detail": "Symbol not found"}, status_code=404)
+        return JSONResponse({"detail": "Symbol not found", "code": "symbol_not_found"}, status_code=404)
 
     @app.exception_handler(ProviderNotConfigured)
     async def _not_configured(_: Request, exc: ProviderNotConfigured) -> JSONResponse:

@@ -53,5 +53,17 @@ services:
         condition: service_started  # backend runs the migrations
     command: arq app.workers.settings.WorkerSettings
 
+  bot:
+    build: ./bot
+    # Exits cleanly (and stays stopped) if TELEGRAM_BOT_TOKEN / BOT_API_SECRET are not set.
+    restart: on-failure
+    env_file: .env
+    environment:
+      # The bot only talks to the backend over the Docker network; it has no DB access.
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_started
+
 volumes:
   pgdata:

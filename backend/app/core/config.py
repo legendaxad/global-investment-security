@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_JWT_SECRET = "change-me"
 MIN_JWT_SECRET_LENGTH = 32
+MIN_BOT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -80,7 +81,30 @@ class Settings(BaseSettings):
     MFA_MAX_ATTEMPTS_PER_USER: int = 10
     MFA_WINDOW_SECONDS: int = 900
 
-    @field_validator("FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", mode="before")
+    # --- Telegram bot (Week 4) ---
+    # From @BotFather. Empty = bot features off (link codes still work, sender idles).
+    TELEGRAM_BOT_TOKEN: SecretStr | None = None
+    TELEGRAM_BOT_USERNAME: str = ""  # without "@", used for the t.me deep link
+    TELEGRAM_API_BASE: str = "https://api.telegram.org"
+    # Shared secret the bot sends in X-Bot-Secret to /api/v1/internal/telegram/*.
+    BOT_API_SECRET: SecretStr | None = None
+    BOT_REQUESTS_PER_MINUTE: int = 30  # per telegram_id, on the internal routes
+    LINK_CODE_TTL_SECONDS: int = 600
+    LINK_CODES_PER_HOUR: int = 5  # per user
+    LINK_ATTEMPTS_PER_TELEGRAM_ID: int = 5  # per LINK_ATTEMPT_WINDOW_SECONDS
+    LINK_ATTEMPT_WINDOW_SECONDS: int = 900
+    # Notification delivery worker
+    NOTIFY_INTERVAL_SECONDS: int = 10
+    NOTIFY_BATCH_SIZE: int = 50
+    NOTIFY_MAX_ATTEMPTS: int = 3
+    NOTIFY_RETRY_BASE_SECONDS: int = 30  # backoff: 30s, 60s, ...
+    NOTIFY_MAX_AGE_HOURS: int = 24  # older queued alerts are not sent to Telegram
+    TELEGRAM_MESSAGES_PER_SECOND: int = 20  # global; Telegram's limit is ~30
+
+    @field_validator(
+        "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET",
+        mode="before",
+    )
     @classmethod
     def _blank_key_is_none(cls, value: object) -> object:
         """Treat an empty or whitespace-only key as not configured."""
@@ -108,6 +132,10 @@ class Settings(BaseSettings):
             )
         if self.ENV == "production" and self.TOTP_ENCRYPTION_KEY is None:
             raise ValueError("TOTP_ENCRYPTION_KEY must be set when ENV=production")
+        if self.BOT_API_SECRET is not None and len(self.BOT_API_SECRET.get_secret_value()) < MIN_BOT_SECRET_LENGTH:
+            raise ValueError(f"BOT_API_SECRET must be at least {MIN_BOT_SECRET_LENGTH} characters")
+        if not 1 <= self.TELEGRAM_MESSAGES_PER_SECOND < 25:
+            raise ValueError("TELEGRAM_MESSAGES_PER_SECOND must be between 1 and 24")
         if self.TOTP_ENCRYPTION_KEY is not None:
             try:
                 Fernet(self.TOTP_ENCRYPTION_KEY.get_secret_value())

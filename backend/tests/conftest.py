@@ -19,6 +19,11 @@ os.environ.update(
         "PROVIDER_MAX_WAIT_SECONDS": "0",
         # A fixed, test-only Fernet key (32 url-safe base64 bytes).
         "TOTP_ENCRYPTION_KEY": "dGVzdC1vbmx5LWZlcm5ldC1rZXktMzItYnl0ZXMhISE=",
+        # Telegram (fake; respx mocks api.telegram.org)
+        "TELEGRAM_BOT_TOKEN": "123456789:TEST-tg-token-S3CRET_abcdefghijk",
+        "TELEGRAM_BOT_USERNAME": "gis_test_bot",
+        "TELEGRAM_API_BASE": "https://api.telegram.org",
+        "BOT_API_SECRET": "test-bot-secret-that-is-at-least-32-chars",
     }
 )
 

@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.providers.base import Candle, CompanyProfile, KeyMetrics, Quote, SymbolMatch
-from app.services.market_data import DISCLAIMER, OverviewItem
+from app.services.market_data import DISCLAIMER, Fetched, OverviewItem
 
 
 class MarketResponse(BaseModel):
@@ -31,6 +31,10 @@ class SearchResponse(MarketResponse):
 class QuoteResponse(Quote, Freshness, MarketResponse):
     """Quote fields plus cached / stale / as_of."""
 
+    @classmethod
+    def from_fetched(cls, fetched: "Fetched[Quote]") -> "QuoteResponse":
+        return cls(**fetched.value.model_dump(), cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of)
+
 
 class StockDetailResponse(Freshness, MarketResponse):
     symbol: str
@@ -47,3 +51,7 @@ class CandlesResponse(Freshness, MarketResponse):
 
 class OverviewResponse(Freshness, MarketResponse):
     items: list[OverviewItem]
+
+    @classmethod
+    def from_fetched(cls, fetched: "Fetched[list[OverviewItem]]") -> "OverviewResponse":
+        return cls(items=fetched.value, cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of)

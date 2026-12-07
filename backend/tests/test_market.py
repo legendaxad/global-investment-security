@@ -97,7 +97,7 @@ async def test_empty_quote_is_404(client: AsyncClient, auth_headers: dict[str, s
     route = quote_route(respx_mock, "ZZZZ", return_value=httpx.Response(200, json={"c": 0, "d": None, "dp": None, "h": 0, "l": 0, "o": 0, "pc": 0, "t": 0}))
     resp = await client.get(f"{API}/stocks/ZZZZ/quote", headers=auth_headers)
     assert resp.status_code == 404
-    assert resp.json() == {"detail": "Symbol not found"}
+    assert resp.json() == {"detail": "Symbol not found", "code": "symbol_not_found"}
     # "Not found" is cached briefly so junk symbols don't burn the quota.
     assert (await client.get(f"{API}/stocks/ZZZZ/quote", headers=auth_headers)).status_code == 404
     assert route.call_count == 1

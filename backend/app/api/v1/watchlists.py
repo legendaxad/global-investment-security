@@ -9,7 +9,6 @@ from app.schemas.features import (
     WatchlistCreate,
     WatchlistDetail,
     WatchlistItemCreate,
-    WatchlistItemOut,
     WatchlistOut,
     WatchlistReorder,
     WatchlistsResponse,
@@ -42,12 +41,7 @@ async def get_watchlist(
     watchlist_id: uuid.UUID, user: CurrentUser, db: DbSession, market: MarketData
 ) -> WatchlistDetail:
     """Items with quotes. An item whose quote failed has quote=null."""
-    watchlist, entries = await service.get_entries(db, user, watchlist_id, market)
-    base = _out(watchlist, len(entries))
-    return WatchlistDetail(
-        **base.model_dump(),
-        items=[WatchlistItemOut(**vars(e)) for e in entries],
-    )
+    return WatchlistDetail.build(*await service.get_entries(db, user, watchlist_id, market))
 
 
 @router.patch("/{watchlist_id}", response_model=WatchlistOut)

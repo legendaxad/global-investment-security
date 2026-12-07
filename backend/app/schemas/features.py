@@ -10,8 +10,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 from app.models.base import as_utc
 from app.models.features import AlertCondition, NotificationChannel, NotificationStatus
 from app.providers.base import Quote
-from app.services.alerts import threshold_error
+from app.services.alerts import AlertView, threshold_error
 from app.services.market_data import DISCLAIMER
+from app.services.watchlists import WatchlistEntry
 
 # Lowercase is accepted and uppercased (the pattern runs before the uppercasing).
 SymbolStr = Annotated[
@@ -75,6 +76,11 @@ class WatchlistDetail(WatchlistOut):
     items: list[WatchlistItemOut]
     disclaimer: str = DISCLAIMER
 
+    @classmethod
+    def build(cls, watchlist: object, entries: "list[WatchlistEntry]") -> "WatchlistDetail":
+        base = WatchlistOut.model_validate(watchlist).model_copy(update={"item_count": len(entries)})
+        return cls(**base.model_dump(), items=[WatchlistItemOut(**vars(e)) for e in entries])
+
 
 class WatchlistReorder(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -130,6 +136,22 @@ class AlertOut(BaseModel):
     last_triggered_at: UtcDatetime | None
     created_at: UtcDatetime
     current_price: float | None = None
+
+    @classmethod
+    def from_view(cls, view: AlertView) -> "AlertOut":
+        a = view.alert
+        return cls(
+            id=a.id,
+            symbol=view.symbol,
+            condition=a.condition,
+            threshold=float(a.threshold),
+            channel=a.channel,
+            cooldown_minutes=a.cooldown_minutes,
+            is_active=a.is_active,
+            last_triggered_at=a.last_triggered_at,
+            created_at=a.created_at,
+            current_price=view.current_price,
+        )
 
 
 class AlertsResponse(BaseModel):

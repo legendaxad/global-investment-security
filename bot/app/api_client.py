@@ -1,0 +1,253 @@
+"""Typed httpx client for the backend's internal Telegram API (/api/v1/internal/telegram).
+
+Every request carries X-Bot-Secret; user-scoped ones also X-Telegram-Id. The backend
+answers with X-User-Language / X-User-Timezone, which the bot uses to format replies.
+
+All failures become ApiError with a `kind`; handlers never see raw responses, and users
+never see raw error text: the error handler turns `ApiError.message_key` into a
+translated message.
+"""
+
+import logging
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Generic, TypeVar
+from urllib.parse import quote as urlquote
+
+import httpx
+from pydantic import BaseModel, TypeAdapter, ValidationError
+
+from app.models import AddedStock, Alert, Condition, LinkedUser, Overview, Quote, Watchlist
+
+logger = logging.getLogger(__name__)
+
+PREFIX = "/api/v1/internal/telegram"
+T = TypeVar("T")
+
+# Backend error codes that have their own translated message.
+KNOWN_CODES = {
+    "not_linked",
+    "rate_limited",
+    "invalid_code",
+    "already_linked",
+    "symbol_not_found",
+    "already_in_watchlist",
+    "watchlist_full",
+    "not_in_watchlist",
+    "alert_limit",
+    "alert_not_found",
+    "invalid_threshold",
+}
+
+
+class ErrorKind(StrEnum):
+    not_linked = "not_linked"
+    rate_limited = "rate_limited"
+    unavailable = "unavailable"
+    not_found = "not_found"
+    conflict = "conflict"
+    invalid = "invalid"
+    unknown = "unknown"
+
+
+@dataclass(frozen=True)
+class UserPrefs:
+    language: str = "en"
+    timezone: str = "UTC"
+
+
+@dataclass(frozen=True)
+class ApiResult(Generic[T]):
+    data: T
+    prefs: UserPrefs | None
+
+
+class ApiError(Exception):
+    """A backend call failed. `message_key` is the i18n key to show the user."""
+
+    def __init__(
+        self, kind: ErrorKind, *, status: int | None = None, code: str | None = None, prefs: UserPrefs | None = None
+    ) -> None:
+        super().__init__(f"{kind} (status={status}, code={code})")
+        self.kind = kind
+        self.status = status
+        self.code = code
+        self.prefs = prefs
+
+    @property
+    def message_key(self) -> str:
+        if self.code in KNOWN_CODES:
+            return f"err_{self.code}"
+        return {
+            ErrorKind.not_linked: "err_not_linked",
+            ErrorKind.rate_limited: "err_rate_limited",
+            ErrorKind.unavailable: "err_unavailable",
+            ErrorKind.not_found: "err_not_found",
+            ErrorKind.invalid: "err_invalid",
+        }.get(self.kind, "err_generic")
+
+
+def _prefs(response: httpx.Response) -> UserPrefs | None:
+    language = response.headers.get("X-User-Language")
+    if not language:
+        return None
+    return UserPrefs(language=language, timezone=response.headers.get("X-User-Timezone") or "UTC")
+
+
+def _error_for(response: httpx.Response) -> ApiError:
+    status = response.status_code
+    try:
+        body = response.json()
+        code = body.get("code") if isinstance(body, dict) else None
+    except ValueError:
+        code = None
+    prefs = _prefs(response)
+    if status == 401 and code == "not_linked":
+        kind = ErrorKind.not_linked
+    elif status in (401, 403):
+        # Our secret was rejected: a deployment problem, not the user's. Don't leak details.
+        logger.error("backend rejected the bot secret (HTTP %s); check BOT_API_SECRET", status)
+        kind = ErrorKind.unavailable
+    elif status == 429:
+        kind = ErrorKind.rate_limited
+    elif status == 404:
+        kind = ErrorKind.not_found
+    elif status == 409:
+        kind = ErrorKind.conflict
+    elif status in (400, 422):
+        kind = ErrorKind.invalid
+    elif status >= 500:
+        kind = ErrorKind.unavailable
+    else:
+        kind = ErrorKind.unknown
+    return ApiError(kind, status=status, code=code, prefs=prefs)
+
+
+class BackendClient:
+    def __init__(
+        self,
+        base_url: str,
+        secret: str,
+        *,
+        timeout: float = 20.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._client = httpx.AsyncClient(
+            base_url=base_url.rstrip("/") + PREFIX,
+            headers={"X-Bot-Secret": secret},
+            timeout=timeout,
+            transport=transport,
+        )
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        endpoint: str,
+        telegram_id: int | None = None,
+        json: Any = None,
+        params: dict[str, Any] | None = None,
+    ) -> tuple[httpx.Response, UserPrefs | None]:
+        headers = {"X-Telegram-Id": str(telegram_id)} if telegram_id is not None else None
+        try:
+            response = await self._client.request(method, path, headers=headers, json=json, params=params)
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            logger.warning("backend %s failed: %s", endpoint, type(exc).__name__)
+            raise ApiError(ErrorKind.unavailable) from exc
+        # Log the endpoint name, never the path (it can hold a symbol the user typed).
+        logger.debug("backend %s -> %s", endpoint, response.status_code)
+        if response.status_code >= 400:
+            raise _error_for(response)
+        return response, _prefs(response)
+
+    async def _get(self, model: type[T] | TypeAdapter[T], method: str, path: str, **kwargs: Any) -> ApiResult[T]:
+        response, prefs = await self._request(method, path, **kwargs)
+        try:
+            if isinstance(model, TypeAdapter):
+                data = model.validate_json(response.content)
+            else:
+                data = model.model_validate_json(response.content)  # type: ignore[attr-defined]
+        except (ValidationError, ValueError) as exc:
+            logger.error("backend %s returned an unexpected body", kwargs.get("endpoint"))
+            raise ApiError(ErrorKind.unavailable, status=response.status_code) from exc
+        return ApiResult(data, prefs)
+
+    async def _send(self, method: str, path: str, **kwargs: Any) -> ApiResult[None]:
+        _, prefs = await self._request(method, path, **kwargs)
+        return ApiResult(None, prefs)
+
+    # --- linking ---------------------------------------------------------------------------
+
+    async def link(self, code: str, telegram_id: int, username: str | None) -> ApiResult[LinkedUser]:
+        body = {"code": code, "telegram_id": telegram_id, "telegram_username": username}
+        return await self._get(LinkedUser, "POST", "/link", endpoint="link", json=body)
+
+    async def unlink(self, telegram_id: int) -> ApiResult[None]:
+        return await self._send("POST", "/unlink", endpoint="unlink", json={"telegram_id": telegram_id})
+
+    async def me(self, telegram_id: int) -> ApiResult[LinkedUser]:
+        return await self._get(LinkedUser, "GET", "/me", endpoint="me", telegram_id=telegram_id)
+
+    async def set_language(self, telegram_id: int, language: str) -> ApiResult[LinkedUser]:
+        return await self._get(
+            LinkedUser, "PUT", "/language", endpoint="language", telegram_id=telegram_id, json={"language": language}
+        )
+
+    # --- market data -----------------------------------------------------------------------
+
+    async def quote(self, telegram_id: int, symbol: str) -> ApiResult[Quote]:
+        return await self._get(
+            Quote, "GET", f"/quote/{urlquote(symbol, safe='')}", endpoint="quote", telegram_id=telegram_id
+        )
+
+    async def market(self, telegram_id: int) -> ApiResult[Overview]:
+        return await self._get(Overview, "GET", "/market", endpoint="market", telegram_id=telegram_id)
+
+    # --- watchlist -------------------------------------------------------------------------
+
+    async def watchlist(self, telegram_id: int) -> ApiResult[Watchlist]:
+        return await self._get(Watchlist, "GET", "/watchlist", endpoint="watchlist", telegram_id=telegram_id)
+
+    async def add_to_watchlist(self, telegram_id: int, symbol: str) -> ApiResult[AddedStock]:
+        return await self._get(
+            AddedStock, "POST", "/watchlist/items", endpoint="watchlist_add", telegram_id=telegram_id,
+            json={"symbol": symbol},
+        )
+
+    async def remove_from_watchlist(self, telegram_id: int, symbol: str) -> ApiResult[None]:
+        return await self._send(
+            "DELETE", f"/watchlist/items/{urlquote(symbol, safe='')}", endpoint="watchlist_remove",
+            telegram_id=telegram_id,
+        )
+
+    # --- alerts ----------------------------------------------------------------------------
+
+    async def alerts(self, telegram_id: int, *, active: bool | None = True) -> ApiResult[list[Alert]]:
+        params = {"active": str(active).lower()} if active is not None else None
+        result = await self._get(_AlertsBody, "GET", "/alerts", endpoint="alerts", telegram_id=telegram_id, params=params)
+        return ApiResult(result.data.items, result.prefs)
+
+    async def create_alert(
+        self, telegram_id: int, symbol: str, condition: Condition, threshold: str
+    ) -> ApiResult[Alert]:
+        body = {"symbol": symbol, "condition": condition, "threshold": threshold}
+        return await self._get(Alert, "POST", "/alerts", endpoint="alert_create", telegram_id=telegram_id, json=body)
+
+    async def set_alert_active(self, telegram_id: int, alert_id: str, active: bool) -> ApiResult[Alert]:
+        return await self._get(
+            Alert, "PATCH", f"/alerts/{urlquote(alert_id, safe='')}", endpoint="alert_update",
+            telegram_id=telegram_id, json={"is_active": active},
+        )
+
+    async def delete_alert(self, telegram_id: int, alert_id: str) -> ApiResult[None]:
+        return await self._send(
+            "DELETE", f"/alerts/{urlquote(alert_id, safe='')}", endpoint="alert_delete", telegram_id=telegram_id
+        )
+
+
+class _AlertsBody(BaseModel):
+    items: list[Alert]

@@ -19,12 +19,21 @@ _SECRET_PARAMS = re.compile(
     r"(?i)\b(apikey|api_key|token|access_token|authorization|signature|sig)=([^&\s\"']+)"
 )
 
+# Telegram Bot API URLs carry the token in the path: /bot<id>:<secret>/sendMessage
+_BOT_TOKEN_PATH = re.compile(r"bot\d+:[A-Za-z0-9_-]+")
+
+
+def _mask(text: str) -> str:
+    return _BOT_TOKEN_PATH.sub("bot***", _SECRET_PARAMS.sub(r"\1=***", text))
+
+
 class RedactingFilter(logging.Filter):
-    """Masks credential-like query parameters in log records (httpx logs full URLs)."""
+    """Masks credential-like query parameters and bot tokens in log records
+    (httpx logs full request URLs at INFO)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         message = record.getMessage()
-        redacted = _SECRET_PARAMS.sub(r"\1=***", message)
+        redacted = _mask(message)
         if redacted != message:
             record.msg, record.args = redacted, None
         return True
@@ -58,7 +67,7 @@ def redact(text: str, *secrets: str | None) -> str:
     for secret in secrets:
         if secret:
             text = text.replace(secret, "***")
-    return _SECRET_PARAMS.sub(r"\1=***", text)
+    return _mask(text)
 
 
 class ProviderHttp:

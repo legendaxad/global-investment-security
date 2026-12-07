@@ -62,7 +62,7 @@ async def find_stock(db: AsyncSession, symbol: str) -> Stock:
         .limit(1)
     )
     if stock is None:
-        raise not_found("Symbol not found")
+        raise not_found("Symbol not found", code="symbol_not_found")
     return stock
 
 
@@ -81,6 +81,11 @@ async def list_watchlists(db: AsyncSession, user: User) -> list[WatchlistSummary
         await db.commit()
         rows = (await db.execute(stmt)).all()
     return [WatchlistSummary(w, count) for w, count in rows]
+
+
+async def get_default(db: AsyncSession, user: User) -> Watchlist:
+    """The user's first watchlist (created if there are none). The bot uses this one."""
+    return (await list_watchlists(db, user))[0].watchlist
 
 
 async def create_watchlist(db: AsyncSession, user: User, name: str) -> Watchlist:
@@ -168,14 +173,16 @@ async def add_item(db: AsyncSession, user: User, watchlist_id: uuid.UUID, raw_sy
         )
     )
     if exists is not None:
-        raise AppError(409, f"{stock.symbol} is already in this watchlist")
+        raise AppError(409, f"{stock.symbol} is already in this watchlist", code="already_in_watchlist")
     count, max_order = (
         await db.execute(
             select(func.count(), func.max(WatchlistItem.sort_order)).where(WatchlistItem.watchlist_id == watchlist.id)
         )
     ).one()
     if count >= settings.MAX_WATCHLIST_ITEMS:
-        raise AppError(409, f"A watchlist can hold at most {settings.MAX_WATCHLIST_ITEMS} stocks")
+        raise AppError(
+            409, f"A watchlist can hold at most {settings.MAX_WATCHLIST_ITEMS} stocks", code="watchlist_full"
+        )
     db.add(
         WatchlistItem(
             watchlist_id=watchlist.id,
@@ -187,7 +194,7 @@ async def add_item(db: AsyncSession, user: User, watchlist_id: uuid.UUID, raw_sy
         await db.commit()
     except IntegrityError as exc:  # a concurrent request added it first
         await db.rollback()
-        raise AppError(409, f"{stock.symbol} is already in this watchlist") from exc
+        raise AppError(409, f"{stock.symbol} is already in this watchlist", code="already_in_watchlist") from exc
     return stock
 
 
@@ -205,7 +212,7 @@ async def remove_item(db: AsyncSession, user: User, watchlist_id: uuid.UUID, raw
     watchlist = await get_owned(db, user, watchlist_id)
     item = (await _items_by_symbol(db, watchlist.id)).get(normalize_symbol(raw_symbol))
     if item is None:
-        raise not_found("Symbol is not in this watchlist")
+        raise not_found("Symbol is not in this watchlist", code="not_in_watchlist")
     await db.delete(item)
     await db.commit()
 

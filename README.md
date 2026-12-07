@@ -7,7 +7,7 @@ buy/sell, order or brokerage features, and there never will be.
 | Folder     | What                                       |
 | ---------- | ------------------------------------------ |
 | `backend/` | FastAPI API, PostgreSQL/TimescaleDB, Redis |
-| `bot/`     | Telegram bot (later)                       |
+| `bot/`     | Telegram bot (aiogram 3, talks only to the backend) |
 | `web/`     | Website (later)                            |
 
 ## Quick start (Docker)
@@ -63,6 +63,7 @@ Tests use in-memory SQLite (a fresh database per test) and fakeredis, so they ne
 
 ```bash
 cd backend && pytest -q
+cd bot && pytest -q        # bot tests: own venv, pip install -r requirements-dev.txt
 ```
 
 ### Migrations
@@ -158,6 +159,35 @@ docker compose logs -f worker      # one summary line per run
 returns `{"mfa_required": true, "mfa_token": ...}`, valid for 5 minutes and usable once.
 Send it with a 6-digit code or a recovery code to `/auth/2fa/login`.
 
+## Telegram bot (Week 4)
+
+```
+phone ──Telegram── bot container ──HTTP (Docker network)──> backend /api/v1/internal/telegram/*
+                                                            worker ──sendMessage──> Telegram
+```
+
+- The bot (`bot/`) is a thin client: no database, no stored user data. It calls the backend
+  with the shared secret `X-Bot-Secret` and the user's `X-Telegram-Id`, and formats replies
+  in the user's language (en, uz, ko, ru).
+- Setup: create a bot with @BotFather, then set `TELEGRAM_BOT_TOKEN`,
+  `TELEGRAM_BOT_USERNAME` and `BOT_API_SECRET` in `.env` (see `.env.example`) and run
+  `docker compose up --build`. Without them the bot service exits and stays stopped.
+- Linking: `POST /api/v1/auth/telegram/link-code` (logged in) returns a 10-minute, single-use
+  code and a `https://t.me/<bot>?start=<code>` deep link. Opening it (or sending `/link CODE`)
+  links the account. `DELETE /api/v1/auth/telegram` unlinks.
+- Commands: `/price AAPL`, `/market`, `/watchlist`, `/add MSFT`, `/remove MSFT`,
+  `/alert AAPL > 200` (also `< 180`, `+5%`, `-5%`), `/alerts`, `/lang uz`, `/unlink`, `/help`.
+  Private chats only.
+- Delivery: the worker job `send_telegram_notifications` (every `NOTIFY_INTERVAL_SECONDS`)
+  sends queued alert notifications. 429: waits `retry_after`. 403 (user blocked the bot):
+  marks failed and unlinks. Other errors: retried with backoff, failed after 3 attempts.
+  At most `TELEGRAM_MESSAGES_PER_SECOND` (default 20) across all workers. Queued
+  notifications older than 24 hours are not sent to Telegram.
+
+> **Production (Week 5): Nginx must block `/api/v1/internal/` from the internet**, e.g.
+> `location /api/v1/internal/ { return 404; }`. Those routes trust the bot secret and are
+> meant for the Docker network only.
+
 ## Troubleshooting
 
 - **`role "gis" does not exist` when connecting to localhost:5432 from your Mac:** a
@@ -173,3 +203,8 @@ Send it with a 6-digit code or a recovery code to `/auth/2fa/login`.
 - With `ENV=production`, the app refuses to start if `JWT_SECRET` is the default or shorter than 32 characters.
 - Behind Nginx, run uvicorn with `--proxy-headers --forwarded-allow-ips=<nginx ip>` so the
   real client ip is used (see `app/api/deps.py`).
+- The Telegram internal API (`/api/v1/internal/telegram/*`) accepts only `X-Bot-Secret`
+  (compared in constant time), never user tokens, and is rate limited per telegram_id.
+  It must not be reachable from the internet (block it in Nginx).
+- `TELEGRAM_BOT_TOKEN` and `BOT_API_SECRET` are masked in all logs (the Bot API puts the
+  token in the URL path, which httpx logs).

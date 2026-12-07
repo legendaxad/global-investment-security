@@ -1,10 +1,11 @@
 """Shared API dependencies: client info, the current user and market data."""
 
+import hmac
 import uuid
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Path, Request, status
+from fastapi import Depends, Header, HTTPException, Path, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -132,3 +133,22 @@ def symbol_path(
 
 
 Symbol = Annotated[str, Depends(symbol_path)]
+
+
+# --- Telegram bot (internal API) -----------------------------------------------
+
+
+async def verify_bot_secret(
+    x_bot_secret: Annotated[str | None, Header(alias="X-Bot-Secret")] = None,
+) -> None:
+    """Accept only the bot's shared secret (constant-time compare). User tokens are ignored.
+
+    503 if BOT_API_SECRET is not configured, 401 if the header is missing, 403 if wrong.
+    """
+    expected = settings.BOT_API_SECRET
+    if expected is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Bot API is not configured")
+    if not x_bot_secret:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing bot secret")
+    if not hmac.compare_digest(x_bot_secret.encode(), expected.get_secret_value().encode()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Invalid bot secret")

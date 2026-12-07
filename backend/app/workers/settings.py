@@ -1,4 +1,5 @@
-"""arq worker: runs check_alerts every ALERT_CHECK_SECONDS.
+"""arq worker: check_alerts every ALERT_CHECK_SECONDS, and send_telegram_notifications
+every NOTIFY_INTERVAL_SECONDS.
 
 Run:  arq app.workers.settings.WorkerSettings
 """
@@ -12,6 +13,7 @@ from redis.asyncio import Redis
 
 from app.core.config import settings
 from app.services.alerts import market_quote_fetcher, run_check_alerts
+from app.services.telegram_sender import build_sender, run_send_telegram
 
 logger = logging.getLogger("app.workers")
 
@@ -20,11 +22,11 @@ def schedule(every_seconds: int) -> dict[str, set[int]]:
     """arq cron fields for 'every N seconds' (N divides 60, or is a whole number of minutes)."""
     if every_seconds < 60:
         if 60 % every_seconds:
-            raise ValueError("ALERT_CHECK_SECONDS below 60 must divide 60 (e.g. 15, 20, 30)")
+            raise ValueError("an interval below 60 seconds must divide 60 (e.g. 10, 15, 20, 30)")
         return {"second": set(range(0, 60, every_seconds))}
     minutes, rest = divmod(every_seconds, 60)
     if rest or 60 % minutes:
-        raise ValueError("ALERT_CHECK_SECONDS of 60 or more must be 60, 120, 180, 240, 300, 600, ...")
+        raise ValueError("an interval of 60 seconds or more must be 60, 120, 180, 240, 300, 600, ...")
     return {"minute": set(range(0, 60, minutes)), "second": {0}}
 
 
@@ -43,7 +45,12 @@ async def startup(ctx: dict[str, Any]) -> None:
         app_logger.propagate = False
     ctx["app_redis"] = Redis.from_url(settings.REDIS_URL, decode_responses=True)
     ctx["session_factory"] = SessionLocal
-    logger.info("worker started; checking alerts every %ss", settings.ALERT_CHECK_SECONDS)
+    ctx["telegram_sender"] = build_sender()
+    logger.info(
+        "worker started; checking alerts every %ss; telegram delivery %s",
+        settings.ALERT_CHECK_SECONDS,
+        f"every {settings.NOTIFY_INTERVAL_SECONDS}s" if ctx["telegram_sender"] else "OFF (TELEGRAM_BOT_TOKEN not set)",
+    )
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -66,6 +73,12 @@ async def check_alerts(ctx: dict[str, Any]) -> str:
     return str(summary) if summary else "skipped: previous run still in progress"
 
 
+async def send_telegram_notifications(ctx: dict[str, Any]) -> str:
+    """Cron job: deliver one batch of queued alert notifications to Telegram."""
+    result = await run_send_telegram(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
+    return str(result)
+
+
 class WorkerSettings:
     """arq settings (read by `arq app.workers.settings.WorkerSettings`)."""
 
@@ -79,7 +92,14 @@ class WorkerSettings:
             unique=True,  # arq won't enqueue the same cron run twice across workers
             timeout=max(settings.ALERT_CHECK_SECONDS * 5, 300),
             max_tries=1,
-        )
+        ),
+        cron(
+            send_telegram_notifications,
+            **schedule(settings.NOTIFY_INTERVAL_SECONDS),
+            unique=True,
+            timeout=120,
+            max_tries=1,
+        ),
     ]
     on_startup = startup
     on_shutdown = shutdown

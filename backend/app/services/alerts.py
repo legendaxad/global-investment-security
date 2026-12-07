@@ -83,7 +83,9 @@ async def _active_count(db: AsyncSession, user: User) -> int:
 
 def _check_active_limit(count: int) -> None:
     if count >= settings.MAX_ACTIVE_ALERTS_PER_USER:
-        raise AppError(409, f"You can have at most {settings.MAX_ACTIVE_ALERTS_PER_USER} active alerts")
+        raise AppError(
+            409, f"You can have at most {settings.MAX_ACTIVE_ALERTS_PER_USER} active alerts", code="alert_limit"
+        )
 
 
 async def get_owned(db: AsyncSession, user: User, alert_id: uuid.UUID) -> tuple[Alert, str]:
@@ -96,7 +98,7 @@ async def get_owned(db: AsyncSession, user: User, alert_id: uuid.UUID) -> tuple[
         )
     ).first()
     if row is None:
-        raise not_found("Alert not found")
+        raise not_found("Alert not found", code="alert_not_found")
     return row[0], row[1]
 
 
@@ -133,7 +135,7 @@ async def create_alert(
 ) -> AlertView:
     """Create an active alert on a known stock (max MAX_ACTIVE_ALERTS_PER_USER active)."""
     if (error := threshold_error(condition, threshold)) is not None:
-        raise AppError(422, error)
+        raise AppError(422, error, code="invalid_threshold")
     stock = await find_stock(db, symbol)
     _check_active_limit(await _active_count(db, user))
     alert = Alert(

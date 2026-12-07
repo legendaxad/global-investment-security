@@ -47,6 +47,8 @@ class AuditEvent(enum.StrEnum):
     two_fa_disabled = "2fa_disabled"
     two_fa_failed = "2fa_failed"
     recovery_code_used = "recovery_code_used"
+    telegram_linked = "telegram_linked"
+    telegram_unlinked = "telegram_unlinked"
 
 
 class User(TimestampMixin, Base):
