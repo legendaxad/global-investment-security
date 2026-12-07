@@ -58,6 +58,60 @@ class TokenResponse(BaseModel):
     expires_in: int = Field(description="Access token lifetime in seconds")
 
 
+class MfaRequiredResponse(BaseModel):
+    """Login step 1 succeeded for a 2FA user: send the code to /auth/2fa/login."""
+
+    mfa_required: Literal[True] = True
+    mfa_token: str
+    expires_in: int = Field(default=300, description="mfa_token lifetime in seconds")
+
+
+# --- Two-factor authentication ------------------------------------------------
+
+TwoFactorCode = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=6, max_length=12, pattern=r"^[A-Za-z0-9\- ]+$")
+]
+
+
+class TwoFactorSetupResponse(BaseModel):
+    """Show the secret as a QR code (otpauth_uri) or for manual entry."""
+
+    otpauth_uri: str
+    secret: str
+
+
+class TwoFactorCodeRequest(BaseModel):
+    """A 6-digit authenticator code."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: TwoFactorCode
+
+
+class TwoFactorConfirmRequest(BaseModel):
+    """Password plus a TOTP or recovery code, for sensitive 2FA changes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+    code: TwoFactorCode
+
+
+class TwoFactorLoginRequest(BaseModel):
+    """Login step 2: the mfa_token from /auth/login plus a TOTP or recovery code."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mfa_token: Annotated[str, StringConstraints(min_length=20, max_length=2048)]
+    code: TwoFactorCode
+
+
+class RecoveryCodesResponse(BaseModel):
+    """Shown once. Store them somewhere safe; each works one time."""
+
+    recovery_codes: list[str]
+
+
 class UserOut(BaseModel):
     """Public view of a user. Never includes password hashes or 2FA secrets."""
 

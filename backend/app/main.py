@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1 import api_router
 from app.core.config import settings
+from app.core.errors import AppError
 from app.providers.errors import (
     ProviderError,
     ProviderNotConfigured,
@@ -18,7 +19,6 @@ from app.providers.errors import (
     SymbolNotFound,
 )
 from app.providers.http import close_http_clients
-from app.services.auth_service import AuthError
 
 logger = logging.getLogger(__name__)
 
@@ -47,9 +47,9 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
     )
 
-    @app.exception_handler(AuthError)
-    async def _auth_error_handler(_: Request, exc: AuthError) -> JSONResponse:
-        """Turn service-level auth errors into {"detail": ...} responses."""
+    @app.exception_handler(AppError)
+    async def _app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+        """Turn service-level errors (AppError, AuthError) into {"detail": ...} responses."""
         headers = dict(exc.headers)
         if exc.status_code == 401:
             headers.setdefault("WWW-Authenticate", "Bearer")

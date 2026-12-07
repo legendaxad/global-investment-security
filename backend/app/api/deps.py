@@ -1,6 +1,7 @@
 """Shared API dependencies: client info, the current user and market data."""
 
 import uuid
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Path, Request, status
@@ -48,25 +49,43 @@ def _unauthorized(detail: str = "Not authenticated") -> HTTPException:
     )
 
 
-async def get_current_user(
+@dataclass(frozen=True)
+class AuthContext:
+    """The authenticated user and the session their access token was issued for."""
+
+    user: User
+    session_id: uuid.UUID | None
+
+
+async def get_auth_context(
     db: DbSession,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> User:
-    """Resolve the user from a Bearer access token; reject inactive or deleted users."""
+) -> AuthContext:
+    """Resolve the user from a Bearer access token; reject inactive or deleted users.
+
+    Only tokens of type "access" are accepted, so an mfa_token cannot be used here.
+    """
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _unauthorized()
     try:
         payload = decode_access_token(credentials.credentials)
         user_id = uuid.UUID(payload["sub"])
+        session_id = uuid.UUID(payload["sid"]) if payload.get("sid") else None
     except (TokenError, ValueError):
         raise _unauthorized("Invalid or expired token") from None
 
     user = await db.get(User, user_id)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise _unauthorized("Invalid or expired token")
-    return user
+    return AuthContext(user=user, session_id=session_id)
 
 
+async def get_current_user(auth: Annotated[AuthContext, Depends(get_auth_context)]) -> User:
+    """The authenticated user."""
+    return auth.user
+
+
+CurrentAuth = Annotated[AuthContext, Depends(get_auth_context)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 

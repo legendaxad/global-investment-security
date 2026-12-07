@@ -3,7 +3,14 @@
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import Client, DbSession, RedisClient
-from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse, UserOut
+from app.schemas.auth import (
+    LoginRequest,
+    MfaRequiredResponse,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+)
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -16,11 +23,15 @@ async def register(data: RegisterRequest, db: DbSession, client: Client) -> User
     return UserOut.model_validate(user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse | MfaRequiredResponse)
 async def login(
     data: LoginRequest, db: DbSession, redis: RedisClient, client: Client
-) -> TokenResponse:
-    """Log in with email and password; returns an access and a refresh token."""
+) -> TokenResponse | MfaRequiredResponse:
+    """Log in with email and password.
+
+    Returns tokens, or, when 2FA is on, {"mfa_required": true, "mfa_token": ...}:
+    then send that token and a code to /auth/2fa/login.
+    """
     return await auth_service.login(db, redis, data, client)
 
 

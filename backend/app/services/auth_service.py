@@ -1,7 +1,7 @@
 """Auth business logic: register, login, refresh-token rotation and logout."""
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
 
 from redis.asyncio import Redis
@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
 from app.core.config import settings
+from app.core.errors import AppError
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     create_access_token,
+    create_mfa_token,
     generate_refresh_token,
     hash_password,
     hash_refresh_token,
@@ -22,7 +24,7 @@ from app.core.security import (
 )
 from app.models.base import as_utc, utcnow
 from app.models.user import AuditEvent, Session, User
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import LoginRequest, MfaRequiredResponse, RegisterRequest, TokenResponse
 from app.services.audit import write_audit
 
 INVALID_CREDENTIALS = "Invalid email or password"
@@ -39,13 +41,8 @@ class ClientInfo:
     user_agent: str | None
 
 
-@dataclass
-class AuthError(Exception):
+class AuthError(AppError):
     """An auth failure the API turns into an HTTP error response."""
-
-    status_code: int
-    detail: str
-    headers: dict[str, str] = field(default_factory=dict)
 
 
 def _login_keys(ip: str | None, email: str) -> tuple[str, str]:
@@ -97,10 +94,10 @@ async def _issue_session(db: AsyncSession, user: User, client: ClientInfo) -> tu
     return session, token
 
 
-def _token_response(user: User, refresh_token: str) -> TokenResponse:
+def _token_response(user: User, refresh_token: str, session: Session) -> TokenResponse:
     """Build the token payload returned to the client."""
     return TokenResponse(
-        access_token=create_access_token(str(user.id)),
+        access_token=create_access_token(str(user.id), session_id=str(session.id)),
         refresh_token=refresh_token,
         expires_in=settings.ACCESS_TOKEN_MINUTES * 60,
     )
@@ -108,8 +105,8 @@ def _token_response(user: User, refresh_token: str) -> TokenResponse:
 
 async def login(
     db: AsyncSession, redis: Redis, data: LoginRequest, client: ClientInfo
-) -> TokenResponse:
-    """Check credentials (with rate limiting) and start a new session."""
+) -> TokenResponse | MfaRequiredResponse:
+    """Check credentials (with rate limiting); start a session or ask for the 2FA code."""
     email = str(data.email).lower()
     ip_email_key, ip_key = _login_keys(client.ip, email)
 
@@ -159,12 +156,29 @@ async def login(
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(data.password)
 
-    _, refresh_token = await _issue_session(db, user, client)
+    # 4. With 2FA on, the password alone gives only a short-lived mfa_token.
+    if user.is_2fa_enabled:
+        await db.commit()
+        return MfaRequiredResponse(mfa_token=create_mfa_token(str(user.id)))
+
+    return await issue_tokens(db, user, client)
+
+
+async def issue_tokens(
+    db: AsyncSession, user: User, client: ClientInfo, details: dict[str, object] | None = None
+) -> TokenResponse:
+    """Start a session, audit login_success and return access + refresh tokens."""
+    session, refresh_token = await _issue_session(db, user, client)
     await write_audit(
-        db, AuditEvent.login_success, user_id=user.id, ip=client.ip, user_agent=client.user_agent
+        db,
+        AuditEvent.login_success,
+        user_id=user.id,
+        ip=client.ip,
+        user_agent=client.user_agent,
+        details=details,
     )
     await db.commit()
-    return _token_response(user, refresh_token)
+    return _token_response(user, refresh_token, session)
 
 
 async def _revoke_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
@@ -187,6 +201,10 @@ async def refresh(db: AsyncSession, refresh_token: str, client: ClientInfo) -> T
         raise AuthError(401, INVALID_REFRESH)
 
     if session.revoked_at is not None:
+        if session.replaced_by_id is None:
+            # Revoked by logout, 2FA disable, etc.: just stale, not a sign of theft.
+            raise AuthError(401, INVALID_REFRESH)
+        # Already rotated: someone kept a copy of this token. Log out everywhere.
         await _revoke_all_sessions(db, session.user_id)
         await write_audit(
             db,
@@ -215,7 +233,7 @@ async def refresh(db: AsyncSession, refresh_token: str, client: ClientInfo) -> T
         db, AuditEvent.refresh, user_id=user.id, ip=client.ip, user_agent=client.user_agent
     )
     await db.commit()
-    return _token_response(user, new_token)
+    return _token_response(user, new_token, new_session)
 
 
 async def logout(db: AsyncSession, refresh_token: str, client: ClientInfo) -> None:

@@ -4,11 +4,11 @@ A platform for **watching and analysing** stocks (NASDAQ, NYSE, KOSPI, KOSDAQ): 
 a Telegram bot and, later, a mobile app. It is watch-and-analyse only. There are no
 buy/sell, order or brokerage features, and there never will be.
 
-| Folder     | What                                           |
-|------------|------------------------------------------------|
-| `backend/` | FastAPI API, PostgreSQL/TimescaleDB, Redis     |
-| `bot/`     | Telegram bot (later)                           |
-| `web/`     | Website (later)                                |
+| Folder     | What                                       |
+| ---------- | ------------------------------------------ |
+| `backend/` | FastAPI API, PostgreSQL/TimescaleDB, Redis |
+| `bot/`     | Telegram bot (later)                       |
+| `web/`     | Website (later)                            |
 
 ## Quick start (Docker)
 
@@ -76,16 +76,94 @@ alembic downgrade -1
 
 ## API (v1)
 
-| Method | Path                    | Notes                                              |
-|--------|-------------------------|----------------------------------------------------|
-| GET    | `/health`               | Liveness                                           |
-| POST   | `/api/v1/auth/register` | 201 + user; 409 for a duplicate email; 422 for invalid input |
-| POST   | `/api/v1/auth/login`    | Access JWT (15 min) + opaque refresh token (30 days); 429 when rate limited |
-| POST   | `/api/v1/auth/refresh`  | Rotates the refresh token; reusing an old one revokes all sessions |
-| POST   | `/api/v1/auth/logout`   | Revokes the session, 204                           |
-| GET    | `/api/v1/users/me`      | Needs `Authorization: Bearer <access_token>`       |
+| Method | Path                                                                   | Notes                                                                       |
+| ------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| GET    | `/health`                                                              | Liveness                                                                    |
+| POST   | `/api/v1/auth/register`                                                | 201 + user; 409 for a duplicate email; 422 for invalid input                |
+| POST   | `/api/v1/auth/login`                                                   | Access JWT (15 min) + opaque refresh token (30 days); 429 when rate limited |
+| POST   | `/api/v1/auth/refresh`                                                 | Rotates the refresh token; reusing an old one revokes all sessions          |
+| POST   | `/api/v1/auth/logout`                                                  | Revokes the session, 204                                                    |
+| GET    | `/api/v1/users/me`                                                     | Needs `Authorization: Bearer <access_token>`                                |
+| GET    | `/api/v1/stocks/search?q=apple&limit=10`                               | Our stocks table first; Finnhub search if fewer than 3 hits                 |
+| GET    | `/api/v1/stocks/{symbol}`                                              | Company profile + key metrics                                               |
+| GET    | `/api/v1/stocks/{symbol}/quote`                                        | Quote + `cached`, `stale`, `as_of`                                          |
+| GET    | `/api/v1/stocks/{symbol}/candles?range=1M\|3M\|6M\|1Y\|2Y&interval=1d` | Daily candles, oldest first                                                 |
+| GET    | `/api/v1/market/overview`                                              | SPY, QQQ, DIA as index proxies                                              |
+
+Market endpoints need a logged-in user, allow 120 requests/min per user, and every response
+includes a `disclaimer`. Unknown symbol: 404. Provider busy or down with no cached copy: 503
+(with `Retry-After` when rate limited). Provider key missing: 503 "Market data provider not configured".
 
 Errors always look like `{"detail": "..."}`. Validation errors (422) also include an `errors` list.
+
+## Market data (Week 2)
+
+Free tiers only:
+
+| Provider                                             | Used for                                                      | Free limit                       | Our limiter |
+| ---------------------------------------------------- | ------------------------------------------------------------- | -------------------------------- | ----------- |
+| [Finnhub](https://finnhub.io)                        | quote, search, profile, metrics, US symbol list               | 60 calls/min                     | 50/min      |
+| [Massive](https://massive.com) (formerly Polygon.io) | daily bars: `GET /v2/aggs/ticker/{T}/range/1/day/{from}/{to}` | 5 calls/min, end-of-day, 2 years | 4/min       |
+
+Set `FINNHUB_API_KEY` and `MASSIVE_API_KEY` in `.env`. The app starts without them.
+The limiter is a sliding window in Redis, shared by every app process and script.
+
+Responses are cached in Redis (`md:v1:<kind>:<key>`): quote 30s, search 1h, profile 24h,
+metrics 12h, candles 1h, overview 60s. If a provider fails after the cache expired, the
+last known good copy (kept 24h) is returned with `"stale": true`.
+
+```bash
+# Inside Docker:
+docker compose exec backend python -m app.scripts.load_us_stocks          # 1 Finnhub call
+docker compose exec backend python -m app.scripts.backfill_candles --symbols AAPL,MSFT --years 2
+```
+
+`load_us_stocks` keeps "Common Stock" and "ETP" listed on Nasdaq (MIC XNAS) or NYSE (XNYS).
+Other venues, e.g. NYSE Arca where SPY and DIA list, are skipped and counted.
+Candles are stored in `price_candles`. A request fetches only the dates that are missing.
+
+## Watchlists, alerts, notifications and 2FA (Week 3)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET / POST | `/api/v1/watchlists` | List (a first call creates "My Watchlist") / create (max 10) |
+| GET / PATCH / DELETE | `/api/v1/watchlists/{id}` | Items with quotes (a failed quote gives `quote: null`) / rename, move / delete |
+| POST | `/api/v1/watchlists/{id}/items` | `{symbol}`: must be in `stocks`; max 50; duplicate: 409 |
+| DELETE | `/api/v1/watchlists/{id}/items/{symbol}` | Remove |
+| PUT | `/api/v1/watchlists/{id}/items/order` | `{symbols: [...]}` |
+| GET / POST | `/api/v1/alerts` | `?active=true` / create (max 20 active) |
+| PATCH / DELETE | `/api/v1/alerts/{id}` | threshold, cooldown_minutes, is_active |
+| GET | `/api/v1/notifications?limit=50&before=<cursor>` | Newest first; pass `next_cursor` as `before` |
+| POST | `/api/v1/notifications/{id}/read` | Mark as read |
+| POST | `/api/v1/auth/2fa/setup` | Returns `otpauth_uri` (show as QR) and `secret` |
+| POST | `/api/v1/auth/2fa/verify` | `{code}`: enables 2FA, returns 10 recovery codes once |
+| POST | `/api/v1/auth/2fa/disable` | `{password, code}`: other sessions are logged out |
+| POST | `/api/v1/auth/2fa/recovery-codes/regenerate` | `{password, code}` |
+| POST | `/api/v1/auth/2fa/login` | `{mfa_token, code}`: step 2 when `/auth/login` returned `mfa_required` |
+
+Another user's watchlist, alert or notification is always 404 (never 403).
+
+**Alert worker.** The `worker` service runs `arq app.workers.settings.WorkerSettings` and checks
+every active alert every `ALERT_CHECK_SECONDS`. It fetches one quote per symbol (cache +
+limiter), skips stale quotes, respects each alert's cooldown, and writes `notifications`
+rows with status `queued` (Telegram delivery is Week 4). Rows are locked with
+`FOR UPDATE SKIP LOCKED`, and a Redis lock prevents overlapping runs, so an alert never fires
+twice even with several workers.
+
+```bash
+docker compose logs -f worker      # one summary line per run
+```
+
+**2FA.** Set `TOTP_ENCRYPTION_KEY` (see `.env.example`). With 2FA on, `/auth/login`
+returns `{"mfa_required": true, "mfa_token": ...}`, valid for 5 minutes and usable once.
+Send it with a 6-digit code or a recovery code to `/auth/2fa/login`.
+
+## Troubleshooting
+
+- **`role "gis" does not exist` when connecting to localhost:5432 from your Mac:** a
+  Homebrew Postgres is also listening on 127.0.0.1:5432 and receives the connection. Stop it
+  (`brew services stop postgresql@14`) or change the published port in docker-compose.yml.
+  Inside Docker everything uses the `db` host and is unaffected.
 
 ## Security notes
 

@@ -17,6 +17,8 @@ os.environ.update(
         "MASSIVE_BASE_URL": "https://api.massive.com",
         "PROVIDER_RETRY_BACKOFF_SECONDS": "0",
         "PROVIDER_MAX_WAIT_SECONDS": "0",
+        # A fixed, test-only Fernet key (32 url-safe base64 bytes).
+        "TOTP_ENCRYPTION_KEY": "dGVzdC1vbmx5LWZlcm5ldC1rZXktMzItYnl0ZXMhISE=",
     }
 )
 
@@ -154,3 +156,20 @@ async def auth_headers(client: AsyncClient) -> dict[str, str]:
     await register_user(client)
     tokens = await login_user(client)
     return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+async def auth_for(client: AsyncClient, email: str) -> dict[str, str]:
+    """Register + log in another user; return their Authorization header."""
+    await register_user(client, email=email)
+    tokens = await login_user(client, email=email)
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+@pytest.fixture
+async def stocks(db: AsyncSession, exchanges: dict[str, int]) -> dict[str, Stock]:
+    """AAPL and MSFT (NASDAQ) and KO (NYSE)."""
+    return {
+        "AAPL": await add_stock(db, exchanges["NASDAQ"], "AAPL", "Apple Inc"),
+        "MSFT": await add_stock(db, exchanges["NASDAQ"], "MSFT", "Microsoft Corp"),
+        "KO": await add_stock(db, exchanges["NYSE"], "KO", "Coca-Cola Co"),
+    }

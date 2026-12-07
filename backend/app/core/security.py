@@ -13,6 +13,7 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 from app.core.config import settings
 
 ACCESS_TOKEN_TYPE = "access"
+MFA_TOKEN_TYPE = "mfa"
 
 # argon2-cffi defaults to Argon2id with RFC 9106 "low memory" parameters.
 _hasher = PasswordHasher()
@@ -43,22 +44,36 @@ def password_needs_rehash(password_hash: str) -> bool:
     return _hasher.check_needs_rehash(password_hash)
 
 
-def create_access_token(subject: str, expires_minutes: int | None = None) -> str:
-    """Create a signed, short-lived access JWT for the given user id."""
+def _create_token(subject: str, token_type: str, minutes: int, extra: dict[str, Any] | None = None) -> str:
+    """Sign a JWT with the standard claims plus `type`."""
     now = datetime.now(UTC)
-    minutes = settings.ACCESS_TOKEN_MINUTES if expires_minutes is None else expires_minutes
     payload: dict[str, Any] = {
         "sub": subject,
         "iat": now,
         "exp": now + timedelta(minutes=minutes),
-        "type": ACCESS_TOKEN_TYPE,
+        "type": token_type,
         "jti": uuid.uuid4().hex,
+        **(extra or {}),
     }
     return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict[str, Any]:
-    """Decode and validate an access JWT, or raise TokenError."""
+def create_access_token(
+    subject: str, expires_minutes: int | None = None, session_id: str | None = None
+) -> str:
+    """Create a short-lived access JWT. `sid` names the session it was issued for."""
+    minutes = settings.ACCESS_TOKEN_MINUTES if expires_minutes is None else expires_minutes
+    return _create_token(subject, ACCESS_TOKEN_TYPE, minutes, {"sid": session_id} if session_id else None)
+
+
+def create_mfa_token(subject: str, expires_minutes: int | None = None) -> str:
+    """Create the short-lived token that proves the password step of a 2FA login."""
+    minutes = settings.MFA_TOKEN_MINUTES if expires_minutes is None else expires_minutes
+    return _create_token(subject, MFA_TOKEN_TYPE, minutes)
+
+
+def decode_token(token: str, expected_type: str) -> dict[str, Any]:
+    """Decode and validate a JWT of the expected type, or raise TokenError."""
     try:
         payload = jwt.decode(
             token,
@@ -68,9 +83,19 @@ def decode_access_token(token: str) -> dict[str, Any]:
         )
     except jwt.PyJWTError as exc:
         raise TokenError(str(exc)) from exc
-    if payload.get("type") != ACCESS_TOKEN_TYPE:
+    if payload.get("type") != expected_type:
         raise TokenError("Wrong token type")
     return payload
+
+
+def decode_access_token(token: str) -> dict[str, Any]:
+    """Decode an access JWT (an mfa token is rejected), or raise TokenError."""
+    return decode_token(token, ACCESS_TOKEN_TYPE)
+
+
+def decode_mfa_token(token: str) -> dict[str, Any]:
+    """Decode an mfa JWT (an access token is rejected), or raise TokenError."""
+    return decode_token(token, MFA_TOKEN_TYPE)
 
 
 def generate_refresh_token() -> str:

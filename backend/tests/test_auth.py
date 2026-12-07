@@ -245,3 +245,12 @@ async def test_login_per_ip_limit_is_separate(client: AsyncClient) -> None:
     resp = await client.post(f"{AUTH}/login", json={"email": "fresh@example.com", "password": "wrong-password-1"})
     assert resp.status_code == 429
     assert int(resp.headers["Retry-After"]) > 0
+
+
+async def test_reusing_a_logged_out_token_does_not_revoke_other_sessions(client: AsyncClient) -> None:
+    """Only a token that was already rotated means theft; a logged-out token is just stale."""
+    await register_user(client)
+    phone, laptop = await login_user(client), await login_user(client)
+    await client.post(f"{AUTH}/logout", json={"refresh_token": phone["refresh_token"]})
+    assert (await client.post(f"{AUTH}/refresh", json={"refresh_token": phone["refresh_token"]})).status_code == 401
+    assert (await client.post(f"{AUTH}/refresh", json={"refresh_token": laptop["refresh_token"]})).status_code == 200

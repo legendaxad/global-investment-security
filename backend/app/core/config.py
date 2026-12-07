@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Annotated, Literal
 
+from cryptography.fernet import Fernet
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -62,7 +63,24 @@ class Settings(BaseSettings):
     # Per-user limit on market data endpoints
     MARKET_REQUESTS_PER_MINUTE: int = 120
 
-    @field_validator("FINNHUB_API_KEY", "MASSIVE_API_KEY", mode="before")
+    # --- Watchlists and alerts ---
+    MAX_WATCHLISTS_PER_USER: int = 10
+    MAX_WATCHLIST_ITEMS: int = 50
+    MAX_ACTIVE_ALERTS_PER_USER: int = 20
+    ALERT_CHECK_SECONDS: int = 60
+    # How long the alert worker may wait for a provider slot per quote
+    ALERT_PROVIDER_MAX_WAIT_SECONDS: float = 20.0
+
+    # --- Two-factor authentication (TOTP) ---
+    # Fernet key that encrypts TOTP secrets at rest. Required when ENV=production.
+    TOTP_ENCRYPTION_KEY: SecretStr | None = None
+    TOTP_ISSUER: str = "Global Investment & Security"
+    MFA_TOKEN_MINUTES: int = 5
+    MFA_MAX_ATTEMPTS_PER_TOKEN: int = 5
+    MFA_MAX_ATTEMPTS_PER_USER: int = 10
+    MFA_WINDOW_SECONDS: int = 900
+
+    @field_validator("FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", mode="before")
     @classmethod
     def _blank_key_is_none(cls, value: object) -> object:
         """Treat an empty or whitespace-only key as not configured."""
@@ -80,7 +98,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_production_secret(self) -> "Settings":
-        """Refuse to start in production with a default or short JWT secret."""
+        """Refuse to start with unsafe secrets in production, or a malformed TOTP key."""
         if self.ENV == "production" and (
             self.JWT_SECRET == DEFAULT_JWT_SECRET or len(self.JWT_SECRET) < MIN_JWT_SECRET_LENGTH
         ):
@@ -88,6 +106,13 @@ class Settings(BaseSettings):
                 f"JWT_SECRET must be set to a random value of at least "
                 f"{MIN_JWT_SECRET_LENGTH} characters when ENV=production"
             )
+        if self.ENV == "production" and self.TOTP_ENCRYPTION_KEY is None:
+            raise ValueError("TOTP_ENCRYPTION_KEY must be set when ENV=production")
+        if self.TOTP_ENCRYPTION_KEY is not None:
+            try:
+                Fernet(self.TOTP_ENCRYPTION_KEY.get_secret_value())
+            except ValueError as exc:
+                raise ValueError("TOTP_ENCRYPTION_KEY is not a valid Fernet key") from exc
         return self
 
 

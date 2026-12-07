@@ -127,3 +127,4 @@ class Notification(CreatedAtMixin, Base):
         server_default=NotificationStatus.queued.value,
     )
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

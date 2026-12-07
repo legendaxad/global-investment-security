@@ -42,6 +42,11 @@ class AuditEvent(enum.StrEnum):
     refresh = "refresh"
     refresh_reuse_detected = "refresh_reuse_detected"
     password_changed = "password_changed"
+    two_fa_setup_started = "2fa_setup_started"
+    two_fa_enabled = "2fa_enabled"
+    two_fa_disabled = "2fa_disabled"
+    two_fa_failed = "2fa_failed"
+    recovery_code_used = "recovery_code_used"
 
 
 class User(TimestampMixin, Base):
@@ -61,6 +66,8 @@ class User(TimestampMixin, Base):
     )
     totp_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     is_2fa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Last accepted TOTP time step: a code from this step or earlier is a replay.
+    totp_last_used_step: Mapped[int | None] = mapped_column(BigInteger)
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -103,3 +110,16 @@ class AuditLog(CreatedAtMixin, Base):
     ip: Mapped[str | None] = mapped_column(String(45))
     user_agent: Mapped[str | None] = mapped_column(String(255))
     details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class RecoveryCode(CreatedAtMixin, Base):
+    """A one-time 2FA recovery code. Only an Argon2 hash is stored."""
+
+    __tablename__ = "user_recovery_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    code_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -20,6 +20,14 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+# Indexes TimescaleDB creates by itself (create_hypertable); not in our models.
+TIMESCALE_INDEXES = {"price_candles_ts_idx"}
+
+
+def include_object(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:
+    """Keep autogenerate from proposing to drop TimescaleDB-managed indexes."""
+    return not (type_ == "index" and reflected and name in TIMESCALE_INDEXES)
+
 
 def run_migrations_offline() -> None:
     """Emit SQL to stdout without a database connection."""
@@ -29,6 +37,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -36,7 +45,12 @@ def run_migrations_offline() -> None:
 
 def do_run_migrations(connection: Connection) -> None:
     """Run migrations on a sync connection."""
-    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+        include_object=include_object,
+    )
     with context.begin_transaction():
         context.run_migrations()
 
