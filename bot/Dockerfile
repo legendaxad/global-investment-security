@@ -17,5 +17,7 @@ COPY --chown=bot:bot app ./app
 
 USER bot
 
-# Long polling: no ports exposed.
+# Polling: no ports. Webhook mode listens on 8081 (internal network only, behind Nginx).
+EXPOSE 8081
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["python", "-m", "app.health"]
 CMD ["python", "-m", "app.main"]

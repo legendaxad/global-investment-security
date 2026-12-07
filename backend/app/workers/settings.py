@@ -12,6 +12,7 @@ from arq.connections import RedisSettings
 from redis.asyncio import Redis
 
 from app.core.config import settings
+from app.core.observability import init_sentry, setup_logging
 from app.services.alerts import market_quote_fetcher, run_check_alerts
 from app.services.telegram_sender import build_sender, run_send_telegram
 
@@ -34,15 +35,8 @@ async def startup(ctx: dict[str, Any]) -> None:
     """Open the app's Redis client and DB session factory for jobs."""
     from app.core.database import SessionLocal
 
-    # arq configures its own "arq" logger; give our "app.*" loggers one handler of their own
-    # (not the root logger, which would print arq's lines twice).
-    app_logger = logging.getLogger("app")
-    if not app_logger.handlers:
-        handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
-        app_logger.addHandler(handler)
-        app_logger.setLevel(logging.INFO)
-        app_logger.propagate = False
+    setup_logging("worker")
+    init_sentry("worker")
     ctx["app_redis"] = Redis.from_url(settings.REDIS_URL, decode_responses=True)
     ctx["session_factory"] = SessionLocal
     ctx["telegram_sender"] = build_sender()
@@ -73,6 +67,15 @@ async def check_alerts(ctx: dict[str, Any]) -> str:
     return str(summary) if summary else "skipped: previous run still in progress"
 
 
+async def purge_old_records(ctx: dict[str, Any]) -> str:
+    """Daily: drop audit logs and dead sessions past their retention (see the privacy page)."""
+    from app.services.account import purge_old_records as purge
+
+    async with ctx["session_factory"]() as db:
+        audits, sessions = await purge(db)
+    return f"purged audit_logs={audits} sessions={sessions}"
+
+
 async def send_telegram_notifications(ctx: dict[str, Any]) -> str:
     """Cron job: deliver one batch of queued alert notifications to Telegram."""
     result = await run_send_telegram(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
@@ -100,7 +103,12 @@ class WorkerSettings:
             timeout=120,
             max_tries=1,
         ),
+        # Daily at 03:30 server time (after the 03:00 backup).
+        cron(purge_old_records, hour={3}, minute={30}, second={0}, unique=True, timeout=600, max_tries=1),
     ]
+    # Health: the worker refreshes this Redis key every minute; `arq --check` (the container
+    # health check) fails once it is missing, i.e. the worker stopped polling.
+    health_check_interval = 60
     on_startup = startup
     on_shutdown = shutdown
     keep_result = 3600

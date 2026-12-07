@@ -58,6 +58,16 @@ export const confirmSchema = z.object({
     .refine((v) => TOTP.test(v) || RECOVERY.test(v), "validation.code"),
 });
 
+/** Delete account: password always; the 2FA code only when 2FA is on (checked by the form). */
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "validation.required").max(128, "validation.tooLong"),
+  code: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, ""))
+    .refine((v) => v === "" || TOTP.test(v) || RECOVERY.test(v), "validation.code"),
+  confirm: z.literal(true, { error: "validation.required" }),
+});
+
 export const watchlistNameSchema = z.object({
   name: z.string().trim().min(1, "validation.required").max(50, "validation.tooLong"),
 });

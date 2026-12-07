@@ -13,6 +13,7 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
   [
     ["GET", "users/me"],
     ["PATCH", "users/me"],
+    ["POST", "users/me/delete"],
     ["GET", "stocks/search"],
     ["GET", `stocks/${SEG}`],
     ["GET", `stocks/${SEG}/quote`],

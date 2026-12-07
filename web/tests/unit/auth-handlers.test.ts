@@ -119,6 +119,23 @@ describe("page refresh redirect", () => {
   });
 });
 
+it("forwards the client IP and User-Agent on login, 2FA and refresh", async () => {
+  setEnv({ TRUST_PROXY_HEADERS: "true" });
+  const calls = mockBackend((c) =>
+    c.url.endsWith("/auth/login") ? json(200, { mfa_required: true, mfa_token: "m", expires_in: 300 }) : json(200, TOKENS),
+  );
+  const headers = { "x-real-ip": "198.51.100.4", "x-forwarded-for": "6.6.6.6", "user-agent": "UA/2" };
+  await login(req("/api/auth/login", { method: "POST", body: {}, headers }));
+  await loginWithCode(req("/api/auth/2fa", { method: "POST", body: { code: "123456" }, cookies: { gis_mfa: "m" }, headers }));
+  await refreshAndRedirect(req("/api/auth/refresh?next=%2Fdashboard", { cookies: { gis_rt: "r" }, headers }));
+  const paths = calls.map((c) => new URL(c.url).pathname);
+  expect(paths).toEqual(expect.arrayContaining(["/api/v1/auth/login", "/api/v1/auth/2fa/login", "/api/v1/auth/refresh"]));
+  for (const c of calls) {
+    expect(c.headers.get("x-forwarded-for")).toBe("198.51.100.4");
+    expect(c.headers.get("user-agent")).toBe("UA/2");
+  }
+});
+
 it("locale route only accepts supported languages", async () => {
   const ok = await setLocale(req("/api/locale", { method: "POST", body: { locale: "uz" } }));
   expect(ok.cookies.get("NEXT_LOCALE")?.value).toBe("uz");

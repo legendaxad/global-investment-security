@@ -1,9 +1,11 @@
 """User routes."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 
-from app.api.deps import CurrentUser
-from app.schemas.auth import UserOut
+from app.api.deps import Client, CurrentUser, DbSession, RedisClient
+from app.schemas.auth import DeleteAccountRequest, UserOut, UserUpdate
+from app.services.account import delete_account
+from app.services.users import update_profile
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -12,3 +14,24 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def read_me(user: CurrentUser) -> UserOut:
     """Return the logged-in user's profile."""
     return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_me(data: UserUpdate, user: CurrentUser, db: DbSession) -> UserOut:
+    """Update display name, language and/or timezone (an IANA zone such as Asia/Seoul)."""
+    user = await update_profile(
+        db, user, display_name=data.display_name, language=data.language, timezone=data.timezone
+    )
+    return UserOut.model_validate(user)
+
+
+@router.post("/me/delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(
+    data: DeleteAccountRequest, user: CurrentUser, db: DbSession, redis: RedisClient, client: Client
+) -> Response:
+    """Delete the account: confirm with the password (and a 2FA code if 2FA is on).
+
+    Personal data is removed, every session is revoked and Telegram is unlinked.
+    """
+    await delete_account(db, redis, user, client, password=data.password, code=data.code)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

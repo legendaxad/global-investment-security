@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables / .env."""
 
 from functools import lru_cache
+from ipaddress import IPv4Network, IPv6Network, ip_network
 from typing import Annotated, Literal
 
 from cryptography.fernet import Fernet
@@ -32,6 +33,21 @@ class Settings(BaseSettings):
 
     # Comma-separated in the env file, e.g. "http://localhost:3000,https://app.example.com"
     CORS_ORIGINS: Annotated[list[str], NoDecode] = []
+
+    # --- Client IP behind proxies (Week 6) ---
+    # Trust X-Forwarded-For ONLY when this is true AND the direct peer is inside one of
+    # TRUSTED_PROXY_CIDRS (the internal Docker network the website calls us from).
+    TRUST_PROXY_HEADERS: bool = False
+    TRUSTED_PROXY_CIDRS: Annotated[list[IPv4Network | IPv6Network], NoDecode] = []
+
+    # --- Operations ---
+    LOG_FORMAT: Literal["text", "json"] = "text"
+    LOG_LEVEL: str = "INFO"
+    SENTRY_DSN: SecretStr | None = None  # empty = Sentry off
+    SENTRY_ENVIRONMENT: str = "production"
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.0
+    AUDIT_LOG_RETENTION_DAYS: int = 365
+    SESSION_RETENTION_DAYS: int = 30  # revoked / expired sessions
 
     LOGIN_MAX_ATTEMPTS: int = 5  # failed attempts per (ip + email)
     LOGIN_MAX_ATTEMPTS_PER_IP: int = 20  # failed attempts per ip, any email
@@ -102,7 +118,7 @@ class Settings(BaseSettings):
     TELEGRAM_MESSAGES_PER_SECOND: int = 20  # global; Telegram's limit is ~30
 
     @field_validator(
-        "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET",
+        "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET", "SENTRY_DSN",
         mode="before",
     )
     @classmethod
@@ -110,6 +126,14 @@ class Settings(BaseSettings):
         """Treat an empty or whitespace-only key as not configured."""
         if isinstance(value, str) and not value.strip():
             return None
+        return value
+
+    @field_validator("TRUSTED_PROXY_CIDRS", mode="before")
+    @classmethod
+    def _split_cidrs(cls, value: object) -> object:
+        """'172.30.0.0/24, 10.0.0.0/8' -> list of networks (strict: host bits must be 0)."""
+        if isinstance(value, str):
+            return [ip_network(part.strip(), strict=True) for part in value.split(",") if part.strip()]
         return value
 
     @field_validator("CORS_ORIGINS", mode="before")
@@ -134,6 +158,8 @@ class Settings(BaseSettings):
             raise ValueError("TOTP_ENCRYPTION_KEY must be set when ENV=production")
         if self.BOT_API_SECRET is not None and len(self.BOT_API_SECRET.get_secret_value()) < MIN_BOT_SECRET_LENGTH:
             raise ValueError(f"BOT_API_SECRET must be at least {MIN_BOT_SECRET_LENGTH} characters")
+        if self.TRUST_PROXY_HEADERS and not self.TRUSTED_PROXY_CIDRS:
+            raise ValueError("TRUST_PROXY_HEADERS=true needs TRUSTED_PROXY_CIDRS (the internal network)")
         if not 1 <= self.TELEGRAM_MESSAGES_PER_SECOND < 25:
             raise ValueError("TELEGRAM_MESSAGES_PER_SECOND must be between 1 and 24")
         if self.TOTP_ENCRYPTION_KEY is not None:

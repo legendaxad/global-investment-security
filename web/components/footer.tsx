@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 export async function Footer() {
   const t = await getTranslations("common");
+  const tl = await getTranslations("legal");
+  const link = "underline underline-offset-2 hover:text-slate-900 dark:hover:text-white";
   const year = new Date().getUTCFullYear();
   return (
     <footer className="mt-12 border-t border-slate-200 bg-white/60 dark:border-slate-800 dark:bg-slate-900/40">
@@ -19,6 +22,14 @@ export async function Footer() {
           </a>{" "}
           · © {year} {t("appName")}
         </p>
+        <nav aria-label={tl("privacy")} className="flex gap-4">
+          <Link className={link} href="/privacy">
+            {tl("privacy")}
+          </Link>
+          <Link className={link} href="/terms">
+            {tl("terms")}
+          </Link>
+        </nav>
       </div>
     </footer>
   );

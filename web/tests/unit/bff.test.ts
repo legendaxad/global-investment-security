@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { clientIp } from "@/lib/server/backend";
 import { proxyToBackend } from "@/lib/server/bff";
 import { resetRefreshState } from "@/lib/server/refresh";
 
@@ -153,18 +154,46 @@ describe("BFF proxy", () => {
     expect((await bff("/alerts", { cookies: AUTH, origin: null })).status).toBe(201);
   });
 
-  it("forwards the client IP only behind a trusted proxy", async () => {
+  it("forwards the Nginx X-Real-IP only behind a trusted proxy, never a client X-Forwarded-For", async () => {
     const calls = mockBackend(() => json(200, {}));
-    await bff("/users/me", { cookies: AUTH, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } });
-    expect(calls[0]!.headers.get("x-forwarded-for")).toBeNull();
+    const spoof = { "x-forwarded-for": "6.6.6.6", "x-real-ip": "203.0.113.9", "user-agent": "UA/1" };
+    await bff("/users/me", { cookies: AUTH, headers: spoof });
+    expect(calls[0]!.headers.get("x-forwarded-for")).toBeNull(); // no trusted proxy: send nothing
+    expect(calls[0]!.headers.get("user-agent")).toBe("UA/1");
     setEnv({ TRUST_PROXY_HEADERS: "true" });
-    await bff("/users/me", { cookies: AUTH, headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } });
+    await bff("/users/me", { cookies: AUTH, headers: spoof });
     expect(calls[1]!.headers.get("x-forwarded-for")).toBe("203.0.113.9");
+    // Only a client X-Forwarded-For (no X-Real-IP): nothing is forwarded.
+    await bff("/users/me", { cookies: AUTH, headers: { "x-forwarded-for": "6.6.6.6" } });
+    expect(calls[2]!.headers.get("x-forwarded-for")).toBeNull();
+  });
+
+  it.each([
+    ["203.0.113.9", "203.0.113.9"],
+    ["2001:DB8::1", "2001:db8::1"],
+    ["999.1.1.1", null],
+    ["1.2.3.4, 5.6.7.8", null],
+    ["evil\r\nx: y", null],
+    ["", null],
+  ])("validates X-Real-IP %j", (raw, expected) => {
+    setEnv({ TRUST_PROXY_HEADERS: "true" });
+    expect(clientIp(new Headers({ "x-real-ip": raw.replace("\r\n", " ") }))).toBe(expected);
   });
 
   it("syncs the language cookie from the profile", async () => {
     mockBackend(() => json(200, { language: "uz", timezone: "Asia/Tashkent" }));
     const res = await bff("/users/me", { method: "PATCH", cookies: AUTH, body: { language: "uz" } });
     expect(res.cookies.get("NEXT_LOCALE")?.value).toBe("uz");
+  });
+});
+
+describe("delete account route", () => {
+  beforeEach(() => setEnv());
+  afterEach(() => vi.unstubAllGlobals());
+  it("is allowed as POST only", async () => {
+    const { allowedBackendPath } = await import("@/lib/server/allowlist");
+    expect(allowedBackendPath("POST", ["users", "me", "delete"])).toBe("users/me/delete");
+    expect(allowedBackendPath("GET", ["users", "me", "delete"])).toBeFalsy();
+    expect(allowedBackendPath("DELETE", ["users", "me"])).toBeFalsy();
   });
 });

@@ -273,7 +273,8 @@ def test_worker_schedules_delivery_every_10_seconds() -> None:
 
     assert schedule(10) == {"second": {0, 10, 20, 30, 40, 50}}
     names = {job.name for job in WorkerSettings.cron_jobs}
-    assert names == {"cron:check_alerts", "cron:send_telegram_notifications"}
+    assert names == {"cron:check_alerts", "cron:send_telegram_notifications", "cron:purge_old_records"}
+    assert WorkerSettings.health_check_interval == 60  # the container health check reads it
 
 
 # --- translated alert text -------------------------------------------------------------------

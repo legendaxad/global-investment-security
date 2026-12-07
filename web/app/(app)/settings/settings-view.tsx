@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Card, CardTitle, ErrorBox, LoadingRows, PageTitle } from "@/components/ui";
 import { useMe } from "@/lib/hooks";
 
+import { DeleteAccountSection } from "./delete-account-section";
 import { ProfileForm } from "./profile-form";
 import { TelegramSection } from "./telegram-section";
 import { TwoFactorSection } from "./two-factor-section";
@@ -34,6 +35,10 @@ export function SettingsView() {
           <Card aria-labelledby="telegram" id="telegram-card">
             <CardTitle id="telegram">{t("telegram")}</CardTitle>
             <TelegramSection user={me.data} />
+          </Card>
+          <Card aria-labelledby="danger" className="border-red-200 lg:col-span-2 dark:border-red-900/60">
+            <CardTitle id="danger">{t("dangerZone")}</CardTitle>
+            <DeleteAccountSection user={me.data} />
           </Card>
         </div>
       )}

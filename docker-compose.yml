@@ -36,9 +36,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Published for local development only: in production only the web (via Nginx) is
+    # public and this port is closed (Week 6).
     ports:
       - "8000:8000"
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
 
   worker:
     build: ./backend
@@ -64,6 +72,22 @@ services:
     depends_on:
       backend:
         condition: service_started
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    # No env_file: the website needs none of the backend's secrets.
+    environment:
+      BACKEND_URL: http://backend:8000  # server-side only, never sent to the browser
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
 
 volumes:
   pgdata:

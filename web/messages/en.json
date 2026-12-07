@@ -367,6 +367,74 @@
     "unlink": "Unlink Telegram",
     "unlinkConfirm": "Unlink Telegram? You will stop getting alerts there.",
     "unlinked": "Telegram unlinked.",
-    "theme": "Theme"
+    "theme": "Theme",
+    "dangerZone": "Danger zone",
+    "deleteIntro": "Delete your account and all your watchlists, alerts and notifications. This cannot be undone.",
+    "deleteAccount": "Delete my account",
+    "deleteTitle": "Delete your account permanently?",
+    "deleteWhat1": "Your watchlists, alerts, notifications and recovery codes are deleted.",
+    "deleteWhat2": "You are logged out everywhere and Telegram is unlinked.",
+    "deleteWhat3": "Your email and name are removed. Security logs are kept anonymously for up to a year.",
+    "deleteConfirmCheck": "I understand this cannot be undone.",
+    "deleteConfirmRequired": "Tick the box to confirm.",
+    "deleteForever": "Delete forever"
+  },
+  "legal": {
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "lastUpdated": "Last updated: {date}",
+    "contact": "Questions: <email></email>",
+    "privacyTitle": "Privacy policy",
+    "privacyIntro": "Global Investment & Security is a watch-and-analyse service for US stocks. We collect only what we need to run your account, and we never sell your data.",
+    "privacySections": {
+      "s1": {
+        "h": "What we store",
+        "p": "Your email, display name, language and timezone; a hash of your password (never the password itself); your 2FA secret, encrypted, if you turn 2FA on; your Telegram user id if you link Telegram; your watchlists, alerts and notifications."
+      },
+      "s2": {
+        "h": "Security logs",
+        "p": "For each login, logout and security change we record the time, IP address and browser name to protect your account and stop abuse. They are deleted after 12 months."
+      },
+      "s3": {
+        "h": "Cookies",
+        "p": "Only essential cookies: your session (httpOnly, not readable by scripts), your language and your theme. No advertising or tracking cookies, and no analytics."
+      },
+      "s4": {
+        "h": "Who else sees data",
+        "p": "Market data providers receive only stock symbols, never who asked. If you link Telegram, alert messages are sent through Telegram. Our hosting provider stores the database. If error reporting is enabled, crash reports are sent with passwords, tokens and cookies removed."
+      },
+      "s5": {
+        "h": "Your choices",
+        "p": "You can change your profile, turn 2FA on or off, unlink Telegram, and delete your account in Settings at any time. Deleting removes your personal data at once; anonymised security logs remain until they expire. Backups are overwritten within 5 weeks."
+      }
+    },
+    "termsTitle": "Terms of use",
+    "termsIntro": "By using this service you agree to these terms.",
+    "termsSections": {
+      "s1": {
+        "h": "Watch and analyse only",
+        "p": "This service shows market data, charts, watchlists and price alerts. It does not offer trading, brokerage or order placement, and it never holds money or securities."
+      },
+      "s2": {
+        "h": "Not financial advice",
+        "p": "Nothing here is investment, legal or tax advice, or a recommendation to buy or sell any security. Make your own decisions, and consult a licensed adviser if you need advice."
+      },
+      "s3": {
+        "h": "Data may be delayed or wrong",
+        "p": "Prices come from third-party providers, are usually delayed by 15 minutes or more, and may be incomplete or incorrect. Alerts may arrive late or not at all. Do not rely on them for time-critical decisions."
+      },
+      "s4": {
+        "h": "Your account",
+        "p": "Keep your password and recovery codes safe and turn on 2FA. Do not abuse the service, scrape it, try to break its security, or use automated access beyond normal personal use."
+      },
+      "s5": {
+        "h": "Liability",
+        "p": "The service is provided as is, without warranties. To the extent the law allows, we are not liable for losses arising from its use or from unavailable or inaccurate data."
+      },
+      "s6": {
+        "h": "Changes",
+        "p": "We may change these terms or the service. Material changes will be announced on the site. You can stop using the service and delete your account at any time."
+      }
+    }
   }
 }

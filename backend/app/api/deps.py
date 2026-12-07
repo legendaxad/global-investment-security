@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import rate_limit
+from app.core.client_ip import resolve_client_ip
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.redis import get_redis
@@ -27,15 +28,14 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def get_client_info(request: Request) -> ClientInfo:
-    """Return the caller's ip and user agent.
-
-    We use request.client.host, the address of the direct TCP peer. Once the API runs
-    behind Nginx, that peer is the proxy, so the real ip must come from X-Forwarded-For.
-    Do NOT read that header here: clients can forge it. Instead run uvicorn with
-    --proxy-headers --forwarded-allow-ips=<nginx ip>, so only the trusted proxy's
-    header is applied and request.client.host becomes the real client ip.
-    """
-    ip = request.client.host if request.client else None
+    """Return the caller's ip and user agent (see app.core.client_ip for the proxy rules)."""
+    peer = request.client.host if request.client else None
+    ip = resolve_client_ip(
+        peer,
+        request.headers.get("x-forwarded-for"),
+        trust_proxy_headers=settings.TRUST_PROXY_HEADERS,
+        trusted_cidrs=settings.TRUSTED_PROXY_CIDRS,
+    )
     return ClientInfo(ip=ip, user_agent=request.headers.get("user-agent"))
 
 

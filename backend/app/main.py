@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.errors import AppError
+from app.core.observability import init_sentry, setup_logging
 from app.providers.errors import (
     ProviderError,
     ProviderNotConfigured,
@@ -32,6 +33,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Build the FastAPI app."""
+    if settings.ENV != "test":
+        setup_logging("api")
+        init_sentry("api")
     app = FastAPI(
         title="Global Investment & Security API",
         version="0.1.0",

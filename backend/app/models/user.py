@@ -49,6 +49,7 @@ class AuditEvent(enum.StrEnum):
     recovery_code_used = "recovery_code_used"
     telegram_linked = "telegram_linked"
     telegram_unlinked = "telegram_unlinked"
+    account_deleted = "account_deleted"
 
 
 class User(TimestampMixin, Base):

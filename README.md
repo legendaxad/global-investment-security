@@ -212,3 +212,49 @@ phone ──Telegram── bot container ──HTTP (Docker network)──> back
   It must not be reachable from the internet (block it in Nginx).
 - `TELEGRAM_BOT_TOKEN` and `BOT_API_SECRET` are masked in all logs (the Bot API puts the
   token in the URL path, which httpx logs).
+
+## Website (web/, Week 5)
+
+Next.js 16 (App Router, TypeScript strict, Tailwind 4), served on **http://localhost:3000**.
+Watch and analyse only: there are no buy/sell, order or brokerage features anywhere.
+
+```bash
+docker compose up -d --build      # web on :3000 (depends on a healthy backend)
+cd web && npm ci                  # npm (pnpm is not installed)
+npm test                          # unit tests (vitest)
+npm run test:e2e                  # end-to-end (Playwright) against the running stack
+npm run dev                       # local dev server; uses web/.env.example values
+```
+
+### Security design (BFF)
+- The browser never sees a token. Next.js route handlers call the backend server-side
+  (`BACKEND_URL`) and keep tokens in **httpOnly, SameSite=Lax** cookies (Secure when
+  `COOKIE_SECURE=true`): `gis_at` (access, Path=/, lifetime of the access token),
+  `gis_rt` (refresh, **Path=/api**: pages and assets never receive it), `gis_sess`
+  (a marker without a secret), `gis_mfa` (2FA step, Path=/api/auth/2fa, 5 minutes).
+- `/api/bff/*` forwards only an explicit allowlist of backend routes (method + path).
+  `/api/v1/internal/*`, and the token routes (login, refresh, logout, 2FA login), are never
+  reachable through it.
+- On a 401 the proxy refreshes **once** and retries **once**. Concurrent requests share one
+  refresh (an in-process lock per refresh token, with results remembered for 60 s), because
+  the backend revokes every session when a refresh token is reused. A rejected refresh clears
+  all cookies and the browser goes to `/login`.
+- CSRF: every POST/PUT/PATCH/DELETE route handler requires `Origin == NEXT_PUBLIC_SITE_URL`
+  (403 otherwise).
+- `web/proxy.ts` (Next 16's name for `middleware.ts`) sends logged-out visitors of app pages
+  to `/login?next=…` (relative paths only: no open redirects) and sets a per-request **CSP
+  nonce** (`script-src 'self' 'nonce-…' 'strict-dynamic'`, no `unsafe-eval` in production;
+  images only from `'self'`, `data:`, `blob:` and the Finnhub logo hosts). HSTS and
+  `upgrade-insecure-requests` only with `COOKIE_SECURE=true`. Static headers: X-Frame-Options
+  DENY, nosniff, Referrer-Policy strict-origin-when-cross-origin, a minimal Permissions-Policy.
+- The web container gets only its own five settings, not the backend's `.env` secrets.
+
+### Production notes (Week 6)
+- Only the web (behind Nginx, HTTPS) should be public. **Stop publishing the backend port
+  8000** (and 5432/6379); Nginx must block `/api/v1/internal`.
+- Set `COOKIE_SECURE=true` and `NEXT_PUBLIC_SITE_URL=https://<your domain>`.
+- Client IPs for login rate limiting: the backend sees the web container as the client.
+  Behind Nginx, have it **overwrite** `X-Forwarded-For` with `$remote_addr`, set
+  `TRUST_PROXY_HEADERS=true` on web, and run uvicorn with `--proxy-headers
+  --forwarded-allow-ips=<web container ip>`. Until then every failed login counts against
+  one shared IP (fine locally, not in production).

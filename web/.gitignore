@@ -7,3 +7,4 @@ playwright-report/
 screenshots/
 .env*
 !.env.example
+.node_modules/

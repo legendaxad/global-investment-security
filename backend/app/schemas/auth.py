@@ -1,10 +1,12 @@
 """Request and response schemas for auth and user endpoints."""
 
 import uuid
+from functools import lru_cache
+from zoneinfo import available_timezones
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
 from app.models.user import Language
 
@@ -113,7 +115,7 @@ class RecoveryCodesResponse(BaseModel):
 
 
 class UserOut(BaseModel):
-    """Public view of a user. Never includes password hashes or 2FA secrets."""
+    """Public view of a user. Never includes password hashes, 2FA secrets or the telegram id."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -123,5 +125,51 @@ class UserOut(BaseModel):
     language: Language
     timezone: str
     is_2fa_enabled: bool
+    telegram_linked: bool = False
     email_verified_at: datetime | None
     created_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _telegram_linked(cls, value: object) -> object:
+        """Expose only whether Telegram is linked, never the id itself."""
+        if hasattr(value, "telegram_id") and not isinstance(value, dict):
+            return {
+                field: getattr(value, field)
+                for field in ("id", "email", "display_name", "language", "timezone", "is_2fa_enabled",
+                              "email_verified_at", "created_at")
+            } | {"telegram_linked": value.telegram_id is not None}
+        return value
+
+
+@lru_cache(maxsize=1)
+def _iana_zones() -> frozenset[str]:
+    return frozenset(available_timezones())
+
+
+def _check_timezone(value: str) -> str:
+    if value not in _iana_zones():
+        raise ValueError("timezone must be an IANA time zone such as Asia/Seoul")
+    return value
+
+
+Timezone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64), AfterValidator(_check_timezone)]
+
+
+class UserUpdate(BaseModel):
+    """PATCH /users/me: any subset of these fields."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: DisplayName | None = None
+    language: Language | None = None
+    timezone: Timezone | None = None
+
+
+class DeleteAccountRequest(BaseModel):
+    """POST /users/me/delete: the password, plus a 2FA or recovery code when 2FA is on."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+    code: TwoFactorCode | None = None

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { alertSchema, confirmSchema, loginCodeSchema, loginSchema, profileSchema, registerSchema, totpSchema, watchlistNameSchema } from "@/lib/schemas";
+import { alertSchema, confirmSchema, deleteAccountSchema, loginCodeSchema, loginSchema, profileSchema, registerSchema, totpSchema, watchlistNameSchema } from "@/lib/schemas";
 
 function errors(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) {
   // First message per field, exactly like lib/zod-resolver.ts shows it.
@@ -78,4 +78,16 @@ it("watchlist names and profile", () => {
   expect(profileSchema.safeParse({ display_name: "A", language: "uz", timezone: "Asia/Tashkent" }).success).toBe(true);
   expect(errors(profileSchema.safeParse({ display_name: "A", language: "fr", timezone: "UTC" })).language).toBeTruthy();
   expect(errors(profileSchema.safeParse({ display_name: "A", language: "en", timezone: "<x>" })).timezone).toBe("validation.timezone");
+});
+
+describe("delete account", () => {
+  it("needs the password and the confirmation tick; the code is optional but must be valid", () => {
+    expect(deleteAccountSchema.safeParse({ password: "pw", code: "", confirm: true }).success).toBe(true);
+    expect(deleteAccountSchema.safeParse({ password: "pw", code: "123 456", confirm: true }).data?.code).toBe("123456");
+    expect(errors(deleteAccountSchema.safeParse({ password: "", code: "", confirm: false }))).toEqual({
+      password: "validation.required",
+      confirm: "validation.required",
+    });
+    expect(errors(deleteAccountSchema.safeParse({ password: "pw", code: "12", confirm: true }))).toEqual({ code: "validation.code" });
+  });
 });

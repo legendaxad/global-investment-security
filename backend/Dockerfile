@@ -19,4 +19,6 @@ USER app
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# --no-proxy-headers: uvicorn never rewrites the client address; app/core/client_ip.py does
+# the explicit, CIDR-checked X-Forwarded-For handling instead.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers --no-server-header"]

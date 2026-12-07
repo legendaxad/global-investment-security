@@ -367,6 +367,74 @@
     "unlink": "Telegram’ni uzish",
     "unlinkConfirm": "Telegram uzilsinmi? U yerda ogohlantirishlar kelmay qoladi.",
     "unlinked": "Telegram uzildi.",
-    "theme": "Mavzu"
+    "theme": "Mavzu",
+    "dangerZone": "Xavfli hudud",
+    "deleteIntro": "Hisobingizni va barcha kuzatuv ro‘yxatlari, ogohlantirishlar va bildirishnomalarni o‘chirish. Buni qaytarib bo‘lmaydi.",
+    "deleteAccount": "Hisobimni o‘chirish",
+    "deleteTitle": "Hisobingiz butunlay o‘chirilsinmi?",
+    "deleteWhat1": "Kuzatuv ro‘yxatlari, ogohlantirishlar, bildirishnomalar va tiklash kodlari o‘chiriladi.",
+    "deleteWhat2": "Barcha qurilmalardan chiqasiz va Telegram uziladi.",
+    "deleteWhat3": "Email va ismingiz o‘chiriladi. Xavfsizlik jurnallari anonim holda bir yilgacha saqlanadi.",
+    "deleteConfirmCheck": "Buni qaytarib bo‘lmasligini tushunaman.",
+    "deleteConfirmRequired": "Tasdiqlash uchun belgini qo‘ying.",
+    "deleteForever": "Butunlay o‘chirish"
+  },
+  "legal": {
+    "privacy": "Maxfiylik",
+    "terms": "Shartlar",
+    "lastUpdated": "Oxirgi yangilanish: {date}",
+    "contact": "Savollar: <email></email>",
+    "privacyTitle": "Maxfiylik siyosati",
+    "privacyIntro": "Global Investment & Security — AQSh aksiyalarini kuzatish va tahlil qilish xizmati. Biz faqat hisobingiz ishlashi uchun kerakli ma’lumotlarni yig‘amiz va ularni hech qachon sotmaymiz.",
+    "privacySections": {
+      "s1": {
+        "h": "Nimalarni saqlaymiz",
+        "p": "Email, ko‘rinadigan ism, til va vaqt mintaqasi; parolingiz xeshi (parolning o‘zi emas); 2FA yoqilgan bo‘lsa, shifrlangan 2FA siri; Telegram ulangan bo‘lsa, Telegram foydalanuvchi ID; kuzatuv ro‘yxatlari, ogohlantirishlar va bildirishnomalar."
+      },
+      "s2": {
+        "h": "Xavfsizlik jurnallari",
+        "p": "Har bir kirish, chiqish va xavfsizlik o‘zgarishida hisobingizni himoya qilish uchun vaqt, IP manzil va brauzer nomi yoziladi. Ular 12 oydan keyin o‘chiriladi."
+      },
+      "s3": {
+        "h": "Cookie fayllar",
+        "p": "Faqat zarur cookie fayllar: sessiya (httpOnly, skriptlar o‘qiy olmaydi), til va mavzu. Reklama, kuzatuv yoki analitika cookie fayllari yo‘q."
+      },
+      "s4": {
+        "h": "Ma’lumotlarni yana kim ko‘radi",
+        "p": "Bozor ma’lumotlari provayderlari faqat aksiya belgilarini oladi, kim so‘raganini emas. Telegram ulangan bo‘lsa, ogohlantirishlar Telegram orqali yuboriladi. Ma’lumotlar bazasi xosting provayderida saqlanadi. Xatolar hisoboti yoqilgan bo‘lsa, parollar, tokenlar va cookie fayllar olib tashlangan holda yuboriladi."
+      },
+      "s5": {
+        "h": "Sizning tanlovingiz",
+        "p": "Sozlamalarda profilni o‘zgartirish, 2FA ni yoqish yoki o‘chirish, Telegramni uzish va hisobni istalgan vaqtda o‘chirish mumkin. O‘chirish shaxsiy ma’lumotlarni darhol olib tashlaydi; anonim xavfsizlik jurnallari muddati tugaguncha qoladi. Zaxira nusxalar 5 hafta ichida yangilanadi."
+      }
+    },
+    "termsTitle": "Foydalanish shartlari",
+    "termsIntro": "Xizmatdan foydalanib, siz ushbu shartlarga rozilik bildirasiz.",
+    "termsSections": {
+      "s1": {
+        "h": "Faqat kuzatish va tahlil",
+        "p": "Xizmat bozor ma’lumotlari, grafiklar, kuzatuv ro‘yxatlari va narx ogohlantirishlarini ko‘rsatadi. Savdo, brokerlik yoki buyurtma berish imkoniyati yo‘q, pul yoki qimmatli qog‘ozlar saqlanmaydi."
+      },
+      "s2": {
+        "h": "Moliyaviy maslahat emas",
+        "p": "Bu yerdagi hech narsa investitsiya, huquqiy yoki soliq maslahati yoki biror qimmatli qog‘ozni sotib olish yoki sotish tavsiyasi emas. Qarorlarni o‘zingiz qabul qiling, kerak bo‘lsa litsenziyali maslahatchiga murojaat qiling."
+      },
+      "s3": {
+        "h": "Ma’lumotlar kechikishi yoki xato bo‘lishi mumkin",
+        "p": "Narxlar uchinchi tomon provayderlaridan olinadi, odatda 15 daqiqa yoki undan ko‘proq kechikadi va to‘liq yoki aniq bo‘lmasligi mumkin. Ogohlantirishlar kechikishi yoki kelmasligi mumkin."
+      },
+      "s4": {
+        "h": "Hisobingiz",
+        "p": "Parol va tiklash kodlarini xavfsiz saqlang va 2FA ni yoqing. Xizmatni suiiste’mol qilmang, ma’lumotlarni ommaviy yig‘mang va xavfsizligini buzishga urinmang."
+      },
+      "s5": {
+        "h": "Javobgarlik",
+        "p": "Xizmat “boricha” taqdim etiladi, hech qanday kafolatsiz. Qonun ruxsat bergan darajada undan foydalanish yoki noaniq ma’lumotlar tufayli yo‘qotishlar uchun javobgar emasmiz."
+      },
+      "s6": {
+        "h": "O‘zgarishlar",
+        "p": "Shartlar yoki xizmat o‘zgarishi mumkin. Muhim o‘zgarishlar saytda e’lon qilinadi. Istalgan vaqtda foydalanishni to‘xtatib, hisobingizni o‘chirishingiz mumkin."
+      }
+    }
   }
 }
