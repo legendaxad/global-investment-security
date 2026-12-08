@@ -104,7 +104,7 @@ export function StockChart({ candles, symbol, range }: { candles: Candle[]; symb
     ref.chart.timeScale().fitContent();
   }
 
-  useEffect(() => setData(candles), [candles]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setData(candles), [candles]);
 
   const first = candles[0];
   const last = candles[candles.length - 1];

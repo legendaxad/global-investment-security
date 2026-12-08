@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { QrImage } from "@/components/qr";
 import { Button, ErrorBox, Notice } from "@/components/ui";
@@ -34,15 +34,12 @@ export function TelegramSection({ user }: { user: User }) {
     queryFn: async () => {
       const me = await api<User>("users/me");
       queryClient.setQueryData(meKey, me);
+      if (me.telegram_linked) setLink(null); // linked: the code is used up
       return me;
     },
     enabled: waiting,
     refetchInterval: 4000,
   });
-
-  useEffect(() => {
-    if (user.telegram_linked && link) setLink(null);
-  }, [user.telegram_linked, link]);
 
   const create = useMutation({
     mutationFn: () => api<LinkCode>("auth/telegram/link-code", { method: "POST" }),
@@ -54,6 +51,7 @@ export function TelegramSection({ user }: { user: User }) {
   const unlink = useMutation({
     mutationFn: () => api("auth/telegram", { method: "DELETE" }),
     onSuccess: () => {
+      setLink(null);
       setMessage(t("unlinked"));
       void queryClient.invalidateQueries({ queryKey: meKey });
     },

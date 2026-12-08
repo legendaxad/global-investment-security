@@ -125,7 +125,11 @@
     "useApp": "Autentifikator ilovasidagi koddan foydalanish",
     "verify": "Tasdiqlash",
     "verifying": "Tekshirilmoqda…",
-    "startOver": "Qaytadan boshlash"
+    "startOver": "Qaytadan boshlash",
+    "inviteCode": "Taklif kodi",
+    "inviteHint": "Hozircha ro‘yxatdan faqat taklif bilan o‘tish mumkin. Sizga yuborilgan kodni kiriting.",
+    "closedTitle": "Ro‘yxatdan o‘tish yopiq",
+    "closedText": "Hozir yangi hisoblar qabul qilinmayapti. Hisobingiz bo‘lsa, tizimga kirishingiz mumkin."
   },
   "validation": {
     "required": "Bu maydon to‘ldirilishi shart.",
@@ -171,7 +175,9 @@
     "alert_not_found": "Bu ogohlantirish endi mavjud emas.",
     "invalid_threshold": "Bu chegara ushbu shart uchun yaroqsiz.",
     "not_linked": "Telegram ulanmagan.",
-    "already_linked": "Bu Telegram hisobi allaqachon ulangan."
+    "already_linked": "Bu Telegram hisobi allaqachon ulangan.",
+    "invite_invalid": "Bu taklif kodi yaroqsiz. Muddati o‘tgan yoki allaqachon ishlatilgan bo‘lishi mumkin.",
+    "registration_closed": "Hozir ro‘yxatdan o‘tish yopiq."
   },
   "dashboard": {
     "title": "Bosh panel",

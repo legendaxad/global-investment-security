@@ -126,3 +126,23 @@ class RecoveryCode(CreatedAtMixin, Base):
     )
     code_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class InviteCode(CreatedAtMixin, Base):
+    """A single-use registration invite (REGISTRATION_MODE=invite).
+
+    Only the SHA-256 hash of the code is stored: the plain code is shown once, when it is created.
+    """
+
+    __tablename__ = "invite_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    # A reminder for the admin ("for the beta testers"): don't put personal data here.
+    note: Mapped[str | None] = mapped_column(String(100))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )

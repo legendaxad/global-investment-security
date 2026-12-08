@@ -25,6 +25,17 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql+asyncpg://gis:gis@localhost:5432/gis"
     REDIS_URL: str = "redis://localhost:6379/0"
+    # Connections per process (each uvicorn worker and the arq worker has its own pool).
+    # Keep (pool size + overflow) x processes well under Postgres max_connections.
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
+    # arq: how many jobs one worker runs at the same time (arq's own default is 10).
+    ARQ_MAX_JOBS: int = 10
+
+    # Who may create an account. open: anyone; invite: only with a single-use invite code
+    # (python -m app.scripts.invites); closed: nobody. Empty = invite when ENV=production
+    # (the free market data plans don't allow public use), open otherwise.
+    REGISTRATION_MODE: Literal["open", "invite", "closed"] | None = None
 
     JWT_SECRET: str = DEFAULT_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
@@ -117,6 +128,21 @@ class Settings(BaseSettings):
     NOTIFY_MAX_AGE_HOURS: int = 24  # older queued alerts are not sent to Telegram
     TELEGRAM_MESSAGES_PER_SECOND: int = 20  # global; Telegram's limit is ~30
 
+    @property
+    def registration_mode(self) -> Literal["open", "invite", "closed"]:
+        """REGISTRATION_MODE, or its default for this ENV."""
+        if self.REGISTRATION_MODE is not None:
+            return self.REGISTRATION_MODE
+        return "invite" if self.ENV == "production" else "open"
+
+    @field_validator("REGISTRATION_MODE", mode="before")
+    @classmethod
+    def _blank_mode_is_default(cls, value: object) -> object:
+        """An empty REGISTRATION_MODE means: the default for this ENV."""
+        if isinstance(value, str):
+            return value.strip().lower() or None
+        return value
+
     @field_validator(
         "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET", "SENTRY_DSN",
         mode="before",
@@ -160,6 +186,8 @@ class Settings(BaseSettings):
             raise ValueError(f"BOT_API_SECRET must be at least {MIN_BOT_SECRET_LENGTH} characters")
         if self.TRUST_PROXY_HEADERS and not self.TRUSTED_PROXY_CIDRS:
             raise ValueError("TRUST_PROXY_HEADERS=true needs TRUSTED_PROXY_CIDRS (the internal network)")
+        if self.DB_POOL_SIZE < 1 or self.DB_MAX_OVERFLOW < 0 or self.ARQ_MAX_JOBS < 1:
+            raise ValueError("DB_POOL_SIZE and ARQ_MAX_JOBS must be at least 1, DB_MAX_OVERFLOW at least 0")
         if not 1 <= self.TELEGRAM_MESSAGES_PER_SECOND < 25:
             raise ValueError("TELEGRAM_MESSAGES_PER_SECOND must be between 1 and 24")
         if self.TOTP_ENCRYPTION_KEY is not None:

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { freshTotp, login, registerAndLogin, totp } from "./helpers";
+import { PASSWORD, freshTotp, login, registerAndLogin, totp } from "./helpers";
 
 test("2FA: enable in settings → logout → login requires the code → succeeds", async ({ page }) => {
   const email = await registerAndLogin(page, "twofa");
@@ -61,4 +61,20 @@ test("language: the switcher saves to the profile and the UI follows", async ({ 
   await expect(page.getByLabel("Til")).toHaveValue("uz");
   await expect(page.locator("html")).toHaveAttribute("lang", "uz");
   await expect(page.getByText("Kechiktirilgan ma’lumotlar. Ta’limiy ma’lumot, moliyaviy maslahat emas.").first()).toBeVisible();
+});
+
+test("delete my account: password + confirmation → logged out → the login no longer works", async ({ page }) => {
+  const email = await registerAndLogin(page, "delete");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByText("Tick the box to confirm.")).toBeVisible(); // nothing sent yet
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("I understand this cannot be undone.").check();
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
+  await login(page, email);
+  await expect(page.getByRole("alert").filter({ hasText: "Wrong email or password." })).toBeVisible();
 });

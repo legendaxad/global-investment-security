@@ -1,0 +1,267 @@
+# Production stack. Run on the server from the deploy folder (e.g. /opt/gis):
+#
+#   python3 scripts/check_env.py .env.prod
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+# scripts/deploy.sh does exactly this over SSH. See docs/DEPLOY.md.
+#
+# Networks (only Nginx publishes ports):
+#   edge  nginx, web, bot           Nginx -> web:3000 and bot:8081 (webhook). Nginx can't reach the backend.
+#   app   web, bot, backend, worker the BFF and the bot -> backend:8000; also the egress to the
+#                                   internet (Finnhub, Massive, Telegram, Sentry).
+#   data  backend, worker, db, redis internal: no internet, no host access.
+#
+# The web container has a FIXED address on "app" (172.30.1.10), so the backend trusts
+# X-Forwarded-For from exactly that address (TRUSTED_PROXY_CIDRS=172.30.1.10/32) and from
+# nothing else: not the bot, not the worker.
+
+# Its own project name: never shares containers or volumes with the dev stack (docker-compose.yml).
+name: gis-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend-env: &backend-env
+  ENV: production
+  LOG_FORMAT: json
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-gis}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-gis}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+  CORS_ORIGINS: https://${DOMAIN:?}
+  TRUST_PROXY_HEADERS: "true"
+  TRUSTED_PROXY_CIDRS: 172.30.1.10/32
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      TELEGRAM_WEBHOOK_PATH: ${TELEGRAM_WEBHOOK_PATH:-disabled-webhook-path}
+      # Only these two names are substituted into the templates; nginx's own $variables stay.
+      NGINX_ENVSUBST_FILTER: ^(DOMAIN|TELEGRAM_WEBHOOK_PATH)$
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      # The plain-HTTP health location (see nginx/templates/default.conf.template).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 128M }
+    logging: *logging
+
+  # Let's Encrypt (webroot). Not started by `up`: see docs/DEPLOY.md and scripts/init_letsencrypt.sh.
+  certbot:
+    image: certbot/certbot:v4.2.0
+    profiles: [tools]
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    logging: *logging
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?}/gis-web:${TAG:?}
+    restart: unless-stopped
+    # No env_file: the website gets only its own settings, none of the backend's secrets.
+    environment:
+      BACKEND_URL: http://backend:8000
+      NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY_HEADERS: "true"  # read X-Real-IP, which Nginx sets
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:?}
+      SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+    networks:
+      edge: {}
+      app:
+        ipv4_address: 172.30.1.10
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Health check: built into the image (GET /api/health).
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    logging: *logging
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:?}/gis-backend:${TAG:?}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.prod}  # the same file as --env-file
+    environment: *backend-env
+    # Migrations run once per deploy in the "migrate" service, not on every start.
+    command: >-
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+      --no-proxy-headers --no-server-header
+    networks: [app, data]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    logging: *logging
+
+  worker:
+    image: ghcr.io/${GHCR_OWNER:?}/gis-backend:${TAG:?}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.prod}  # the same file as --env-file
+    environment: *backend-env
+    command: arq app.workers.settings.WorkerSettings
+    networks: [app, data]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # arq refreshes its health key in Redis every 60 s; --check fails once it is missing.
+      test: ["CMD", "arq", "--check", "app.workers.settings.WorkerSettings"]
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 384M }
+    logging: *logging
+
+  # One-off: `docker compose ... run --rm migrate` (scripts/deploy.sh runs it before the restart).
+  migrate:
+    image: ghcr.io/${GHCR_OWNER:?}/gis-backend:${TAG:?}
+    profiles: [tools]
+    env_file: ${ENV_FILE:-.env.prod}  # the same file as --env-file
+    environment: *backend-env
+    command: alembic upgrade head
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  bot:
+    image: ghcr.io/${GHCR_OWNER:?}/gis-bot:${TAG:?}
+    restart: unless-stopped
+    # Only the bot's own settings: it is a thin client with no database or Redis access.
+    environment:
+      BACKEND_URL: http://backend:8000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+      BOT_API_SECRET: ${BOT_API_SECRET:?}
+      BOT_MODE: ${BOT_MODE:-polling}
+      TELEGRAM_WEBHOOK_BASE_URL: https://${DOMAIN}
+      TELEGRAM_WEBHOOK_PATH: ${TELEGRAM_WEBHOOK_PATH:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      DROP_PENDING_UPDATES: ${DROP_PENDING_UPDATES:-false}
+      LOG_FORMAT: json
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+    networks: [edge, app]
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Health check: built into the image (heartbeat file, see bot/app/health.py).
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    logging: *logging
+
+  db:
+    image: timescale/timescaledb:2.32.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-gis}
+      # The image tunes memory from the container limit below.
+      TS_TUNE_MEMORY: 1GB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+    logging: *logging
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # Persistence: AOF (fsync every second) plus RDB snapshots, so queued arq jobs and rate-limit
+    # windows survive a restart.
+    # Memory: maxmemory 200mb inside a 256M container limit (headroom for fork/AOF rewrite and
+    # buffers). Policy noeviction: arq's job and in-progress keys have expiry times, so any
+    # volatile-* policy could silently drop queued jobs, and allkeys-* would drop everything.
+    # When full, writes fail loudly instead (API requests that write to the cache get errors),
+    # so watch it: docs/DEPLOY.md "Watching Redis memory" and scripts/redis_memory.sh.
+    command: >-
+      sh -c 'exec redis-server
+      --requirepass "$$REDIS_PASSWORD"
+      --appendonly yes --appendfsync everysec
+      --save 900 1 --save 300 100
+      --maxmemory 200mb --maxmemory-policy noeviction
+      --rename-command FLUSHALL "" --rename-command FLUSHDB "" --rename-command DEBUG ""'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}  # for redis-cli in the health check and scripts
+    volumes:
+      - redisdata:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    logging: *logging
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  app:
+    ipam:
+      config:
+        - subnet: 172.30.1.0/24
+  data:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.2.0/24
+
+volumes:
+  pgdata:
+  redisdata:

@@ -125,7 +125,11 @@
     "useApp": "Use a code from my authenticator app",
     "verify": "Verify",
     "verifying": "Verifying…",
-    "startOver": "Start over"
+    "startOver": "Start over",
+    "inviteCode": "Invite code",
+    "inviteHint": "Sign-up is by invitation only for now. Enter the code you were sent.",
+    "closedTitle": "Sign-up is closed",
+    "closedText": "We aren’t accepting new accounts right now. If you already have an account, you can log in."
   },
   "validation": {
     "required": "This field is required.",
@@ -171,7 +175,9 @@
     "alert_not_found": "That alert no longer exists.",
     "invalid_threshold": "That threshold is not valid for this condition.",
     "not_linked": "Telegram is not linked.",
-    "already_linked": "That Telegram account is already linked."
+    "already_linked": "That Telegram account is already linked.",
+    "invite_invalid": "This invite code isn’t valid. It may have expired or already been used.",
+    "registration_closed": "Sign-up is closed right now."
   },
   "dashboard": {
     "title": "Dashboard",

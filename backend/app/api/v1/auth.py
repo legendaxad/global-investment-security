@@ -8,12 +8,20 @@ from app.schemas.auth import (
     MfaRequiredResponse,
     RefreshRequest,
     RegisterRequest,
+    RegistrationInfo,
     TokenResponse,
     UserOut,
 )
+from app.core.config import settings
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.get("/registration", response_model=RegistrationInfo)
+async def registration() -> RegistrationInfo:
+    """Who may register right now (open, invite or closed)."""
+    return RegistrationInfo(mode=settings.registration_mode)
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)

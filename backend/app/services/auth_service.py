@@ -25,12 +25,15 @@ from app.core.security import (
 from app.models.base import as_utc, utcnow
 from app.models.user import AuditEvent, Session, User
 from app.schemas.auth import LoginRequest, MfaRequiredResponse, RegisterRequest, TokenResponse
+from app.services import invites
 from app.services.audit import write_audit
 
 INVALID_CREDENTIALS = "Invalid email or password"
 INVALID_REFRESH = "Invalid or expired refresh token"
 TOO_MANY_ATTEMPTS = "Too many failed login attempts. Try again later."
 EMAIL_TAKEN = "This email cannot be used to register"
+REGISTRATION_CLOSED = "Registration is closed"
+INVITE_INVALID = "A valid invite code is required to register"
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,21 @@ def _login_keys(ip: str | None, email: str) -> tuple[str, str]:
 
 
 async def register(db: AsyncSession, data: RegisterRequest, client: ClientInfo) -> User:
-    """Create a new user, or raise AuthError(409) if the email is already used."""
+    """Create a new user, or raise AuthError(409) if the email is already used.
+
+    REGISTRATION_MODE closed: always 403. invite: 403 unless data.invite_code is a usable
+    invite; it is checked BEFORE the email, so people without an invite can't probe which
+    emails have accounts, and used up in the same transaction that creates the user.
+    """
+    mode = settings.registration_mode
+    if mode == "closed":
+        raise AuthError(403, REGISTRATION_CLOSED, code="registration_closed")
+    invite = None
+    if mode == "invite":
+        invite = await invites.find_usable(db, data.invite_code)
+        if invite is None:
+            raise AuthError(403, INVITE_INVALID, code="invite_invalid")
+
     email = str(data.email).lower()
     existing = await db.scalar(select(User.id).where(User.email == email))
     if existing is not None:
@@ -71,8 +88,13 @@ async def register(db: AsyncSession, data: RegisterRequest, client: ClientInfo) 
         await db.rollback()
         raise AuthError(409, EMAIL_TAKEN) from exc
 
+    if invite is not None and not await invites.claim(db, invite, user.id):
+        await db.rollback()  # someone else registered with this code a moment earlier
+        raise AuthError(403, INVITE_INVALID, code="invite_invalid")
+
     await write_audit(
-        db, AuditEvent.register, user_id=user.id, ip=client.ip, user_agent=client.user_agent
+        db, AuditEvent.register, user_id=user.id, ip=client.ip, user_agent=client.user_agent,
+        details={"invite_id": str(invite.id)} if invite is not None else None,
     )
     await db.commit()
     await db.refresh(user)

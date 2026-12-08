@@ -1,0 +1,127 @@
+# Low-memory profile: the whole stack in about 750 MB of RAM, for a 1 GB server
+# (e.g. Azure Standard_B2ts_v2: 2 vCPU, ~0.9 GB RAM, plus swap).
+#
+# Layered on top of docker-compose.prod.yml. It is used when .env.prod has STACK_SIZE=small:
+# scripts/lib.sh and scripts/deploy.sh then add "-f docker-compose.small.yml". By hand:
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.small.yml --env-file .env.prod --env-file .env.tag ps
+#
+# Measured (docs/DEPLOY.md "Memory on a 1 GB server"): about 350 MB idle, about 410 MB while
+# serving 20 requests/s, highest sample 444 MB. What it changes:
+#   db       shared_buffers 64MB, max_connections 30, work_mem 2MB, no parallel workers, no JIT,
+#            4 TimescaleDB background workers (default 16): one scheduler for each of the
+#            2 databases with the extension (postgres, gis) + 1, + 1 job at a time; telemetry off
+#   redis    maxmemory 64mb (noeviction, as in the standard profile)
+#   backend  1 uvicorn worker, a pool of 3 (+2 overflow) database connections
+#   worker   2 (+2) database connections, at most 3 arq jobs at a time (default 10)
+#   web      Node.js heap capped at 160 MB, health check every 30 s
+#   python   MALLOC_ARENA_MAX=2: fewer glibc malloc arenas, a smaller resident size
+# and lower container memory limits, so one runaway service can't take the whole server.
+#
+# Connections: backend 5 + worker 4 + a migration or backup 2-3 = well under 30.
+
+services:
+  nginx:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 48M }
+
+  web:
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+    # The image's check (a short node process) every 30 s instead of 10 s: less idle CPU,
+    # which matters on a burstable (B-series) VM.
+    healthcheck:
+      interval: 30s
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 224M }
+
+  backend:
+    command: >-
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+      --no-proxy-headers --no-server-header
+    environment:
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      MALLOC_ARENA_MAX: "2"
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 224M }
+
+  worker:
+    environment:
+      DB_POOL_SIZE: "2"
+      DB_MAX_OVERFLOW: "2"
+      ARQ_MAX_JOBS: "3"
+      MALLOC_ARENA_MAX: "2"
+    deploy:
+      resources:
+        # ~65 MB resident + the `arq --check` health check (~80 MB) once a minute.
+        limits: { cpus: "0.50", memory: 192M }
+
+  migrate:
+    environment:
+      DB_POOL_SIZE: "1"
+      DB_MAX_OVERFLOW: "0"
+
+  bot:
+    environment:
+      MALLOC_ARENA_MAX: "2"
+    deploy:
+      resources:
+        # ~100 MB resident (aiogram builds a pydantic model for every Telegram type) + the
+        # health check's own python process (~25 MB) every 30 s.
+        limits: { cpus: "0.50", memory: 160M }
+
+  db:
+    # Command-line settings win over postgresql.conf, so they also apply to a database volume
+    # that was created with the standard profile.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+      - -c
+      - max_worker_processes=7
+      - -c
+      - max_parallel_workers=0
+      - -c
+      - max_parallel_workers_per_gather=0
+      - -c
+      - max_parallel_maintenance_workers=0
+      - -c
+      - autovacuum_max_workers=2
+      - -c
+      - jit=off
+      - -c
+      - timescaledb.max_background_workers=4
+      - -c
+      - timescaledb.telemetry_level=off
+    environment:
+      # Skip timescaledb-tune on the first start of an empty volume: it refuses fewer than 16
+      # background workers, and the settings above replace what it would write.
+      NO_TS_TUNE: "true"
+    shm_size: 64m
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 256M }
+
+  redis:
+    command: >-
+      sh -c 'exec redis-server
+      --requirepass "$$REDIS_PASSWORD"
+      --appendonly yes --appendfsync everysec
+      --save 900 1 --save 300 100
+      --maxmemory 64mb --maxmemory-policy noeviction
+      --rename-command FLUSHALL "" --rename-command FLUSHDB "" --rename-command DEBUG ""'
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 96M }

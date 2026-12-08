@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -20,6 +21,7 @@ export function DeleteAccountSection({ user }: { user: User }) {
   const uid = useId();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const {
     register,
     handleSubmit,
@@ -41,7 +43,8 @@ export function DeleteAccountSection({ user }: { user: User }) {
         await request("/api/auth/logout", { method: "POST" });
       } finally {
         queryClient.clear();
-        window.location.assign("/");
+        router.replace("/");
+        router.refresh();
       }
     },
   });

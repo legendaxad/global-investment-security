@@ -109,6 +109,7 @@ class WorkerSettings:
     # Health: the worker refreshes this Redis key every minute; `arq --check` (the container
     # health check) fails once it is missing, i.e. the worker stopped polling.
     health_check_interval = 60
+    max_jobs = settings.ARQ_MAX_JOBS  # 3 is enough for the three cron jobs to run at once
     on_startup = startup
     on_shutdown = shutdown
     keep_result = 3600

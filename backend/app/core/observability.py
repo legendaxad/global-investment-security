@@ -38,6 +38,16 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False)
 
 
+class AccessLogFilter(logging.Filter):
+    """uvicorn access lines without query strings (the same rule as the Nginx logs)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if record.name == "uvicorn.access" and isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
+            record.args = (args[0], args[1], args[2].split("?", 1)[0], args[3], args[4])
+        return True
+
+
 def setup_logging(service: str, *, fmt: str | None = None, level: str | None = None) -> logging.Handler:
     """Configure the root logger once; every library logger propagates to it."""
     handler = logging.StreamHandler()
@@ -45,6 +55,7 @@ def setup_logging(service: str, *, fmt: str | None = None, level: str | None = N
         handler.setFormatter(JsonFormatter())
     else:
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.addFilter(AccessLogFilter())
     handler.addFilter(RedactingFilter())
     root = logging.getLogger()
     root.handlers[:] = [handler]

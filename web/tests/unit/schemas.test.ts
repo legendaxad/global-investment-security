@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { alertSchema, confirmSchema, deleteAccountSchema, loginCodeSchema, loginSchema, profileSchema, registerSchema, totpSchema, watchlistNameSchema } from "@/lib/schemas";
+import { alertSchema, confirmSchema, deleteAccountSchema, inviteRegisterSchema, loginCodeSchema, loginSchema, profileSchema, registerSchema, totpSchema, watchlistNameSchema } from "@/lib/schemas";
 
 function errors(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) {
   // First message per field, exactly like lib/zod-resolver.ts shows it.
@@ -24,6 +24,18 @@ describe("register", () => {
     [{ email: "alice@example.com", password: "alice@example.com", confirm: "alice@example.com" }, "password", "validation.passwordIsEmail"],
   ])("rejects %j", (patch, field, message) => {
     expect(errors(registerSchema.safeParse({ ...ok, ...patch }))[field]).toBe(message);
+  });
+});
+
+describe("register by invitation", () => {
+  const ok = { email: "bob@example.com", display_name: "Bob", password: "a-long-password", confirm: "a-long-password" };
+  it("requires the invite code only in invite mode", () => {
+    expect(registerSchema.safeParse(ok).success).toBe(true);
+    expect(errors(inviteRegisterSchema.safeParse(ok)).invite_code).toBe("validation.required");
+    expect(errors(inviteRegisterSchema.safeParse({ ...ok, invite_code: "   " })).invite_code).toBe("validation.required");
+    const r = inviteRegisterSchema.safeParse({ ...ok, invite_code: " k7qm-3xta-9hwr-pz4c " });
+    expect(r.success && r.data.invite_code).toBe("k7qm-3xta-9hwr-pz4c");
+    expect(errors(inviteRegisterSchema.safeParse({ ...ok, invite_code: "x".repeat(41) })).invite_code).toBe("validation.tooLong");
   });
 });
 

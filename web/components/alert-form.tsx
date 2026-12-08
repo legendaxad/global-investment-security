@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { api } from "@/lib/api";
 import { useMe } from "@/lib/hooks";
@@ -23,14 +23,14 @@ export function AlertForm({ symbol, onCreated }: { symbol?: string; onCreated?: 
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(alertSchema),
     defaultValues: { symbol: symbol ?? "", condition: "price_above", threshold: "", cooldown_minutes: 60 as unknown as number },
   });
-  const condition = watch("condition");
+  const condition = useWatch({ control, name: "condition" });
   const pct = condition === "pct_change_up" || condition === "pct_change_down";
 
   const create = useMutation({

@@ -1,6 +1,15 @@
-"""Test fixtures: a fresh in-memory SQLite DB and a fakeredis per test."""
+"""Test fixtures: a fresh database and an isolated Redis per test.
+
+Defaults: in-memory SQLite and fakeredis. CI also runs the suite against real services:
+  TEST_DATABASE_URL=postgresql+asyncpg://...  (the public schema is DROPPED and recreated per test:
+                                               never point this at a database you care about)
+  TEST_REDIS_URL=redis://localhost:6379/15    (that Redis database is FLUSHED per test)
+"""
 
 import os
+
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
+TEST_REDIS_URL = os.environ.get("TEST_REDIS_URL", "")
 
 # Must be set before any app module reads settings.
 os.environ.update(
@@ -32,13 +41,13 @@ from collections.abc import AsyncIterator  # noqa: E402
 import fakeredis  # noqa: E402
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy import event  # noqa: E402
+from sqlalchemy import event, text  # noqa: E402
 from sqlalchemy.ext.asyncio import (  # noqa: E402
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import StaticPool  # noqa: E402
+from sqlalchemy.pool import NullPool, StaticPool  # noqa: E402
 
 from app.core.database import get_db  # noqa: E402
 from app.models import Exchange, Stock  # noqa: E402
@@ -62,7 +71,17 @@ async def _close_provider_clients() -> AsyncIterator[None]:
 
 @pytest.fixture
 async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
-    """A brand-new in-memory database with all tables, dropped after the test."""
+    """A brand-new database with all tables, dropped after the test."""
+    if TEST_DATABASE_URL:
+        engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+            await conn.execute(text("CREATE SCHEMA public"))
+            await conn.run_sync(Base.metadata.create_all)
+        yield async_sessionmaker(engine, expire_on_commit=False)
+        await engine.dispose()
+        return
+
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -88,7 +107,16 @@ async def db(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIterator
 
 @pytest.fixture
 async def redis() -> AsyncIterator[fakeredis.FakeAsyncRedis]:
-    """An isolated fake Redis."""
+    """An isolated fake Redis (or a flushed real one when TEST_REDIS_URL is set)."""
+    if TEST_REDIS_URL:
+        from redis.asyncio import Redis
+
+        real = Redis.from_url(TEST_REDIS_URL, decode_responses=True)
+        await real.flushdb()
+        yield real  # type: ignore[misc]
+        await real.flushdb()
+        await real.aclose()
+        return
     client = fakeredis.FakeAsyncRedis(decode_responses=True)
     yield client
     await client.aclose()

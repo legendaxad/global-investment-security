@@ -125,7 +125,11 @@
     "useApp": "인증 앱의 코드 사용",
     "verify": "확인",
     "verifying": "확인 중…",
-    "startOver": "처음부터 다시"
+    "startOver": "처음부터 다시",
+    "inviteCode": "초대 코드",
+    "inviteHint": "현재는 초대를 받은 분만 가입할 수 있습니다. 받은 코드를 입력하세요.",
+    "closedTitle": "가입이 마감되었습니다",
+    "closedText": "지금은 새 계정을 받지 않습니다. 이미 계정이 있다면 로그인할 수 있습니다."
   },
   "validation": {
     "required": "필수 항목입니다.",
@@ -171,7 +175,9 @@
     "alert_not_found": "해당 알림이 더 이상 존재하지 않습니다.",
     "invalid_threshold": "이 조건에 맞지 않는 기준값입니다.",
     "not_linked": "Telegram이 연결되어 있지 않습니다.",
-    "already_linked": "해당 Telegram 계정은 이미 연결되어 있습니다."
+    "already_linked": "해당 Telegram 계정은 이미 연결되어 있습니다.",
+    "invite_invalid": "유효하지 않은 초대 코드입니다. 만료되었거나 이미 사용되었을 수 있습니다.",
+    "registration_closed": "지금은 가입할 수 없습니다."
   },
   "dashboard": {
     "title": "대시보드",

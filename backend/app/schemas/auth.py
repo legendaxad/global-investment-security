@@ -24,6 +24,8 @@ class RegisterRequest(BaseModel):
     password: Password
     display_name: DisplayName
     language: Language = Language.en
+    # Required when REGISTRATION_MODE=invite, ignored otherwise.
+    invite_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
 
     @model_validator(mode="after")
     def _password_not_email(self) -> "RegisterRequest":
@@ -31,6 +33,12 @@ class RegisterRequest(BaseModel):
         if self.password.strip().lower() == str(self.email).lower():
             raise ValueError("Password must not be the same as the email address")
         return self
+
+
+class RegistrationInfo(BaseModel):
+    """Whether the sign-up page shows the form, an invite code field, or a 'closed' notice."""
+
+    mode: Literal["open", "invite", "closed"]
 
 
 class LoginRequest(BaseModel):

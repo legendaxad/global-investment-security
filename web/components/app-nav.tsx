@@ -3,9 +3,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { api, request } from "@/lib/api";
 import type { NotificationsPage } from "@/lib/types";
@@ -38,12 +38,13 @@ export function AppNav() {
   const t = useTranslations("nav");
   const tc = useTranslations("common");
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  // The mobile menu belongs to the page it was opened on: navigating closes it.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
   const [leaving, setLeaving] = useState(false);
   const unread = useUnreadCount();
   const queryClient = useQueryClient();
-
-  useEffect(() => setOpen(false), [pathname]);
 
   async function logout() {
     setLeaving(true);
@@ -51,7 +52,8 @@ export function AppNav() {
       await request("/api/auth/logout", { method: "POST" });
     } finally {
       queryClient.clear();
-      window.location.assign("/login");
+      router.replace("/login");
+      router.refresh();
     }
   }
 
@@ -113,7 +115,7 @@ export function AppNav() {
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t("closeMenu") : t("openMenu")}
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpenAt(open ? null : pathname)}
           >
             {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
             {!open && unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-red-600" aria-hidden />}

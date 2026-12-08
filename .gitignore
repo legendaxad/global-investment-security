@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
+
+# Server-side state (certificates, local backups, drill output)
+certbot/
+backups/
 
 # Python
 .venv/

@@ -9,10 +9,13 @@ import { useForm } from "react-hook-form";
 import { PasswordInput } from "@/components/password-input";
 import { Button, Card, ErrorBox, Field, Input, describedBy } from "@/components/ui";
 import { request } from "@/lib/api";
-import { registerSchema } from "@/lib/schemas";
+import { inviteRegisterSchema, registerSchema } from "@/lib/schemas";
 import { zodResolver } from "@/lib/zod-resolver";
 
-export function RegisterForm() {
+export type RegistrationMode = "open" | "invite";
+
+export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: RegistrationMode; initialInvite?: string }) {
+  const invite = mode === "invite";
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
@@ -22,14 +25,15 @@ export function RegisterForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { email: "", display_name: "", password: "", confirm: "" },
+    resolver: zodResolver(invite ? inviteRegisterSchema : registerSchema),
+    defaultValues: { email: "", display_name: "", password: "", confirm: "", invite_code: initialInvite },
   });
 
-  const onSubmit = handleSubmit(async ({ email, display_name, password }) => {
+  const onSubmit = handleSubmit(async ({ email, display_name, password, invite_code }) => {
     setError(null);
+    const body = { email, display_name, password, language: locale, ...(invite ? { invite_code } : {}) };
     try {
-      await request("/api/auth/register", { method: "POST", body: { email, display_name, password, language: locale } });
+      await request("/api/auth/register", { method: "POST", body });
       router.push("/login?registered=1");
     } catch (e) {
       setError(e);
@@ -46,6 +50,19 @@ export function RegisterForm() {
         </div>
       )}
       <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">
+        {invite && (
+          <Field id="invite_code" label={t("inviteCode")} hint={t("inviteHint")} error={errors.invite_code?.message}>
+            <Input
+              {...register("invite_code")}
+              {...describedBy("invite_code", errors.invite_code?.message, true)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={40}
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+            />
+          </Field>
+        )}
         <Field id="email" label={t("email")} error={errors.email?.message}>
           <Input {...register("email")} {...describedBy("email", errors.email?.message)} type="email" autoComplete="email" inputMode="email" />
         </Field>

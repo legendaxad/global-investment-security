@@ -36,11 +36,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Published for local development only: in production only the web (via Nginx) is
-    # public and this port is closed (Week 6).
+    environment:
+      # Same switch as the web's. When true, X-Forwarded-For is trusted only from the web
+      # container's fixed address below (see app/core/client_ip.py).
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      TRUSTED_PROXY_CIDRS: 172.29.0.10/32
+    # Published for local development only. Production (docker-compose.prod.yml) publishes
+    # nothing but Nginx's 80/443.
     ports:
       - "8000:8000"
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 10s
@@ -59,6 +64,10 @@ services:
         condition: service_healthy
       backend:
         condition: service_started  # backend runs the migrations
+    environment:
+      # Same settings object as the backend: keep the proxy pair consistent.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      TRUSTED_PROXY_CIDRS: 172.29.0.10/32
     command: arq app.workers.settings.WorkerSettings
 
   bot:
@@ -88,6 +97,15 @@ services:
         condition: service_healthy
     ports:
       - "3000:3000"
+    networks:
+      default:
+        ipv4_address: 172.29.0.10  # fixed, so the backend can trust exactly this address
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
 
 volumes:
   pgdata:

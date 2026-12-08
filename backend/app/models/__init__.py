@@ -11,7 +11,7 @@ from app.models.features import (
     WatchlistItem,
 )
 from app.models.market import CandleInterval, Exchange, PriceCandle, Stock
-from app.models.user import AuditEvent, AuditLog, Language, RecoveryCode, Session, User
+from app.models.user import AuditEvent, AuditLog, InviteCode, Language, RecoveryCode, Session, User
 
 __all__ = [
     "Alert",
@@ -21,6 +21,7 @@ __all__ = [
     "Base",
     "CandleInterval",
     "Exchange",
+    "InviteCode",
     "Language",
     "Notification",
     "NotificationChannel",

@@ -19,12 +19,20 @@ export const registerSchema = z
     display_name: displayName,
     password: z.string().min(10, "validation.passwordMin").max(128, "validation.tooLong"),
     confirm: z.string(),
+    // Only used (and then required) when sign-up is by invitation: see inviteRegisterSchema.
+    invite_code: z.string().trim().max(40, "validation.tooLong").optional(),
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "validation.passwordsDiffer" })
   .refine((v) => v.password.trim().toLowerCase() !== v.email.toLowerCase(), {
     path: ["password"],
     message: "validation.passwordIsEmail",
   });
+
+/** Sign-up while REGISTRATION_MODE=invite: the invite code is required too. */
+export const inviteRegisterSchema = registerSchema.refine((v) => (v.invite_code ?? "").length > 0, {
+  path: ["invite_code"],
+  message: "validation.required",
+});
 
 export const loginSchema = z.object({
   email,

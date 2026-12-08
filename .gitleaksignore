@@ -1,0 +1,7 @@
+# Known false positives: fake keys in test fixtures (see backend/tests/conftest.py). One
+# fingerprint per finding (commit:file:rule:line), so new findings in the same files still fail.
+4ac1c0cc7f6559b1929f306d8a9e04c74452d1cc:backend/tests/conftest.py:generic-api-key:21
+4ac1c0cc7f6559b1929f306d8a9e04c74452d1cc:backend/tests/test_security.py:generic-api-key:80
+07f0a53cf425ac7312f392bbaafb88975124b403:backend/tests/conftest.py:generic-api-key:16
+76c8ffdb76e2dc877805119eb1a06071b20a2041:backend/tests/conftest.py:generic-api-key:11
+07f0a53cf425ac7312f392bbaafb88975124b403:backend/tests/test_providers.py:generic-api-key:20

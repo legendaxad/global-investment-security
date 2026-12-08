@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 
 import { api, seg } from "@/lib/api";
 import type { Watchlist } from "@/lib/types";
@@ -16,15 +16,13 @@ export function AddToWatchlist({ symbol }: { symbol: string }) {
   const id = useId();
   const queryClient = useQueryClient();
   const lists = useQuery({ queryKey: ["watchlists"], queryFn: () => api<{ items: Watchlist[] }>("watchlists") });
-  const [selected, setSelected] = useState("");
-  const [newName, setNewName] = useState("");
+  const [chosen, setChosen] = useState("");
+  const [editedName, setEditedName] = useState<string | null>(null); // null: the default name
   const [done, setDone] = useState<string | null>(null);
 
   const items = lists.data?.items ?? [];
-  useEffect(() => {
-    if (!selected && items[0]) setSelected(items[0].id);
-  }, [items, selected]);
-  useEffect(() => setNewName(t("defaultListName")), [t]);
+  const selected = chosen || items[0]?.id || "";
+  const newName = editedName ?? t("defaultListName");
 
   const add = useMutation({
     mutationFn: async () => {
@@ -47,7 +45,7 @@ export function AddToWatchlist({ symbol }: { symbol: string }) {
           <label htmlFor={id} className="sr-only">
             {t("chooseList")}
           </label>
-          <Select id={id} value={selected} onChange={(e) => { setSelected(e.target.value); setDone(null); add.reset(); }}>
+          <Select id={id} value={selected} onChange={(e) => { setChosen(e.target.value); setDone(null); add.reset(); }}>
             {items.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -66,7 +64,7 @@ export function AddToWatchlist({ symbol }: { symbol: string }) {
             <label htmlFor={id} className="sr-only">
               {t("newListName")}
             </label>
-            <Input id={id} value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={50} />
+            <Input id={id} value={newName} onChange={(e) => setEditedName(e.target.value)} maxLength={50} />
             <Button onClick={() => add.mutate()} loading={add.isPending} className="shrink-0">
               <Plus className="size-4" aria-hidden />
               {t("createAndAdd")}

@@ -9,7 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.observability import FILTERED, JsonFormatter, before_send
+from app.core.observability import FILTERED, AccessLogFilter, JsonFormatter, before_send
 from app.models.base import utcnow
 from app.models.features import Alert, Notification, NotificationChannel, Watchlist
 from app.models.user import AuditEvent, AuditLog, RecoveryCode, Session, User
@@ -115,3 +115,12 @@ def test_json_log_lines() -> None:
     record = logging.LogRecord("app.x", logging.INFO, __file__, 1, "hello %s", ("world",), None)
     line = json.loads(JsonFormatter().format(record))
     assert line["message"] == "hello world" and line["level"] == "INFO" and line["logger"] == "app.x"
+
+
+def test_access_log_lines_have_no_query_string() -> None:
+    record = logging.LogRecord(
+        "uvicorn.access", logging.INFO, __file__, 1, '%s - "%s %s HTTP/%s" %d',
+        ("172.30.1.10:5000", "GET", "/api/v1/stocks/search?q=apple&code=123456", "1.1", 200), None,
+    )
+    assert AccessLogFilter().filter(record)
+    assert record.getMessage() == '172.30.1.10:5000 - "GET /api/v1/stocks/search HTTP/1.1" 200'

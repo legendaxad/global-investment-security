@@ -6,9 +6,138 @@ buy/sell, order or brokerage features, and there never will be.
 
 | Folder     | What                                       |
 | ---------- | ------------------------------------------ |
-| `backend/` | FastAPI API, PostgreSQL/TimescaleDB, Redis |
+| `backend/` | FastAPI API + arq worker, PostgreSQL/TimescaleDB, Redis |
 | `bot/`     | Telegram bot (aiogram 3, talks only to the backend) |
-| `web/`     | Website (later)                            |
+| `web/`     | Website: Next.js with a BFF (the browser never sees a token) |
+| `nginx/`   | Production reverse proxy (TLS, rate limits, the only public entry) |
+| `scripts/` | Ops: env check, deploy, backup/restore, certificates |
+| `docs/`    | [DEPLOY.md](docs/DEPLOY.md) · [SECURITY.md](docs/SECURITY.md) · [LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md) |
+
+| Dashboard | Stock page | Phone |
+|---|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Stock page](docs/screenshots/stock.png) | ![Stock page on a phone](docs/screenshots/stock-phone.png) |
+
+## Features
+
+- **Market data:** search US stocks/ETFs, delayed quotes, 1M–2Y candlestick charts, key
+  metrics and company profile (Finnhub + Massive, cached in Redis with rate limiting).
+- **Watchlists** (up to 10 × 50 symbols), **price and % change alerts** with cooldowns,
+  checked by a worker, delivered **in-app and on Telegram**.
+- **Accounts:** register/login (open, **invite-only** or closed: `REGISTRATION_MODE`), TOTP **2FA** with recovery codes, sessions with rotating
+  refresh tokens, profile language (en, uz, ko, ru) and timezone, **delete my account**.
+- **Telegram bot:** `/price`, `/market`, `/watchlist`, `/add`, `/alert`, … after linking the
+  account with a one-time code.
+- **Security:** BFF with httpOnly cookies, CSRF Origin check, nonce CSP, per-IP and
+  per-account rate limits, audit log, encrypted 2FA secrets. See [SECURITY.md](docs/SECURITY.md).
+- Watch and analyse only. **No trading features.**
+
+## Architecture
+
+```mermaid
+flowchart LR
+  user([Browser]) -- HTTPS --> nginx[Nginx<br/>TLS, rate limits]
+  tg([Telegram]) -- webhook, optional --> nginx
+  nginx -- "/" --> web[web<br/>Next.js + BFF]
+  nginx -- /telegram/webhook/… --> bot[bot<br/>aiogram]
+  web -- "/api/v1 (X-Forwarded-For)" --> backend[backend<br/>FastAPI]
+  bot -- "/api/v1/internal (X-Bot-Secret)" --> backend
+  bot -- polling --> tg
+  worker[worker<br/>arq: alerts, Telegram, purge] --> db
+  backend --> db[(PostgreSQL<br/>TimescaleDB)]
+  backend --> redis[(Redis<br/>cache, limits, jobs)]
+  worker --> redis
+  backend -- quotes, candles --> providers([Finnhub / Massive])
+  worker -- sendMessage --> tg
+```
+
+In production only Nginx publishes ports; the database and Redis sit on an internal network
+with no internet access (see `docker-compose.prod.yml`).
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : "logs in"
+  users ||--o{ watchlists : owns
+  users ||--o{ alerts : sets
+  users ||--o{ notifications : receives
+  users ||--o{ user_recovery_codes : "2FA backup"
+  users |o--o{ audit_logs : "actor (nullable)"
+  sessions |o--o{ audit_logs : "during"
+  watchlists ||--o{ watchlist_items : contains
+  stocks ||--o{ watchlist_items : "listed in"
+  stocks ||--o{ alerts : "watched by"
+  stocks ||--o{ price_candles : "hypertable"
+  exchanges ||--o{ stocks : lists
+  alerts |o--o{ notifications : triggers
+
+  users {
+    uuid id PK
+    string email UK
+    string password_hash
+    bytes totp_secret_enc
+    bigint telegram_id UK
+    timestamptz deleted_at
+  }
+  sessions {
+    uuid id PK
+    uuid user_id FK
+    string refresh_token_hash
+    timestamptz revoked_at
+  }
+  watchlists {
+    uuid id PK
+    uuid user_id FK
+    string name
+  }
+  watchlist_items {
+    uuid watchlist_id PK
+    int stock_id PK
+    int sort_order
+  }
+  alerts {
+    uuid id PK
+    uuid user_id FK
+    int stock_id FK
+    enum condition
+    numeric threshold
+    int cooldown_minutes
+  }
+  notifications {
+    bigint id PK
+    uuid user_id FK
+    uuid alert_id FK
+    enum channel
+    enum status
+    jsonb data
+  }
+  stocks {
+    int id PK
+    smallint exchange_id FK
+    string symbol
+    string name
+  }
+  exchanges {
+    smallint id PK
+    string code UK
+  }
+  price_candles {
+    int stock_id PK
+    enum interval PK
+    timestamptz ts PK
+    numeric close
+    bigint volume
+  }
+  audit_logs {
+    bigint id PK
+    uuid user_id FK
+    enum event
+    string ip
+  }
+  user_recovery_codes {
+    uuid id PK
+    uuid user_id FK
+    string code_hash
+  }
+```
 
 ## Quick start (Docker)
 
@@ -59,12 +188,22 @@ Settings are read from real environment variables first, then from `.env` (repo 
 
 ### Tests
 
-Tests use in-memory SQLite (a fresh database per test) and fakeredis, so they need no services:
+Backend tests use in-memory SQLite (a fresh database per test) and fakeredis, so they need
+no services. CI also runs them on TimescaleDB + Redis (`TEST_DATABASE_URL`/`TEST_REDIS_URL`,
+see `backend/tests/conftest.py`), plus `alembic upgrade head` and `alembic check`.
 
 ```bash
-cd backend && pytest -q
-cd bot && pytest -q        # bot tests: own venv, pip install -r requirements-dev.txt
+cd backend && pytest -q                      # backend
+cd bot && pytest -q                          # bot (own venv: pip install -r requirements-dev.txt)
+pytest -q -p no:cacheprovider scripts/tests  # scripts/check_env.py
+cd web && npm run lint && npm run typecheck && npm test   # web unit tests
+cd web && npm run test:e2e                   # Playwright against a running stack (docker compose up)
+TRUST_PROXY_HEADERS=true docker compose up -d && E2E_TRUSTED_PROXY=1 npm run test:e2e   # + the client-IP test
 ```
+
+CI (`.github/workflows/ci.yml`) runs all of these plus pip-audit, `npm audit` and gitleaks.
+A `v*` tag builds multi-arch images to GHCR (`release.yml`); deploying is
+`scripts/deploy.sh <tag>` or the manual Deploy workflow. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Migrations
 
@@ -80,7 +219,8 @@ alembic downgrade -1
 | Method | Path                                                                   | Notes                                                                       |
 | ------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | GET    | `/health`                                                              | Liveness                                                                    |
-| POST   | `/api/v1/auth/register`                                                | 201 + user; 409 for a duplicate email; 422 for invalid input                |
+| GET    | `/api/v1/auth/registration`                                            | `{"mode": "open" \| "invite" \| "closed"}` for the sign-up page            |
+| POST   | `/api/v1/auth/register`                                                | 201 + user; 409 for a duplicate email; 422 for invalid input; 403 when closed or without a valid `invite_code` |
 | POST   | `/api/v1/auth/login`                                                   | Access JWT (15 min) + opaque refresh token (30 days); 429 when rate limited |
 | POST   | `/api/v1/auth/refresh`                                                 | Rotates the refresh token; reusing an old one revokes all sessions          |
 | POST   | `/api/v1/auth/logout`                                                  | Revokes the session, 204                                                    |
@@ -249,12 +389,14 @@ npm run dev                       # local dev server; uses web/.env.example valu
   DENY, nosniff, Referrer-Policy strict-origin-when-cross-origin, a minimal Permissions-Policy.
 - The web container gets only its own five settings, not the backend's `.env` secrets.
 
-### Production notes (Week 6)
-- Only the web (behind Nginx, HTTPS) should be public. **Stop publishing the backend port
-  8000** (and 5432/6379); Nginx must block `/api/v1/internal`.
-- Set `COOKIE_SECURE=true` and `NEXT_PUBLIC_SITE_URL=https://<your domain>`.
-- Client IPs for login rate limiting: the backend sees the web container as the client.
-  Behind Nginx, have it **overwrite** `X-Forwarded-For` with `$remote_addr`, set
-  `TRUST_PROXY_HEADERS=true` on web, and run uvicorn with `--proxy-headers
-  --forwarded-allow-ips=<web container ip>`. Until then every failed login counts against
-  one shared IP (fine locally, not in production).
+### Production
+
+Production runs `docker-compose.prod.yml` behind Nginx: HTTPS only, the backend and data
+stores unreachable from the internet, client IPs passed through a validated chain
+(Nginx → `X-Real-IP` → BFF → `X-Forwarded-For` → backend, trusted only from the web
+container's fixed address). On a 1 GB server, `STACK_SIZE=small` adds
+`docker-compose.small.yml`, which fits the stack in about 350–450 MB (measured). Sign-up is
+invite-only in production by default (`REGISTRATION_MODE=invite`, codes from
+`scripts/invite.sh`), because the free market data plans don't allow public use.
+Setup, backups, monitoring and rollback: [docs/DEPLOY.md](docs/DEPLOY.md).
+Threat model: [docs/SECURITY.md](docs/SECURITY.md). Before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).

@@ -2,25 +2,30 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 type Theme = "system" | "light" | "dark";
 const ORDER: Theme[] = ["system", "light", "dark"];
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener("themechange", onChange);
+  return () => window.removeEventListener("themechange", onChange);
+}
+
+/** The theme the server rendered into <html data-theme>, updated by next() below. */
+function currentTheme(): Theme {
+  const value = document.documentElement.dataset.theme as Theme | undefined;
+  return value && ORDER.includes(value) ? value : "system";
+}
 
 /** Cycles system -> light -> dark. Stored in a plain "theme" cookie (not a secret) so the
  * server renders the right theme on the first paint without any inline script. */
 export function ThemeToggle() {
   const t = useTranslations("nav");
-  const [theme, setTheme] = useState<Theme>("system");
-
-  useEffect(() => {
-    const current = document.documentElement.dataset.theme as Theme | undefined;
-    if (current && ORDER.includes(current)) setTheme(current);
-  }, []);
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => "system" as Theme);
 
   function next() {
     const value = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length]!;
-    setTheme(value);
     document.documentElement.dataset.theme = value;
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `theme=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
