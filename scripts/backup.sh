@@ -12,6 +12,9 @@
 #   RCLONE_REMOTE         e.g. b2:bucket/gis: copy each new file there (empty = skip)
 #   BACKUP_PING_URL       optional: GET this URL on success (e.g. a healthchecks.io check)
 #
+# On success it writes state/backup.json (time, file name, size; no secrets), which /admin shows
+# and the worker checks: no successful backup for 26 hours -> a Telegram alert to the superadmin.
+#
 # Only the PUBLIC encryption key is on the server: a stolen server can't read old backups.
 # The off-site copy is copy-only (never deletes); give the bucket a lifecycle rule instead.
 source "$(dirname "$0")/lib.sh"
@@ -100,4 +103,12 @@ fi
 if [[ -n "$PING_URL" ]]; then
   curl -fsS -m 10 --retry 3 "$PING_URL" > /dev/null || log "WARNING: could not ping BACKUP_PING_URL"
 fi
+# 7. Heartbeat for /admin (written last: only a backup that got this far counts).
+(umask 022 && mkdir -p "$ROOT/$STATE_DIR")  # readable by the backend container (umask is 077 here)
+printf '{"finished_at": "%s", "file": "%s", "size_bytes": %s, "tables": %s, "encrypted": %s, "offsite": %s}\n' \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$name" "$(wc -c < "$final" | tr -d ' ')" "${tables:-0}" \
+  "$([[ -n "$AGE_RECIPIENT$GPG_RECIPIENT" ]] && echo true || echo false)" \
+  "$([[ -n "$RCLONE_REMOTE" ]] && echo true || echo false)" > "$ROOT/$STATE_DIR/.backup.json.tmp"
+chmod 644 "$ROOT/$STATE_DIR/.backup.json.tmp"
+mv -f "$ROOT/$STATE_DIR/.backup.json.tmp" "$ROOT/$STATE_DIR/backup.json"
 log "backup done: $name"

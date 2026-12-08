@@ -11,9 +11,24 @@ from app.models.features import (
     WatchlistItem,
 )
 from app.models.market import CandleInterval, Exchange, PriceCandle, Stock
-from app.models.user import AuditEvent, AuditLog, InviteCode, Language, RecoveryCode, Session, User
+from app.models.user import (
+    AccessRequest,
+    AccessRequestStatus,
+    AdminCredential,
+    AuditEvent,
+    AuditLog,
+    InviteCode,
+    Language,
+    RecoveryCode,
+    Session,
+    User,
+    UserRole,
+)
 
 __all__ = [
+    "AccessRequest",
+    "AccessRequestStatus",
+    "AdminCredential",
     "Alert",
     "AlertCondition",
     "AuditEvent",
@@ -31,6 +46,7 @@ __all__ = [
     "Session",
     "Stock",
     "User",
+    "UserRole",
     "Watchlist",
     "WatchlistItem",
 ]

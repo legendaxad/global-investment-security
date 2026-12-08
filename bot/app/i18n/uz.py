@@ -102,4 +102,38 @@ MESSAGES: dict[str, str] = {
     "cmd_lang": "Tilni o‘zgartirish",
     "cmd_help": "Barcha buyruqlar",
     "cmd_unlink": "Telegram hisobini uzish",
+
+    # --- superadmin ---
+    "adm_ask_totp": "🔐 Joriy 6 xonali 2FA kodingizni yuboring. Xabaringizni darhol o‘chiraman.",
+    "adm_ask_password": "🔐 Admin parolini yuboring. Xabaringizni darhol o‘chiraman.",
+    "adm_unlocked": "🔓 Admin {minutes} daqiqaga ochildi.\n\n{commands}",
+    "adm_already": "🔓 Admin ochiq ({minutes} daqiqa qoldi).\n\n{commands}",
+    "adm_commands": (
+        "/status – holat\n/invite [kun] [izoh] – yangi taklif havolasi\n/invites – ishlatilmagan takliflar\n"
+        "/revoke ID – taklifni bekor qilish\n/requests – kutilayotgan so‘rovlar\n/lock – hozir yopish"
+    ),
+    "adm_wrong": "❌ Kod noto‘g‘ri. Qayta yuboring yoki /admin bilan boshlang.",
+    "adm_lockout": "⛔ Juda ko‘p noto‘g‘ri koddan keyin admin {minutes} daqiqaga yopildi.",
+    "adm_locked": "🔒 Yopiq. Ochish uchun /admin yuboring.",
+    "adm_need_2fa": "Avval saytda 2FA ni yoqing (Sozlamalar → Ikki bosqichli autentifikatsiya).",
+    "adm_need_password": "Admin paroli hali yo‘q: serverda scripts/admin.sh set-password bilan o‘rnating.",
+    "adm_lock_done": "🔒 Admin yopildi.",
+    "adm_invite_usage": "Foydalanish: <code>/invite [kun 1-90] [izoh]</code>, masalan <code>/invite 7 Dana uchun</code>",
+    "adm_invite_created": "🎟 Taklif (bir martalik, {expiry}):\n{link}\n\nBu xabarni o‘sha odamga yuboring.",
+    "adm_expires_days": "{days} kun amal qiladi",
+    "adm_no_expiry": "muddatsiz",
+    "adm_invites_none": "Ishlatilmagan taklif yo‘q.",
+    "adm_invites_title": "<b>Ishlatilmagan takliflar</b> (bekor qilish: /revoke ID)",
+    "adm_revoke_usage": "Foydalanish: <code>/revoke ID</code> (/invites dagi dastlabki 8 belgi)",
+    "adm_revoked": "{id} taklifi bekor qilindi.",
+    "adm_invite_gone": "Bunday ID li ishlatilmagan taklif yo‘q.",
+    "adm_requests_none": "Kutilayotgan so‘rov yo‘q.",
+    "adm_request": "📩 <b>{name}</b> ({email}){tg}{account}\n{reason}",
+    "adm_has_account": "\n⚠️ bu email bilan hisob allaqachon bor",
+    "adm_approved": "✅ Tasdiqlandi: {name}",
+    "adm_approved_link": "🎟 {name} uchun taklif (bir martalik, 14 kun):\n{link}\n\nBu xabarni unga yuboring.",
+    "adm_rejected": "❌ Rad etildi: {name}",
+    "adm_request_done": "Allaqachon hal qilingan.",
+    "btn_approve": "Tasdiqlash",
+    "btn_reject": "Rad etish",
 }

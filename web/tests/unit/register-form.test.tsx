@@ -50,6 +50,23 @@ describe("RegisterForm", () => {
     expect(JSON.parse(init.body as string).invite_code).toBe("K7QM-3XTA-9HWR-PZ4C");
   });
 
+  it("open sign-up still sends a code from a sign-up link (so the invite shows as used)", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: "x" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<RegisterForm mode="open" initialInvite="K7QM-3XTA-9HWR-PZ4C" />);
+    expect(screen.queryByLabelText("Invite code")).toBeNull();
+    fill();
+    fireEvent.submit(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).invite_code).toBe("K7QM-3XTA-9HWR-PZ4C");
+  });
+
+  it("without a code, invite mode links to the access request form", () => {
+    wrap(<RegisterForm mode="invite" />);
+    expect(screen.getByRole("link", { name: "Request access" }).getAttribute("href")).toBe("/request-access");
+  });
+
   it("won't submit in invite mode without a code", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

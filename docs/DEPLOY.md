@@ -4,16 +4,18 @@ One Ubuntu 24.04 server running Docker Compose. Images are built by GitHub Actio
 pulled from GHCR, so nothing is built on the server. Only Nginx is exposed (80/443).
 
 ```
-GitHub tag v1.0.0 ──release.yml──▶ ghcr.io/<owner>/gis-{backend,web,bot}:v1.0.0
+GitHub tag v1.1.0 ──release.yml──▶ ghcr.io/<owner>/gis-{backend,web,bot}:v1.1.0
                                               │
-scripts/deploy.sh v1.0.0 ──ssh──▶ /opt/gis: pull → migrate (one-off) → restart in order
+scripts/deploy.sh v1.1.0 ──ssh──▶ /opt/gis: scripts/server_deploy.sh v1.1.0
+                                   pull → migrate (one-off) → restart in order → verify
 ```
 
 Contents: [This deployment](#this-deployment) · [Server](#1-server) ·
 [Memory](#2-memory-on-a-1-gb-server) · [DNS](#3-dns) · [Configuration](#4-configuration) ·
 [GitHub](#5-github) · [Certificates](#6-certificates) · [First deploy](#7-first-deploy-step-by-step) ·
 [Telegram webhook](#8-telegram-webhook) · [Backups](#9-backups) · [Monitoring](#10-monitoring) ·
-[Day-2 operations](#11-day-2-operations) · [Testing locally](#12-the-production-stack-on-your-machine)
+[Day-2 operations](#11-day-2-operations) · [Testing locally](#12-the-production-stack-on-your-machine) ·
+[Superadmin](#13-the-superadmin) · [Upgrading to v1.1.0](#14-upgrading-from-v100-to-v110)
 
 ---
 
@@ -121,6 +123,14 @@ somewhat more on the VM's slower cores, still well under the baseline. Watch "CP
 20 requests/s per IP limit (about 3,700 successful requests). The stock list load
 (6,653 symbols) and invite sign-ups were measured too: the total stayed under 425 MiB. On the
 server, Nginx uses less (2 worker processes for 2 vCPUs; the test machine had 14).
+
+**v1.1.0** (admin dashboard, access requests, heartbeats, admin alerts), measured the same way:
+idle backend 74, worker 65, web 48, db 39, nginx 11, redis 11 MiB. Busy (3 users plus the
+superadmin with `/admin` open, polling the status every few seconds, 3 minutes, ~2,100
+requests): backend 82 (highest 98), worker 66 (80), web 71 (82), db 51 (53), nginx 14, redis 11.
+The bot was measured A/B (v1.0.0 and v1.1.0 images, same harness, not connected to Telegram):
+within 1 MiB of each other, so the table's 101 MiB still holds. **Total: ~350 idle, ~400 busy,
+highest sample about 445 MiB** (bot counted at its 128 MiB high).
 
 So the stack needs **about 350–450 MB**, under the 750 MB target. Ubuntu, dockerd/containerd
 and the Azure agent take roughly 250 MB more, which leaves a little free RAM and the 4 GB
@@ -244,30 +254,49 @@ anyone can download the code inside the images.
 
 ## 6. Certificates
 
-Let's Encrypt, HTTP-01 challenge through Nginx's `/.well-known/acme-challenge/` (webroot). One
-certificate covers `legendaxad.org` and, with `WWW_REDIRECT=true`, `www.legendaxad.org`.
-Nginx sends `www` and plain HTTP to `https://legendaxad.org` with a 301.
+Let's Encrypt, HTTP-01 challenge. One certificate covers `legendaxad.org` and, with
+`WWW_REDIRECT=true`, `www.legendaxad.org`. Nginx sends `www` and plain HTTP to
+`https://legendaxad.org` with a 301.
 
 ```bash
 cd /opt/gis
-STAGING=1 scripts/init_letsencrypt.sh                                  # dry run against the staging CA
-rm -rf certbot/conf/live certbot/conf/archive certbot/conf/renewal     # remove the staging certificate
-scripts/init_letsencrypt.sh                                            # the real one
+STAGING=1 scripts/init_letsencrypt.sh     # dry run against the staging CA: saves nothing
+scripts/init_letsencrypt.sh               # the real one; Nginx starts with it
 ```
 
-The script starts Nginx with a temporary self-signed certificate, requests the real one with
-certbot (webroot) and reloads Nginx. The staging run checks DNS, the Azure firewall and Nginx
-without using up Let's Encrypt's rate limits (5 failed validations per hour per name).
+**How the first certificate is obtained:** Nginx can't start without a certificate, so it is
+not used for this. The script checks DOMAIN, LETSENCRYPT_EMAIL and DNS, stops Nginx if it
+runs, checks that port 80 is free, and runs certbot **standalone**: certbot itself answers the
+challenge on port 80. Then Nginx starts with the real certificate and the script checks
+`https://DOMAIN/api/health`. If certbot fails, the message says what to check (DNS, `ufw`, the
+Azure network security group's port 80 rule) and Nginx is started again if it was running.
+The dry run (`STAGING=1`) tests all of that without using up Let's Encrypt's rate limits
+(5 failed validations per hour per name) and **saves nothing**, so there is nothing to delete
+afterwards. If a certificate already exists the script says so and stops; `FORCE=1` gets a
+new one anyway.
 
-**Renewal:** certificates last 90 days and are renewed when 30 days are left. In `deploy`'s
-crontab (`crontab -e`):
+(Up to v1.0.0 the script started Nginx with a temporary self-signed certificate and deleted it
+while Nginx was still starting: Nginx crash-looped and the challenge failed with "Connection
+refused". It also ran `rm -rf certbot/conf/...` as `deploy`, which fails: see below.)
+
+**Who owns the files:** certbot runs as root inside its container, so everything under
+`certbot/conf` belongs to root and is not readable by `deploy` (`live/` is mode 700). None of
+the scripts touch it from the host; they go through the certbot container
+(`scripts/dc.sh run --rm --entrypoint sh certbot -c '…'`). Don't `sudo rm` in there by hand.
+A public copy of the certificate (no key) goes to `state/cert.pem` after each deploy, issue and
+renewal, so `/admin` can show the expiry date.
+
+**Renewal:** certificates last 90 days and are renewed when 30 days are left, through the
+running Nginx (webroot: `/.well-known/acme-challenge/`). If Nginx happens to be stopped, the
+renewal uses standalone mode instead. In `deploy`'s crontab (`crontab -e`):
 
 ```cron
 17 3,15 * * *  /opt/gis/scripts/renew_certs.sh >> /var/log/gis/renew.log 2>&1
 ```
 
 Check the expiry date with
-`echo | openssl s_client -connect legendaxad.org:443 -servername legendaxad.org 2>/dev/null | openssl x509 -noout -enddate -ext subjectAltName`.
+`echo | openssl s_client -connect legendaxad.org:443 -servername legendaxad.org 2>/dev/null | openssl x509 -noout -enddate -ext subjectAltName`,
+or on `/admin` (App card). The admin also gets a Telegram alert below 14 days.
 
 **Adding www later:** if a certificate already exists without `www`, set `WWW_REDIRECT=true`
 and run `scripts/dc.sh run --rm certbot certonly --webroot -w /var/www/certbot --expand -d legendaxad.org -d www.legendaxad.org`,
@@ -354,15 +383,24 @@ DEPLOY_HOST=52.141.2.114 SSH_KEY=~/.ssh/gis_deploy scripts/deploy.sh v1.0.0
 DEPLOY_HOST=52.141.2.114 SSH_KEY=~/.ssh/gis_deploy scripts/deploy.sh v1.0.0
 ```
 
-It checks `.env.prod`, pulls the images, runs the migrations once, starts db + redis, then
+It copies the tag's deploy files, then runs `scripts/server_deploy.sh v1.0.0` on the server:
+checks `.env.prod`, pulls the images, starts db + redis, runs the migrations once, then
 backend + worker, then web + bot (each waits for its health check). There is no certificate
-yet, so it skips Nginx and says so.
+yet, so it skips Nginx and says so. At the end, deploy.sh reads the server's `.env.tag` back to
+confirm the tag is live.
+
+**If a step fails** the output ends with, for example,
+`ERROR: deploy of v1.0.0 failed at step 'migrations' (exit 1).`, a hint for that step, and
+`still deployed: v0.9.0` (or "nothing yet"). `.env.tag` is left alone, so the old version keeps
+running and `scripts/dc.sh` keeps managing it. Fix the cause and run the same command again.
+You can also run the server half directly on the server:
+`cd /opt/gis && scripts/server_deploy.sh v1.0.0` (as deploy).
 
 **H. Certificate (server, as deploy).** DNS must resolve first ([section 3](#3-dns)).
 
 ```bash
 cd /opt/gis
-STAGING=1 scripts/init_letsencrypt.sh && rm -rf certbot/conf/live certbot/conf/archive certbot/conf/renewal
+STAGING=1 scripts/init_letsencrypt.sh      # nothing to clean up afterwards
 scripts/init_letsencrypt.sh
 crontab -e     # add the renew line from section 6 (and the backup lines from section 9)
 ```
@@ -375,7 +413,13 @@ scripts/dc.sh exec backend python -m app.scripts.load_us_stocks   # one Finnhub 
 scripts/invite.sh create --note "admin"     # prints a code and https://legendaxad.org/register?invite=...
 ```
 
-Open the link, register, log in, and turn on 2FA under Settings.
+Open the link, register, log in, and turn on 2FA under Settings. Then make that account the
+superadmin and set the admin password ([section 13](#13-the-superadmin)):
+
+```bash
+scripts/admin.sh promote --email you@example.com
+scripts/admin.sh set-password                # asks twice; 16+ characters, not your login password
+```
 
 **J. Webhook (optional).** [Section 8](#8-telegram-webhook).
 
@@ -389,6 +433,7 @@ curl -sI http://legendaxad.org/ | grep -i -E "^HTTP|^location"                  
 curl -s -o /dev/null -w '%{http_code}\n' https://legendaxad.org/api/v1/internal/telegram/user  # 404
 curl -s -o /dev/null -w '%{http_code}\n' https://legendaxad.org/api/v1/stocks/AAPL              # 404
 curl -s -o /dev/null -w '%{http_code}\n' https://legendaxad.org/telegram/                       # 404
+curl -s -o /dev/null -w '%{http_code}\n' https://legendaxad.org/admin                          # 404 (logged out)
 curl -sI https://legendaxad.org | grep -i -E "strict-transport|content-security"  # both present
 curl -sk --resolve x.invalid:443:52.141.2.114 https://x.invalid/ ; echo "exit $?"  # handshake refused (non-zero)
 nc -zv -w 3 52.141.2.114 3000 5432 6379 8000 8081 2>&1 | grep -c succeeded      # 0
@@ -469,7 +514,9 @@ encrypted with **age**, rotated (7 daily + 4 weekly) and copied off-site with **
    ```
 
    Set `BACKUP_PING_URL` to a healthchecks.io (or similar) check URL to get an alert when a
-   backup doesn't arrive. A dump of this database takes seconds and doesn't block the site.
+   backup doesn't arrive. Each successful run also writes `state/backup.json` (time, file,
+   size; no data), which `/admin` shows, and the superadmin gets a Telegram alert when the last
+   backup is older than 26 hours. A dump of this database takes seconds and doesn't block the site.
 
 ### Restore
 
@@ -521,6 +568,15 @@ database's disk use and adds some memory pressure.
 * **Errors:** set `SENTRY_DSN` (backend, worker, bot) and `SENTRY_DSN_WEB` (website).
   Events are scrubbed of passwords, tokens, cookies, Authorization headers, request bodies
   and query strings before they leave the server.
+* **/admin** (superadmin only, [section 13](#13-the-superadmin)): green/amber/red cards for the
+  services' heartbeats (backend, worker's last alert check, bot), database, Redis, data
+  providers, alerts, security, server memory/disk, certificate and last backup, refreshed every
+  30 s. It reads `/proc` and the `state/` folder: no Docker socket is mounted anywhere.
+* **Telegram alerts to the superadmin** (at most one per problem per hour), from the worker
+  every minute: a stale heartbeat (worker or bot silent for 3× its interval), Redis above 80% of
+  maxmemory, available host memory below 80 MB, a data provider rate-limiting us 5+ times in an
+  hour, the certificate under 14 days, no backup for 26 hours. They need the superadmin's
+  Telegram linked (Settings → Telegram).
 * **Logs:** JSON lines, rotated by Docker (10 MB × 5 per container).
   `scripts/dc.sh logs -f --since 10m backend`. Nginx logs carry no query strings, and the webhook
   path is masked.
@@ -555,7 +611,9 @@ right files (`docker-compose.prod.yml`, plus `docker-compose.small.yml` when `ST
 |---|---|
 | Deploy a new version | tag `vX.Y.Z` → wait for Release → `scripts/deploy.sh vX.Y.Z` from the Mac (or Actions → Deploy) |
 | **Rollback** | `scripts/deploy.sh $(cut -d= -f2 /opt/gis/.env.tag.previous)`. Migrations are **not** reversed. If the bad release added a migration, either keep the schema (migrations here only add things, so old code usually runs on it) or run `alembic downgrade <rev>` in the migrate container first, after taking a backup |
-| Invite someone | `scripts/invite.sh create --note "beta"` (one code, 14 days). `--count 5`, `--days 30` or `--no-expiry` |
+| Invite someone | `/admin/invites` (link with Copy, Share and a QR code), `/invite 14 note` in Telegram, or `scripts/invite.sh create --note "beta"` (`--count 5`, `--days 30`, `--no-expiry`) |
+| Access requests | `/admin/requests` or `/requests` in Telegram: Approve creates a 14-day invite and shows its link; nothing is emailed (send it yourself) |
+| Disable a user | `/admin/users`: Disable (all their sessions end; they can't log in), Enable, or End all sessions |
 | See or revoke invites | `scripts/invite.sh list` (`--all` includes used ones), `scripts/invite.sh revoke <id>` |
 | Close or open sign-up | `REGISTRATION_MODE=closed` (or `invite`, `open`) in `.env.prod`, then `scripts/dc.sh up -d backend`. Keep it at `invite` or `closed` while the market data plans are personal-use ones |
 | Restart one service | `scripts/dc.sh restart worker` |
@@ -568,6 +626,7 @@ right files (`docker-compose.prod.yml`, plus `docker-compose.small.yml` when `ST
 | OS updates | unattended-upgrades does security updates. Reboot when `/var/run/reboot-required` exists (containers come back by themselves) |
 | Disk | `df -h /` and `docker system df`. deploy.sh prunes dangling images; old tagged images stay for rollback, so remove them with `docker image prune -a --filter "until=720h"` |
 | Certificates | automatic (section 6). Check `/var/log/gis/renew.log` |
+| A deploy failed | the last lines name the step and what to check; the old version is still running. Logs: `scripts/dc.sh logs --tail 100 <service>` |
 | Bigger server | resize the VM in the Azure portal, set `STACK_SIZE=standard`, redeploy |
 
 ## 12. The production stack on your machine
@@ -591,3 +650,58 @@ curl -k https://localhost/api/health
 `.env`, the two bots would fight over Telegram updates. The prod project is named `gis-prod`,
 so it never touches the dev stack's containers or volumes. Stop it with `scripts/dc.sh down`
 (add `-v` to delete its data).
+
+## 13. The superadmin
+
+There is exactly one superadmin (a database constraint enforces it). It can open `/admin` and
+use the admin commands in Telegram. Nobody can become superadmin through the website or the
+API: only from a shell on the server. Full threat model: [SECURITY.md](SECURITY.md#superadmin).
+
+**Set up (server, as deploy, in `/opt/gis`):**
+
+```bash
+scripts/admin.sh promote --email you@example.com   # the account must exist (register first)
+scripts/admin.sh set-password                      # the separate admin password, asked twice
+scripts/admin.sh show                              # who it is, 2FA on?, admin password set?
+```
+
+* `promote` refuses if someone else is superadmin; `--replace` hands the role over.
+  `scripts/admin.sh demote` removes it (then nobody has it).
+* The admin password is **not** your login password (the script refuses the same one), at
+  least 16 characters, stored as an Argon2id hash in its own table. Run `set-password` again to
+  change it. Keep it in your password manager next to the login password.
+* The account needs **2FA** turned on (Settings), or `/admin` won't open.
+
+Every one of these is written to the audit log (`admin_role_changed`, `admin_password_set`).
+
+**Using `/admin`:** log in as usual (password + 2FA code), open `https://legendaxad.org/admin`
+(the Admin link in the menu appears for you only), enter the **admin password and a fresh code**
+from your authenticator app. The admin session lasts **30 minutes** from then, fixed (activity
+doesn't extend it), and ends at logout or with Lock. For everyone else, `/admin`, every page
+under it and every `/api/v1/admin/*` route answer exactly like a page that doesn't exist (404).
+
+**Wrong admin password:** 5 failures in an hour lock `/admin` for an hour, write `admin_locked`
+to the audit log and send you a Telegram alert. Wait for the hour to end. If it wasn't you,
+change your login password and the admin password, and end your other sessions.
+
+**Telegram:** from your linked Telegram account, send `/admin`, then the code from your
+authenticator app (or the admin password, with `ADMIN_BOT_UNLOCK=password` in `.env.prod`).
+The bot deletes that message right away and never logs it. Unlocked for 15 minutes:
+`/status`, `/invite [days] [note]`, `/invites`, `/revoke <id>`, `/requests` (with Approve and
+Reject buttons), `/lock`. 3 wrong codes lock it for an hour. For anyone else these commands
+behave like unknown commands. New access requests arrive here as messages with Approve and
+Reject buttons; Approve replies with the sign-up link to send on.
+
+## 14. Upgrading from v1.0.0 to v1.1.0
+
+v1.1.0 adds one migration (superadmin role, admin password table, access requests; it only
+adds things) and replaces the deploy and certificate scripts. From the Mac, as for any release:
+
+```bash
+DEPLOY_HOST=52.141.2.114 SSH_KEY=~/.ssh/gis_deploy scripts/deploy.sh v1.1.0
+```
+
+Then on the server: promote yourself and set the admin password ([section 13](#13-the-superadmin)).
+Nothing in `.env.prod` has to change (`ADMIN_BOT_UNLOCK` is optional, default `totp`);
+`python3 scripts/check_env.py .env.prod` still says OK. The existing certificate stays as it is;
+`renew_certs.sh` from cron keeps working with the root-owned files.

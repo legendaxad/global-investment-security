@@ -138,3 +138,49 @@ export const profileSchema = z.object({
 
 export type RegisterInput = z.output<typeof registerSchema>;
 export type AlertInput = z.output<typeof alertSchema>;
+
+// --- superadmin and access requests ---------------------------------------------------------
+
+/** /admin: the admin password plus a current authenticator code (no recovery codes here). */
+export const adminUnlockSchema = z.object({
+  password: z.string().min(1, "validation.required").max(256, "validation.tooLong"),
+  code: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, ""))
+    .refine((v) => TOTP.test(v), "validation.totp"),
+});
+
+export const INVITE_DAY_CHOICES = ["1", "7", "14", "30", "90", "never"] as const;
+
+export const inviteCreateSchema = z.object({
+  count: z.string().trim().regex(/^(?:[1-9]|1\d|20)$/, "validation.inviteCount"),
+  days: z.enum(INVITE_DAY_CHOICES),
+  note: z.string().trim().max(100, "validation.tooLong"),
+});
+
+export const rejectSchema = z.object({ note: z.string().trim().max(200, "validation.tooLong") });
+
+const TELEGRAM_USERNAME = /^@?[A-Za-z0-9_]{5,32}$/;
+
+export const accessRequestSchema = z.object({
+  name: z.string().trim().min(1, "validation.required").max(80, "validation.tooLong"),
+  email,
+  reason: z.string().trim().min(1, "validation.required").max(500, "validation.tooLong"),
+  telegram_username: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || TELEGRAM_USERNAME.test(v), "validation.telegramUsername"),
+  language: z.enum(LOCALES),
+  // Honeypot: hidden from people; bots that fill every field reveal themselves.
+  website: z.string().max(200),
+});
+
+export type AccessRequestInput = z.output<typeof accessRequestSchema>;
+
+/** The body POSTed for an access request: empty optional fields left out. */
+export function accessRequestBody(v: AccessRequestInput): Record<string, string> {
+  const body: Record<string, string> = { name: v.name, email: v.email, reason: v.reason, language: v.language };
+  if (v.telegram_username) body.telegram_username = v.telegram_username.replace(/^@/, "");
+  if (v.website) body.website = v.website;
+  return body;
+}

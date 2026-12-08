@@ -31,7 +31,8 @@ export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: Reg
 
   const onSubmit = handleSubmit(async ({ email, display_name, password, invite_code }) => {
     setError(null);
-    const body = { email, display_name, password, language: locale, ...(invite ? { invite_code } : {}) };
+    // Open sign-up still sends a code that came in a link, so the invite shows as used.
+    const body = { email, display_name, password, language: locale, ...(invite_code ? { invite_code } : {}) };
     try {
       await request("/api/auth/register", { method: "POST", body });
       router.push("/login?registered=1");
@@ -62,6 +63,14 @@ export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: Reg
               placeholder="XXXX-XXXX-XXXX-XXXX"
             />
           </Field>
+        )}
+        {invite && !initialInvite && (
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {t("noInvite")}{" "}
+            <Link href="/request-access" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+              {t("requestAccess")}
+            </Link>
+          </p>
         )}
         <Field id="email" label={t("email")} error={errors.email?.message}>
           <Input {...register("email")} {...describedBy("email", errors.email?.message)} type="email" autoComplete="email" inputMode="email" />

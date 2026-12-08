@@ -12,9 +12,10 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand
 
-from app.api_client import BackendClient
+from app.api_client import ApiError, BackendClient
 from app.config import Settings, get_settings
 from app.handlers import routers
+from app.handlers.admin import AdminPrompts
 from app.health import heartbeat_loop
 from app.i18n import LANGUAGES, t
 from app.logging_setup import init_sentry, setup_logging
@@ -25,9 +26,20 @@ logger = logging.getLogger("app")
 MENU = ("price", "market", "watchlist", "add", "remove", "alert", "alerts", "lang", "help", "unlink")
 
 
+async def backend_heartbeat_loop(api: BackendClient, mode: str, every: float = 60) -> None:
+    """Tell the backend we're alive (shown on /admin). The bot still never touches Redis."""
+    while True:
+        try:
+            await api.heartbeat(mode)
+        except ApiError:
+            pass  # backend down: the status page shows the bot as stale, which is the point
+        await asyncio.sleep(every)
+
+
 def build_dispatcher(api: BackendClient) -> Dispatcher:
     dp = Dispatcher()
     dp["api"] = api  # injected into handlers as `api`
+    dp["admin_prompts"] = AdminPrompts()  # chats asked for the admin unlock code (2 minutes)
     dp.message.outer_middleware(LogUpdatesMiddleware())
     dp.callback_query.outer_middleware(LogUpdatesMiddleware())
     dp.include_routers(*routers())
@@ -54,6 +66,7 @@ async def run(settings: Settings) -> int:
     )
     dp = build_dispatcher(api)
     heartbeat = asyncio.create_task(heartbeat_loop(settings.HEARTBEAT_FILE))
+    backend_beat = asyncio.create_task(backend_heartbeat_loop(api, settings.BOT_MODE))
     try:
         await set_menu(bot)
         me = await bot.get_me()
@@ -67,6 +80,7 @@ async def run(settings: Settings) -> int:
             await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types(), handle_signals=True)
     finally:
         heartbeat.cancel()
+        backend_beat.cancel()
         await api.aclose()
         await bot.session.close()
     return 0

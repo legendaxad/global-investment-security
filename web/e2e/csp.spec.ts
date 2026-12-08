@@ -14,7 +14,7 @@ test("no CSP violations or console errors on any page", async ({ page }) => {
     });
   });
   await registerAndLogin(page, "csp");
-  for (const path of ["/dashboard", "/search", "/stocks/AAPL", "/watchlists", "/alerts", "/notifications", "/settings", "/"]) {
+  for (const path of ["/dashboard", "/search", "/stocks/AAPL", "/watchlists", "/alerts", "/notifications", "/settings", "/request-access", "/"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }

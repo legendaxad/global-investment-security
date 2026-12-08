@@ -22,6 +22,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
 import httpx
 from redis.asyncio import Redis
@@ -61,18 +62,20 @@ class SendOutcome:
 
 
 class TelegramSender:
-    """Minimal Bot API client: sendMessage only. The token never reaches the logs."""
+    """Minimal Bot API client: sendMessage only (with optional inline buttons). The token never reaches the logs."""
 
     def __init__(self, token: str, client: httpx.AsyncClient) -> None:
         self._token = token
         self._client = client
 
-    async def send_message(self, chat_id: int, text: str) -> SendOutcome:
+    async def send_message(self, chat_id: int, text: str, reply_markup: dict[str, Any] | None = None) -> SendOutcome:
+        body: dict[str, Any] = {
+            "chat_id": chat_id, "text": text, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True},
+        }
+        if reply_markup is not None:
+            body["reply_markup"] = reply_markup
         try:
-            response = await self._client.post(
-                f"/bot{self._token}/sendMessage",
-                json={"chat_id": chat_id, "text": text, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}},
-            )
+            response = await self._client.post(f"/bot{self._token}/sendMessage", json=body)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             return SendOutcome(SendResult.error, reason=type(exc).__name__)
         status = response.status_code

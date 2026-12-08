@@ -41,6 +41,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: SP 
       <Card>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("closedTitle")}</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t("closedText")}</p>
+        <p className="mt-4 text-sm">
+          <Link href="/request-access" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+            {t("requestAccess")}
+          </Link>
+        </p>
         <p className="mt-5 text-center text-sm">
           <Link href="/login" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
             {t("loginLink")}
@@ -52,5 +57,5 @@ export default async function RegisterPage({ searchParams }: { searchParams: SP 
   const invite = (await searchParams).invite;
   // A sign-up link from `app.scripts.invites` carries the code: /register?invite=XXXX-...
   const initialInvite = typeof invite === "string" ? invite.slice(0, 40) : "";
-  return <RegisterForm mode={mode} initialInvite={mode === "invite" ? initialInvite : ""} />;
+  return <RegisterForm mode={mode} initialInvite={initialInvite} />;
 }

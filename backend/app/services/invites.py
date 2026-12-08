@@ -82,7 +82,8 @@ async def claim(db: AsyncSession, invite: InviteCode, user_id: uuid.UUID) -> boo
 
 
 async def create(
-    db: AsyncSession, count: int = 1, days: int | None = 14, note: str | None = None
+    db: AsyncSession, count: int = 1, days: int | None = 14, note: str | None = None,
+    created_by: uuid.UUID | None = None, commit: bool = True,
 ) -> list[tuple[InviteCode, str]]:
     """Create `count` invites; returns them with their plain codes (shown once, never stored)."""
     if not 1 <= count <= 100:
@@ -95,11 +96,22 @@ async def create(
     created: list[tuple[InviteCode, str]] = []
     for _ in range(count):
         code = generate_code()
-        invite = InviteCode(code_hash=hash_code(normalize(code) or ""), note=note, expires_at=expires_at)
+        invite = InviteCode(
+            code_hash=hash_code(normalize(code) or ""), code_prefix=code[:GROUP], note=note, expires_at=expires_at,
+            created_by_user_id=created_by,
+        )
         db.add(invite)
         created.append((invite, code))
-    await db.commit()
+    if commit:
+        await db.commit()
+    else:
+        await db.flush()
     return created
+
+
+def signup_link(code: str, site_url: str) -> str:
+    """https://<site>/register?invite=CODE: the sign-up form with the code filled in."""
+    return f"{site_url.rstrip('/')}/register?invite={code}"
 
 
 async def revoke(db: AsyncSession, id_prefix: str) -> InviteCode:

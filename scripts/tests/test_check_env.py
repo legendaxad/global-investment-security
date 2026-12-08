@@ -77,6 +77,7 @@ def test_a_good_file_passes() -> None:
         ({"BOT_API_SECRET": "jwt_" + "c" * 40}, "BOT_API_SECRET and JWT_SECRET must be different"),
         ({"STACK_SIZE": "tiny"}, "STACK_SIZE must be"),
         ({"WWW_REDIRECT": "yes"}, "WWW_REDIRECT must be"),
+        ({"ADMIN_BOT_UNLOCK": "sms"}, "ADMIN_BOT_UNLOCK must be"),
         ({"REGISTRATION_MODE": "public"}, "REGISTRATION_MODE must be"),
     ],
 )

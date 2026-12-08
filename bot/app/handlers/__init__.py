@@ -2,9 +2,10 @@
 
 from aiogram import Router
 
-from app.handlers import alerts, errors, fallback, market, settings, start, watchlist
+from app.handlers import admin, alerts, errors, fallback, market, settings, start, watchlist
 
 
 def routers() -> list[Router]:
-    modules = (errors, start, market, watchlist, alerts, settings, fallback)
+    # admin early: while an unlock code is expected, the next text message is that code.
+    modules = (errors, admin, start, market, watchlist, alerts, settings, fallback)
     return [module.build_router() for module in modules]

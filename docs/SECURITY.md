@@ -36,7 +36,7 @@ Internet ──443──▶ Nginx ──edge──▶ web (Next.js BFF) ──ap
 | | Injected script (XSS) | React escaping; CSP with per-request nonce + `strict-dynamic`, no `unsafe-eval` in production; `X-Frame-Options: DENY` |
 | | SQL injection | SQLAlchemy bound parameters only |
 | | Tampered images | Images built by GitHub Actions from tagged commits, pushed to GHCR with provenance + SBOM |
-| **Repudiation** | "I didn't log in / delete that" | `audit_logs` records logins, failures, 2FA, Telegram link/unlink, account deletion, with real client IP and user agent; kept 365 days |
+| **Repudiation** | "I didn't log in / delete that" | `audit_logs` records logins, failures, 2FA, Telegram link/unlink, account deletion, access requests and every superadmin step (role changes, admin logins and failures, unlocks, locks, every admin action), with real client IP and user agent; kept 365 days |
 | **Information disclosure** | Tokens readable by JS | Access/refresh tokens live only in httpOnly cookies set by the BFF; never in localStorage, URLs or JSON the browser sees |
 | | Secrets in logs | Redacting log filter (API keys, tokens); Nginx logs have no query strings, referers or cookies, and the webhook path is masked; Sentry scrubs passwords, tokens, cookies, Authorization, request bodies and query strings |
 | | Health endpoint leaks | `/api/health` returns only `ok`/`degraded` |
@@ -47,6 +47,7 @@ Internet ──443──▶ Nginx ──edge──▶ web (Next.js BFF) ──ap
 | | Redis full | `noeviction` (queued jobs are never silently dropped) + monitoring (`scripts/redis_memory.sh`) |
 | **Elevation of privilege** | Container escape impact | All app containers run as non-root users; only Nginx publishes ports; DB/Redis on an internal network |
 | | Bot as a stepping stone | Bot has no DB/Redis access and no backend secrets beyond `BOT_API_SECRET`; its backend calls are limited per `telegram_id` |
+| | Becoming admin | No API or page grants the role: only `scripts/admin.sh` on the server. `/admin` needs the superadmin's session + 2FA + a separate admin password + a fresh code. See [Superadmin](#superadmin) |
 
 ## Client IP chain
 
@@ -91,12 +92,21 @@ revokes all sessions.
 `REGISTRATION_MODE` is `invite` by default in production (`open` in development), `closed`
 refuses everyone. An invite code is 16 characters from a 30-letter alphabet (about 78 bits),
 single-use, and expires (14 days by default). Only its SHA-256 hash is stored, like refresh
-tokens. Codes are created by the admin script inside the backend container (`scripts/invite.sh`),
-never over the API. Registration checks the code **before** the email, so someone without an
+tokens. Codes are created by the superadmin (`/admin/invites`, the bot's `/invite`, or
+`scripts/invite.sh` inside the backend container); no other account can create one. The full
+code is shown once, at creation; lists show only its first 4 characters. Registration checks the code **before** the email, so someone without an
 invite can't find out which emails have accounts (403, not 409). The code is used up in the
 same transaction that creates the user, with `UPDATE … WHERE used_at IS NULL`, so two sign-ups
 racing with one code can't both succeed. Guessing is limited by Nginx's 10 requests/minute per
 IP on `/api/auth/`. The audit log records which invite each account used.
+
+**Access requests** (`/request-access`, public): name, email, reason (≤ 500 characters),
+optional Telegram username, language. A hidden honeypot field drops bots silently; 3 requests
+per hour per IP (429 after that) and 2 per day per email (silently accepted and dropped). The
+answer is always the same `202 {"status": "received"}`, whether or not the email has an
+account, so the form can't be used to find accounts. The superadmin sees "has an account" in
+`/admin`, never the visitor. Text from requests is HTML-escaped before it goes into the
+Telegram message.
 
 ## Two-factor authentication
 
@@ -104,6 +114,26 @@ TOTP (RFC 6238, 30 s, ±1 step). The secret is encrypted with Fernet. A code can
 because the last accepted time step is stored. Attempts are limited per MFA token and per
 user. There are 10 one-time recovery codes, stored hashed. Disabling 2FA needs the password
 and a code.
+
+## Superadmin
+
+One account, the superadmin, can manage invites, access requests and users and see the
+service's status. What it protects against, and how:
+
+| Threat | Mitigation |
+|---|---|
+| Someone makes themselves admin | The role exists only in the database (`users.role`), with a partial unique index so there can be **one**. It is set only with `scripts/admin.sh promote` on the server (needs shell access as `deploy`, i.e. the server already). No API route, form field or bot command can set it (a test checks every route) |
+| Stolen login session (cookie, XSS, unlocked laptop) | `/admin` additionally needs a **separate admin password** (Argon2id, own table, ≥ 16 characters, must differ from the login password) **and a current TOTP code** (step-up, replay-protected). The unlock is stored on that server-side session (`sessions.admin_until`), not in a cookie the browser could forge or keep; it lasts a fixed 30 minutes (no sliding) and ends at logout, Lock, or when the session is revoked |
+| Stolen login password | 2FA is required for the superadmin; `/admin` refuses without it |
+| Guessing the admin password | 5 failures per hour lock `/admin` for an hour (even the right password is refused), audited as `admin_locked`, with a Telegram alert to the superadmin |
+| Finding the admin area | For anyone but the superadmin (logged out, normal user, disabled account, bad token) `/admin`, `/admin/*` and `/api/v1/admin/*` answer exactly like an unknown URL: same 404 page, same `{"detail":"Not Found"}`, also for wrong methods and malformed bodies. The page gate is in `proxy.ts` (a rewrite to the 404 page, no redirect to login) and again in the admin layout, server-side. Non-admin attempts are audited (`admin_access_denied`, at most once per 10 minutes per user). The admin nav link is rendered only for the superadmin; robots are told not to index |
+| Stolen Telegram account / phone | Admin commands work only from the superadmin's linked Telegram account, and only after `/admin` + a TOTP code (or the admin password, `ADMIN_BOT_UNLOCK=password`). The bot deletes that message immediately and never logs it. 15 minutes, fixed; 3 failures lock it for an hour (audited). Buttons (Approve/Reject) are checked against the unlock on the backend, so an old message's button does nothing once locked. For anyone else the commands behave like unknown commands |
+| Abuse of an unlocked session | 60 admin API requests per minute; every action is audited with IP and user agent; the superadmin can't disable their own account. Admin views never contain password hashes, TOTP secrets, recovery codes or Telegram ids |
+| Monitoring as an attack path | No Docker socket is mounted anywhere. Status comes from heartbeats in Redis, the database, `/proc` and a read-only `state/` folder (certificate copy without key, backup summary) |
+
+Not covered: someone with a shell on the server can promote themselves (they can read
+`.env.prod` anyway). Admin passwords and codes aren't recoverable by email (there is none):
+the fallback is `scripts/admin.sh set-password` on the server.
 
 ## Secrets
 

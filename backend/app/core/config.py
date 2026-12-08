@@ -128,6 +128,31 @@ class Settings(BaseSettings):
     NOTIFY_MAX_AGE_HOURS: int = 24  # older queued alerts are not sent to Telegram
     TELEGRAM_MESSAGES_PER_SECOND: int = 20  # global; Telegram's limit is ~30
 
+    # --- Superadmin (/admin and the bot's admin commands) ---
+    # The public site URL, for invite links: https://<DOMAIN> in production.
+    SITE_URL: str = "http://localhost:3000"
+    ADMIN_SESSION_MINUTES: int = 30  # /admin after the admin password: fixed, never extended
+    ADMIN_MAX_FAILURES: int = 5  # wrong admin password / code per hour, then locked
+    ADMIN_LOCK_SECONDS: int = 3600
+    ADMIN_REQUESTS_PER_MINUTE: int = 60
+    # How the bot's /admin is unlocked: the current TOTP code, or the admin password.
+    ADMIN_BOT_UNLOCK: Literal["totp", "password"] = "totp"
+    ADMIN_BOT_UNLOCK_MINUTES: int = 15
+    ADMIN_BOT_MAX_FAILURES: int = 3
+    ADMIN_ALERT_COOLDOWN_SECONDS: int = 3600  # at most one Telegram alert per issue per hour
+    # Access requests (/request-access)
+    ACCESS_REQUESTS_PER_IP_PER_HOUR: int = 3
+    ACCESS_REQUESTS_PER_EMAIL_PER_DAY: int = 2
+    ACCESS_REQUEST_INVITE_DAYS: int = 14
+    # Monitoring: status files from the ops scripts (cert.pem, backup.json), mounted read-only.
+    # Empty = not on a server (the status page shows "not available").
+    STATE_DIR: str = ""
+    APP_VERSION: str = ""  # the deployed image tag
+    BACKUP_MAX_AGE_HOURS: int = 26
+    CERT_WARN_DAYS: int = 14
+    HOST_MEMORY_MIN_MB: int = 80
+    REDIS_MEMORY_WARN_PERCENT: int = 80
+
     @property
     def registration_mode(self) -> Literal["open", "invite", "closed"]:
         """REGISTRATION_MODE, or its default for this ENV."""

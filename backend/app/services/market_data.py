@@ -23,11 +23,12 @@ from redis.asyncio import Redis
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import stats
 from app.core.config import Settings, settings
 from app.models.base import as_utc, utcnow
 from app.models.market import Exchange, Stock
 from app.providers.base import CompanyProfile, KeyMetrics, Quote, SymbolMatch
-from app.providers.errors import ProviderError, SymbolNotFound
+from app.providers.errors import ProviderError, ProviderNotConfigured, ProviderRateLimited, SymbolNotFound
 from app.providers.registry import Providers
 from app.services import candles as candle_store
 from app.services.candles import CandleSeries
@@ -117,6 +118,19 @@ class _KeyLocks:
 _local_locks = _KeyLocks()
 
 
+async def _record_provider_error(redis: Redis, exc: ProviderError) -> None:
+    """For /admin: the provider's last error, and how often it rate-limited us (per minute)."""
+    if isinstance(exc, ProviderNotConfigured):
+        return
+    await stats.set_status(
+        redis, f"provider:{exc.provider}:last_error",
+        {"at": utcnow().isoformat(), "error": str(exc)[:160], "kind": type(exc).__name__},
+        ttl=7 * 86400,
+    )
+    if isinstance(exc, ProviderRateLimited):
+        await stats.incr(redis, f"provider_rate_limited:{exc.provider}")
+
+
 def _key(kind: str, key: str) -> str:
     return f"md:{CACHE_VERSION}:{kind}:{key}"
 
@@ -185,6 +199,8 @@ class MarketDataService:
         """Cache-aside with coalescing and a last-known-good fallback."""
         fresh_key = _key(kind, key)
         if (hit := await self._read(fresh_key, adapter)) is not None:
+            if kind == "quote":
+                await stats.incr(self.redis, "quote_cache_hits")
             return Fetched(hit[0], cached=True, stale=False, as_of=hit[1])
 
         # Coalesce: concurrent misses in this process queue on one asyncio lock, and
@@ -206,6 +222,7 @@ class MarketDataService:
                     await self.redis.set(fresh_key, marker, ex=self.cfg.CACHE_TTL_NOT_FOUND)
                     raise
                 except ProviderError as exc:
+                    await _record_provider_error(self.redis, exc)
                     if (old := await self._read(_lkg_key(kind, key), adapter)) is not None:
                         logger.info("serving stale %s:%s after provider error: %s", kind, key, exc)
                         return Fetched(old[0], cached=True, stale=True, as_of=old[1])

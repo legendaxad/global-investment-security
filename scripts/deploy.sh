@@ -12,9 +12,10 @@
 #
 # Steps:
 #   1. Copy the deploy files OF THAT TAG (git archive: compose files, nginx/, scripts/) to the server.
-#   2. On the server: check .env.prod, pull the tag's images, run migrations once in a
-#      one-off container, then recreate the services in order and wait for their health
-#      checks. Only changed containers restart; each is down for a few seconds.
+#   2. On the server, scripts/server_deploy.sh: check .env.prod, pull the tag's images, run
+#      migrations once in a one-off container, then recreate the services in order and wait
+#      for their health checks. Only changed containers restart; each is down for a few seconds.
+#      A failed step stops the deploy with its name and a hint; the old version keeps running.
 #   3. The previous tag is kept in .env.tag.previous: `scripts/deploy.sh <previous tag>` rolls back
 #      (migrations are not reversed automatically: see docs/DEPLOY.md "Rollback").
 set -euo pipefail
@@ -40,47 +41,22 @@ bundle="$(mktemp -d)"
 trap 'rm -rf "$bundle"' EXIT
 git archive "$TAG" docker-compose.prod.yml docker-compose.small.yml .env.prod.example nginx scripts | tar -x -C "$bundle"
 rm -rf "$bundle/scripts/tests"
-ssh "${ssh_opts[@]}" "$target" "mkdir -p '$DEPLOY_PATH'"
+ssh "${ssh_opts[@]}" "$target" "mkdir -p '$DEPLOY_PATH'" </dev/null
 tar -C "$bundle" -czf - . | ssh "${ssh_opts[@]}" "$target" "tar -xzf - -C '$DEPLOY_PATH'"
 
-# 2. Pull, migrate, restart (runs on the server).
-ssh "${ssh_opts[@]}" "$target" bash -s -- "$DEPLOY_PATH" "$TAG" <<'REMOTE'
-set -euo pipefail
-cd "$1"
-tag="$2"
-chmod +x scripts/*.sh
-[[ -f .env.prod ]] || { echo "missing $1/.env.prod (copy .env.prod.example)" >&2; exit 1; }
-python3 scripts/check_env.py .env.prod
-
-# STACK_SIZE=small in .env.prod: add the low-memory profile (docker-compose.small.yml).
-files=(-f docker-compose.prod.yml)
-grep -qE '^STACK_SIZE=["]?small' .env.prod && files+=(-f docker-compose.small.yml)
-echo "==> compose files: ${files[*]}"
-
-printf 'TAG=%s\n' "$tag" > .env.tag.next
-dc() { docker compose "${files[@]}" --env-file .env.prod --env-file .env.tag.next "$@"; }
-
-echo "==> pulling images"
-dc pull --quiet
-echo "==> migrations (one-off container)"
-dc run --rm migrate
-[[ -f .env.tag ]] && cp .env.tag .env.tag.previous
-mv .env.tag.next .env.tag
-dc() { docker compose "${files[@]}" --env-file .env.prod --env-file .env.tag "$@"; }
-
-echo "==> restarting: db + redis (normally unchanged), backend + worker, web + bot, then nginx"
-dc up -d --wait --wait-timeout 180 db redis
-dc up -d --no-deps --wait --wait-timeout 180 backend worker
-dc up -d --no-deps --wait --wait-timeout 180 web bot
-domain="$(grep -E '^DOMAIN=' .env.prod | tail -n 1 | cut -d= -f2-)"
-if [[ -f "certbot/conf/live/$domain/fullchain.pem" ]]; then
-  dc up -d --wait --wait-timeout 180 --remove-orphans
-  # Nginx config is bind-mounted: re-render the template and reload (no restart, no downtime).
-  dc exec -T nginx sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null && nginx -t -q && nginx -s reload'
-else
-  echo "==> no certificate for $domain yet: Nginx not started. Next: cd $PWD && scripts/init_letsencrypt.sh"
+# 2. Pull, migrate, restart: scripts/server_deploy.sh, run as a FILE on the server. (Sending a
+#    script over ssh's stdin breaks: `docker compose run` reads stdin too and swallowed the
+#    rest of it.) stdin is /dev/null, so nothing on the server can read from this terminal.
+echo "==> running scripts/server_deploy.sh $TAG on the server"
+if ! ssh "${ssh_opts[@]}" "$target" "cd '$DEPLOY_PATH' && bash scripts/server_deploy.sh '$TAG'" </dev/null; then
+  echo "ERROR: the deploy failed on the server (its log above names the step). $TAG is NOT live." >&2
+  exit 1
 fi
-docker image prune -f >/dev/null
-dc ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
-echo "==> $tag is live (previous: $(cut -d= -f2 .env.tag.previous 2>/dev/null || echo none))"
-REMOTE
+
+# 3. Trust, but verify: the server must now name this tag as deployed.
+live="$(ssh "${ssh_opts[@]}" "$target" "cut -d= -f2 '$DEPLOY_PATH/.env.tag'" </dev/null || true)"
+if [[ "$live" != "$TAG" ]]; then
+  echo "ERROR: the server reports '${live:-nothing}' as deployed, not $TAG. Check: ssh $target 'cd $DEPLOY_PATH && scripts/dc.sh ps'" >&2
+  exit 1
+fi
+echo "==> done: $TAG is deployed on $DEPLOY_HOST"

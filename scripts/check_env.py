@@ -120,6 +120,8 @@ def check(env: dict[str, str], *, local: bool = False) -> tuple[list[str], list[
             "REGISTRATION_MODE=open lets anyone sign up: the free Finnhub and Massive plans don't allow "
             "public use (docs/LAUNCH_CHECKLIST.md)"
         )
+    if get("ADMIN_BOT_UNLOCK").lower() not in ("", "totp", "password"):
+        errors.append("ADMIN_BOT_UNLOCK must be totp or password (empty means totp)")
 
     # --- Database and Redis ---
     for name in ("POSTGRES_PASSWORD", "REDIS_PASSWORD"):

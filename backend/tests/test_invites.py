@@ -209,3 +209,22 @@ async def test_admin_script(
     assert await invites_script._list(False) == 0
     assert "1 of 2" in capsys.readouterr().out
     assert await invites_script._create(0, 7, None) == 2
+
+
+async def test_open_mode_still_uses_up_a_valid_invite(client, db, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from sqlalchemy import select
+
+    from app.core.config import settings
+    from app.models import InviteCode
+    from app.services import invites as invite_service
+
+    monkeypatch.setattr(settings, "REGISTRATION_MODE", "open")
+    [(invite, code)] = await invite_service.create(db, count=1)
+    invite_id = invite.id
+    body = {"email": "open@example.com", "password": "correct horse battery", "display_name": "O", "invite_code": code}
+    assert (await client.post("/api/v1/auth/register", json=body)).status_code == 201
+    bad = body | {"email": "open2@example.com", "invite_code": "NOPE-NOPE-NOPE-NOPE"}
+    assert (await client.post("/api/v1/auth/register", json=bad)).status_code == 201
+    db.expire_all()
+    used = await db.scalar(select(InviteCode).where(InviteCode.id == invite_id))
+    assert used is not None and used.used_at is not None

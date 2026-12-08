@@ -27,6 +27,11 @@ buy/sell, order or brokerage features, and there never will be.
   refresh tokens, profile language (en, uz, ko, ru) and timezone, **delete my account**.
 - **Telegram bot:** `/price`, `/market`, `/watchlist`, `/add`, `/alert`, … after linking the
   account with a one-time code.
+- **Superadmin (v1.1):** one account, promoted only on the server, manages invites (links
+  with Copy/Share/QR), access requests from the public `/request-access` form, users
+  (disable, end sessions) and the audit log, and sees a live status dashboard at `/admin`,
+  behind a separate admin password + 2FA. The same from Telegram (`/admin`, then a code),
+  plus alerts when something needs attention. Everyone else gets a 404 there.
 - **Security:** BFF with httpOnly cookies, CSRF Origin check, nonce CSP, per-IP and
   per-account rate limits, audit log, encrypted 2FA secrets. See [SECURITY.md](docs/SECURITY.md).
 - Watch and analyse only. **No trading features.**
@@ -195,9 +200,11 @@ see `backend/tests/conftest.py`), plus `alembic upgrade head` and `alembic check
 ```bash
 cd backend && pytest -q                      # backend
 cd bot && pytest -q                          # bot (own venv: pip install -r requirements-dev.txt)
-pytest -q -p no:cacheprovider scripts/tests  # scripts/check_env.py
+pytest -q -p no:cacheprovider scripts/tests  # check_env.py and the deploy/certificate scripts (fake docker/ssh)
 cd web && npm run lint && npm run typecheck && npm test   # web unit tests
 cd web && npm run test:e2e                   # Playwright against a running stack (docker compose up)
+                                             # (admin.spec.ts promotes its own test account with `docker compose exec`:
+                                             #  on your dev stack it takes the superadmin role, then demotes it)
 TRUST_PROXY_HEADERS=true docker compose up -d && E2E_TRUSTED_PROXY=1 npm run test:e2e   # + the client-IP test
 ```
 
@@ -230,6 +237,8 @@ alembic downgrade -1
 | GET    | `/api/v1/stocks/{symbol}/quote`                                        | Quote + `cached`, `stale`, `as_of`                                          |
 | GET    | `/api/v1/stocks/{symbol}/candles?range=1M\|3M\|6M\|1Y\|2Y&interval=1d` | Daily candles, oldest first                                                 |
 | GET    | `/api/v1/market/overview`                                              | SPY, QQQ, DIA as index proxies                                              |
+| POST   | `/api/v1/access-requests`                                              | Public "request access" form: always 202 `{"status": "received"}`; 3/hour per IP |
+| *      | `/api/v1/admin/*`                                                      | Superadmin only (session, status, invites, requests, users, audit); a plain 404 for everyone else. Not in the OpenAPI schema. See docs/SECURITY.md "Superadmin" |
 
 Market endpoints need a logged-in user, allow 120 requests/min per user, and every response
 includes a `disclaimer`. Unknown symbol: 404. Provider busy or down with no cached copy: 503
@@ -396,7 +405,9 @@ stores unreachable from the internet, client IPs passed through a validated chai
 (Nginx → `X-Real-IP` → BFF → `X-Forwarded-For` → backend, trusted only from the web
 container's fixed address). On a 1 GB server, `STACK_SIZE=small` adds
 `docker-compose.small.yml`, which fits the stack in about 350–450 MB (measured). Sign-up is
-invite-only in production by default (`REGISTRATION_MODE=invite`, codes from
-`scripts/invite.sh`), because the free market data plans don't allow public use.
+invite-only in production by default (`REGISTRATION_MODE=invite`, codes from `/admin`, the
+bot or `scripts/invite.sh`), because the free market data plans don't allow public use.
+Superadmin setup: `scripts/admin.sh promote --email …` and `scripts/admin.sh set-password` on
+the server (DEPLOY.md section 13).
 Setup, backups, monitoring and rollback: [docs/DEPLOY.md](docs/DEPLOY.md).
 Threat model: [docs/SECURITY.md](docs/SECURITY.md). Before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md).

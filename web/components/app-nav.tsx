@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
+import { Bell, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { api, request } from "@/lib/api";
+import { useMe } from "@/lib/hooks";
 import type { NotificationsPage } from "@/lib/types";
 
 import { LanguageSwitcher } from "./language-switcher";
@@ -22,6 +23,9 @@ const LINKS = [
   { href: "/notifications", key: "notifications", Icon: Bell },
   { href: "/settings", key: "settings", Icon: Settings },
 ] as const;
+
+// Shown to the superadmin only (everyone else gets a 404 there anyway).
+const ADMIN_LINK = { href: "/admin", key: "admin", Icon: Gauge } as const;
 
 export const unreadKey = ["notifications", "unread"] as const;
 
@@ -45,6 +49,7 @@ export function AppNav() {
   const [leaving, setLeaving] = useState(false);
   const unread = useUnreadCount();
   const queryClient = useQueryClient();
+  const { data: me } = useMe();
 
   async function logout() {
     setLeaving(true);
@@ -57,7 +62,7 @@ export function AppNav() {
     }
   }
 
-  const links = LINKS.map(({ href, key, Icon }) => {
+  const links = [...LINKS, ...(me?.is_superadmin ? [ADMIN_LINK] : [])].map(({ href, key, Icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <li key={href}>

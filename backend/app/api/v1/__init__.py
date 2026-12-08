@@ -3,6 +3,8 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    access_requests,
+    admin,
     alerts,
     auth,
     internal_telegram,
@@ -24,5 +26,8 @@ api_router.include_router(watchlists.router)
 api_router.include_router(alerts.router)
 api_router.include_router(notifications.router)
 api_router.include_router(telegram.router)
+api_router.include_router(access_requests.router)
+# Superadmin only; everyone else gets a plain 404 (app.api.admin_deps).
+api_router.include_router(admin.router)
 # Bot-only routes. Nginx must block /api/v1/internal/ from the internet (Week 5).
 api_router.include_router(internal_telegram.router)

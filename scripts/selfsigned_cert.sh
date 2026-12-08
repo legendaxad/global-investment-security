@@ -5,7 +5,7 @@
 #   scripts/selfsigned_cert.sh            # for DOMAIN=localhost
 #   scripts/selfsigned_cert.sh my.test    # another name (add it to /etc/hosts)
 #
-# init_letsencrypt.sh also uses it for the temporary certificate on a fresh server.
+# Local use only: on a server, scripts/init_letsencrypt.sh gets a real certificate without one.
 source "$(dirname "$0")/lib.sh"
 
 DOMAIN="${1:-localhost}"

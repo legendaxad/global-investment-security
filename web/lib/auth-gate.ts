@@ -20,6 +20,11 @@ export interface GateInput {
 
 /** null = let the request through; otherwise the relative URL to redirect to. */
 export function gate({ pathname, search, hasAccess, hasSession }: GateInput): string | null {
+  // /admin: a session whose access cookie expired is refreshed first, as for any app page.
+  // Without any session there is no redirect: proxy.ts answers 404 (the page isn't revealed).
+  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && !hasAccess && hasSession) {
+    return `/api/auth/refresh?next=${encodeURIComponent(safeNext(`${pathname}${search}`))}`;
+  }
   if (isProtected(pathname)) {
     if (hasAccess) return null;
     const next = encodeURIComponent(safeNext(`${pathname}${search}`));

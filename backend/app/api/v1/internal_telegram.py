@@ -12,10 +12,27 @@ the bot sends is trusted.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response, status
+from redis.asyncio import Redis
+from sqlalchemy import select
 
 from app.api.deps import DbSession, MarketData, RedisClient, Symbol, verify_bot_secret
-from app.models.user import User
+from app.core.config import settings
+from app.core.errors import AppError
+from app.models.user import AccessRequestStatus, AuditEvent, User
+from app.schemas.admin import (
+    AccessRequestOut,
+    AccessRequestsResponse,
+    ApprovedRequestOut,
+    BotAdminState,
+    BotHeartbeat,
+    BotInviteCreate,
+    BotUnlockRequest,
+    CreatedInviteOut,
+    InviteOut,
+    InvitesResponse,
+    StatusResponse,
+)
 from app.schemas.features import AlertCreate, AlertOut, AlertsResponse, AlertUpdate, WatchlistDetail, WatchlistItemCreate
 from app.schemas.market import OverviewResponse, QuoteResponse
 from app.schemas.telegram import (
@@ -24,7 +41,10 @@ from app.schemas.telegram import (
     TelegramLinkRequest,
     TelegramUnlinkRequest,
 )
+from app.services import admin_auth, admin_ops, admin_status
 from app.services import alerts as alerts_service
+from app.services.audit import write_audit
+from app.services.auth_service import ClientInfo
 from app.services import telegram_link
 from app.services import watchlists as watchlists_service
 from app.services.users import set_language
@@ -168,3 +188,125 @@ async def update_alert(alert_id: uuid.UUID, data: AlertUpdate, user: BotUser, db
 async def delete_alert(alert_id: uuid.UUID, user: BotUser, db: DbSession) -> Response:
     await alerts_service.delete_alert(db, user, alert_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- heartbeat (for /admin) --------------------------------------------------------------------
+
+
+@router.post("/heartbeat", status_code=status.HTTP_204_NO_CONTENT)
+async def heartbeat(data: BotHeartbeat, redis: RedisClient) -> Response:
+    """The bot calls this every 60 s, so /admin can show it alive (it has no Redis access)."""
+    await admin_status.beat_bot(redis, data.mode)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- superadmin commands -----------------------------------------------------------------------
+# Only from the superadmin's linked telegram_id. Anyone else gets a plain 404 (the bot then
+# answers as for an unknown command). Everything but /admin/state, /admin/unlock and
+# /admin/lock also needs the bot unlocked (TOTP code or admin password, 15 minutes): checked
+# here, server side, on every call, because callback data from buttons can be forged.
+
+BOT_CLIENT = ClientInfo(ip=None, user_agent="telegram")
+
+
+async def bot_superadmin(
+    request: Request,
+    db: DbSession,
+    redis: RedisClient,
+    telegram_id: Annotated[int, Header(alias="X-Telegram-Id", gt=0, lt=2**63)],
+) -> User:
+    await telegram_link.check_bot_rate_limit(redis, telegram_id)
+    user = await db.scalar(select(User).where(User.telegram_id == telegram_id))
+    if not admin_auth.is_superadmin(user):
+        if user is not None and await redis.set(f"admin:denied:{user.id}", "1", nx=True, ex=600):
+            await write_audit(db, AuditEvent.admin_access_denied, user_id=user.id, user_agent="telegram",
+                              details={"path": request.url.path[-60:]})
+            await db.commit()
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    assert user is not None
+    _remember_prefs(request, user)
+    return user
+
+
+BotSuperAdmin = Annotated[User, Depends(bot_superadmin)]
+
+
+async def bot_unlocked_admin(user: BotSuperAdmin, redis: RedisClient) -> User:
+    if await admin_auth.bot_unlocked_seconds(redis, user) <= 0:
+        raise AppError(403, "Admin commands are locked: send /admin", code="admin_bot_locked")
+    return user
+
+
+BotAdmin = Annotated[User, Depends(bot_unlocked_admin)]
+
+
+async def _bot_state(redis: Redis, user: User) -> BotAdminState:
+    seconds = await admin_auth.bot_unlocked_seconds(redis, user)
+    return BotAdminState(unlocked=seconds > 0, seconds_left=seconds,
+                         locked_seconds=await admin_auth.locked_for(redis, user.id, "bot"),
+                         method=settings.ADMIN_BOT_UNLOCK)
+
+
+@router.get("/admin/state", response_model=BotAdminState)
+async def admin_state(user: BotSuperAdmin, redis: RedisClient) -> BotAdminState:
+    return await _bot_state(redis, user)
+
+
+@router.post("/admin/unlock", response_model=BotAdminState)
+async def admin_unlock(data: BotUnlockRequest, user: BotSuperAdmin, db: DbSession, redis: RedisClient) -> BotAdminState:
+    await admin_auth.unlock_bot(db, redis, user, data.secret)
+    return await _bot_state(redis, user)
+
+
+@router.post("/admin/lock", response_model=BotAdminState)
+async def admin_lock(user: BotSuperAdmin, db: DbSession, redis: RedisClient) -> BotAdminState:
+    await admin_auth.lock_bot(db, redis, user)
+    return await _bot_state(redis, user)
+
+
+@router.get("/admin/status", response_model=StatusResponse)
+async def admin_status_(_: BotAdmin, db: DbSession, redis: RedisClient) -> StatusResponse:
+    return StatusResponse.model_validate(await admin_status.collect(db, redis))
+
+
+@router.get("/admin/invites", response_model=InvitesResponse)
+async def admin_invites(_: BotAdmin, db: DbSession) -> InvitesResponse:
+    rows = await admin_ops.list_invites(db, "unused", 20)
+    return InvitesResponse(items=[InviteOut.model_validate(r) for r in rows])
+
+
+@router.post("/admin/invites", response_model=CreatedInviteOut, status_code=status.HTTP_201_CREATED)
+async def admin_create_invite(data: BotInviteCreate, user: BotAdmin, db: DbSession) -> CreatedInviteOut:
+    [created] = await admin_ops.create_invites(db, user, BOT_CLIENT, count=1, days=data.days, note=data.note,
+                                               channel="telegram")
+    return CreatedInviteOut.model_validate(created.out())
+
+
+@router.post("/admin/invites/{invite_ref}/revoke", response_model=InviteOut)
+async def admin_revoke_invite(
+    invite_ref: Annotated[str, Path(min_length=6, max_length=36, pattern=r"^[0-9a-fA-F-]+$")], user: BotAdmin,
+    db: DbSession,
+) -> InviteOut:
+    invite = await admin_ops.revoke_invite(db, user, BOT_CLIENT, invite_ref, channel="telegram")
+    return InviteOut.model_validate(admin_ops.invite_out(invite))
+
+
+@router.get("/admin/requests", response_model=AccessRequestsResponse)
+async def admin_requests(_: BotAdmin, db: DbSession) -> AccessRequestsResponse:
+    rows = await admin_ops.list_requests(db, AccessRequestStatus.pending, 10)
+    return AccessRequestsResponse(items=[AccessRequestOut.model_validate(r) for r in rows])
+
+
+@router.post("/admin/requests/{request_id}/approve", response_model=ApprovedRequestOut)
+async def admin_approve(request_id: uuid.UUID, user: BotAdmin, db: DbSession) -> ApprovedRequestOut:
+    request, created = await admin_ops.approve_request(db, user, BOT_CLIENT, request_id, channel="telegram")
+    return ApprovedRequestOut(
+        request=AccessRequestOut.model_validate(await admin_ops.request_out(db, request)),
+        invite=CreatedInviteOut.model_validate(created.out()),
+    )
+
+
+@router.post("/admin/requests/{request_id}/reject", response_model=AccessRequestOut)
+async def admin_reject(request_id: uuid.UUID, user: BotAdmin, db: DbSession) -> AccessRequestOut:
+    request = await admin_ops.reject_request(db, user, BOT_CLIENT, request_id, None, channel="telegram")
+    return AccessRequestOut.model_validate(await admin_ops.request_out(db, request))

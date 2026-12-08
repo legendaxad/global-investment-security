@@ -103,4 +103,38 @@ MESSAGES: dict[str, str] = {
     "cmd_lang": "Change language",
     "cmd_help": "All commands",
     "cmd_unlink": "Unlink this Telegram account",
+
+    # --- superadmin (only the superadmin's account ever sees these) ---
+    "adm_ask_totp": "🔐 Send your current 6-digit 2FA code. I delete your message right away.",
+    "adm_ask_password": "🔐 Send the admin password. I delete your message right away.",
+    "adm_unlocked": "🔓 Admin unlocked for {minutes} min.\n\n{commands}",
+    "adm_already": "🔓 Admin is unlocked ({minutes} min left).\n\n{commands}",
+    "adm_commands": (
+        "/status – status summary\n/invite [days] [note] – new invite link\n/invites – unused invites\n"
+        "/revoke ID – revoke an invite\n/requests – pending access requests\n/lock – lock now"
+    ),
+    "adm_wrong": "❌ Wrong code. Send it again, or /admin to start over.",
+    "adm_lockout": "⛔ Admin is locked for {minutes} min after too many wrong codes.",
+    "adm_locked": "🔒 Locked. Send /admin to unlock.",
+    "adm_need_2fa": "Turn on 2FA on the website first (Settings → Two-factor authentication).",
+    "adm_need_password": "No admin password yet: set it on the server with scripts/admin.sh set-password.",
+    "adm_lock_done": "🔒 Admin locked.",
+    "adm_invite_usage": "Usage: <code>/invite [days 1-90] [note]</code>, e.g. <code>/invite 7 for Dana</code>",
+    "adm_invite_created": "🎟 Invite (single use, {expiry}):\n{link}\n\nForward this message to the person.",
+    "adm_expires_days": "valid {days} days",
+    "adm_no_expiry": "no expiry",
+    "adm_invites_none": "No unused invites.",
+    "adm_invites_title": "<b>Unused invites</b> (revoke: /revoke ID)",
+    "adm_revoke_usage": "Usage: <code>/revoke ID</code> (the first 8 characters from /invites)",
+    "adm_revoked": "Invite {id} revoked.",
+    "adm_invite_gone": "No unused invite with that ID.",
+    "adm_requests_none": "No pending access requests.",
+    "adm_request": "📩 <b>{name}</b> ({email}){tg}{account}\n{reason}",
+    "adm_has_account": "\n⚠️ this email already has an account",
+    "adm_approved": "✅ Approved: {name}",
+    "adm_approved_link": "🎟 Invite for {name} (single use, 14 days):\n{link}\n\nForward this message to them.",
+    "adm_rejected": "❌ Rejected: {name}",
+    "adm_request_done": "Already decided.",
+    "btn_approve": "Approve",
+    "btn_reject": "Reject",
 }

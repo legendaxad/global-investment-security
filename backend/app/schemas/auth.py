@@ -6,7 +6,17 @@ from zoneinfo import available_timezones
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 from app.models.user import Language
 
@@ -136,6 +146,9 @@ class UserOut(BaseModel):
     telegram_linked: bool = False
     email_verified_at: datetime | None
     created_at: datetime
+    # Only present (true) for the superadmin, so the site can show the Admin link; a normal
+    # account's profile doesn't mention roles at all.
+    is_superadmin: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -146,8 +159,18 @@ class UserOut(BaseModel):
                 field: getattr(value, field)
                 for field in ("id", "email", "display_name", "language", "timezone", "is_2fa_enabled",
                               "email_verified_at", "created_at")
-            } | {"telegram_linked": value.telegram_id is not None}
+            } | {
+                "telegram_linked": value.telegram_id is not None,
+                "is_superadmin": getattr(value, "role", None) == "superadmin",
+            }
         return value
+
+    @model_serializer(mode="wrap")
+    def _hide_role(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data = handler(self)
+        if not data.get("is_superadmin"):
+            data.pop("is_superadmin", None)
+        return data
 
 
 @lru_cache(maxsize=1)

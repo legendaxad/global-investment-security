@@ -17,7 +17,19 @@ from urllib.parse import quote as urlquote
 import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from app.models import AddedStock, Alert, Condition, LinkedUser, Overview, Quote, Watchlist
+from app.models import (
+    AccessRequestView,
+    AddedStock,
+    AdminInvite,
+    AdminState,
+    Alert,
+    ApprovedRequest,
+    Condition,
+    LinkedUser,
+    Overview,
+    Quote,
+    Watchlist,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +116,8 @@ def _error_for(response: httpx.Response) -> ApiError:
     prefs = _prefs(response)
     if status == 401 and code == "not_linked":
         kind = ErrorKind.not_linked
+    elif status in (401, 403) and code is not None and (code.startswith("admin_") or code == "2fa_required"):
+        kind = ErrorKind.invalid  # the superadmin's own state (locked, wrong code), not our secret
     elif status in (401, 403):
         # Our secret was rejected: a deployment problem, not the user's. Don't leak details.
         logger.error("backend rejected the bot secret (HTTP %s); check BOT_API_SECRET", status)
@@ -249,5 +263,63 @@ class BackendClient:
         )
 
 
+    # --- heartbeat (the /admin status page shows the bot alive) ------------------------------
+
+    async def heartbeat(self, mode: str) -> None:
+        await self._send("POST", "/heartbeat", endpoint="heartbeat", json={"mode": mode})
+
+    # --- superadmin: anyone else gets 404 from the backend -----------------------------------
+    # The unlock secret (TOTP code or admin password) is only in the JSON body, never in a
+    # path, header or log line.
+
+    async def admin_state(self, telegram_id: int) -> ApiResult[AdminState]:
+        return await self._get(AdminState, "GET", "/admin/state", endpoint="admin_state", telegram_id=telegram_id)
+
+    async def admin_unlock(self, telegram_id: int, secret: str) -> ApiResult[AdminState]:
+        return await self._get(AdminState, "POST", "/admin/unlock", endpoint="admin_unlock", telegram_id=telegram_id,
+                               json={"secret": secret})
+
+    async def admin_lock(self, telegram_id: int) -> ApiResult[AdminState]:
+        return await self._get(AdminState, "POST", "/admin/lock", endpoint="admin_lock", telegram_id=telegram_id)
+
+    async def admin_status(self, telegram_id: int) -> ApiResult[dict[str, Any]]:
+        return await self._get(_STATUS, "GET", "/admin/status", endpoint="admin_status", telegram_id=telegram_id)
+
+    async def admin_create_invite(self, telegram_id: int, days: int | None, note: str | None) -> ApiResult[AdminInvite]:
+        return await self._get(AdminInvite, "POST", "/admin/invites", endpoint="admin_invite_create",
+                               telegram_id=telegram_id, json={"days": days, "note": note})
+
+    async def admin_invites(self, telegram_id: int) -> ApiResult[list[AdminInvite]]:
+        result = await self._get(_InvitesBody, "GET", "/admin/invites", endpoint="admin_invites", telegram_id=telegram_id)
+        return ApiResult(result.data.items, result.prefs)
+
+    async def admin_revoke_invite(self, telegram_id: int, ref: str) -> ApiResult[AdminInvite]:
+        return await self._get(AdminInvite, "POST", f"/admin/invites/{urlquote(ref, safe='')}/revoke",
+                               endpoint="admin_invite_revoke", telegram_id=telegram_id)
+
+    async def admin_requests(self, telegram_id: int) -> ApiResult[list[AccessRequestView]]:
+        result = await self._get(_RequestsBody, "GET", "/admin/requests", endpoint="admin_requests", telegram_id=telegram_id)
+        return ApiResult(result.data.items, result.prefs)
+
+    async def admin_approve(self, telegram_id: int, request_id: str) -> ApiResult[ApprovedRequest]:
+        return await self._get(ApprovedRequest, "POST", f"/admin/requests/{urlquote(request_id, safe='')}/approve",
+                               endpoint="admin_approve", telegram_id=telegram_id)
+
+    async def admin_reject(self, telegram_id: int, request_id: str) -> ApiResult[AccessRequestView]:
+        return await self._get(AccessRequestView, "POST", f"/admin/requests/{urlquote(request_id, safe='')}/reject",
+                               endpoint="admin_reject", telegram_id=telegram_id)
+
+
 class _AlertsBody(BaseModel):
     items: list[Alert]
+
+
+class _InvitesBody(BaseModel):
+    items: list[AdminInvite]
+
+
+class _RequestsBody(BaseModel):
+    items: list[AccessRequestView]
+
+
+_STATUS: TypeAdapter[dict[str, Any]] = TypeAdapter(dict[str, Any])

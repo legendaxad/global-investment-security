@@ -15,6 +15,8 @@ export interface User {
   telegram_linked: boolean;
   email_verified_at: string | null;
   created_at: string;
+  /** Present (true) only for the superadmin. */
+  is_superadmin?: boolean;
 }
 
 export interface Quote {

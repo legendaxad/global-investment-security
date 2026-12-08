@@ -132,6 +132,13 @@ describe("BFF proxy", () => {
     ["GET", "/health"],
     ["DELETE", "/users/me"],
     ["GET", "/stocks/AAPL/quote/extra"],
+    ["GET", "/admin"],
+    ["PUT", "/admin/session"],
+    ["DELETE", "/admin/invites"],
+    ["POST", "/admin/users/abc/promote"],
+    ["POST", "/admin/users/abc/role"],
+    ["GET", "/admin/../internal/telegram/me"],
+    ["POST", "/access-requests"],
   ])("blocks %s %s (not on the allowlist)", async (method, path) => {
     const calls = mockBackend(() => json(200, {}));
     const res = await bff(path, { method, cookies: AUTH, body: method === "GET" || method === "DELETE" ? undefined : {} });
@@ -195,5 +202,38 @@ describe("delete account route", () => {
     expect(allowedBackendPath("POST", ["users", "me", "delete"])).toBe("users/me/delete");
     expect(allowedBackendPath("GET", ["users", "me", "delete"])).toBeFalsy();
     expect(allowedBackendPath("DELETE", ["users", "me"])).toBeFalsy();
+  });
+});
+
+describe("admin routes through the BFF", () => {
+  it.each([
+    ["GET", "/admin/session"],
+    ["POST", "/admin/session"],
+    ["DELETE", "/admin/session"],
+    ["GET", "/admin/status"],
+    ["GET", "/admin/invites"],
+    ["POST", "/admin/invites"],
+    ["POST", "/admin/invites/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/revoke"],
+    ["GET", "/admin/requests"],
+    ["POST", "/admin/requests/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/approve"],
+    ["POST", "/admin/requests/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/reject"],
+    ["GET", "/admin/users"],
+    ["POST", "/admin/users/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/disable"],
+    ["POST", "/admin/users/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/enable"],
+    ["POST", "/admin/users/0b6c2a0e-8f7e-4c4f-9a43-0c5d1f1d2e3f/revoke-sessions"],
+    ["GET", "/admin/audit"],
+  ])("forwards %s %s with the bearer token", async (method, path) => {
+    const calls = mockBackend(() => json(200, {}));
+    const res = await bff(path, { method, cookies: AUTH, body: method === "POST" ? {} : undefined });
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toContain(`/api/v1${path}`);
+  });
+
+  it("passes the backend's plain 404 through unchanged for a non-admin", async () => {
+    mockBackend(() => json(404, { detail: "Not Found" }));
+    const res = await bff("/admin/status", { cookies: AUTH });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ detail: "Not Found" });
   });
 });

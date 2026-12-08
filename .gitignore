@@ -26,3 +26,6 @@ htmlcov/
 .DS_Store
 __pycache__/
 *.pyc
+
+# Status files the ops scripts write for /admin (backup.json, cert.pem)
+state/

@@ -23,7 +23,16 @@ export const ERROR_CODES = [
   "forbidden_origin",
   "unavailable",
   "network",
+  "admin_invalid",
+  "admin_locked",
+  "admin_password_not_set",
+  "invite_not_unused",
+  "request_decided",
+  "cannot_disable_self",
 ] as const;
+
+// Codes that aren't valid message keys as they are.
+const CODE_KEYS: Record<string, string> = { "2fa_required": "twofa_required" };
 
 // Backend errors that have no `code` yet: matched on their (stable, English) detail text.
 const DETAILS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -42,6 +51,7 @@ const DETAILS: ReadonlyArray<readonly [RegExp, string]> = [
 
 export function errorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return "errors.generic";
+  if (error.code && CODE_KEYS[error.code]) return `errors.${CODE_KEYS[error.code]}`;
   if (error.code && (ERROR_CODES as readonly string[]).includes(error.code)) return `errors.${error.code}`;
   if (error.detail) {
     for (const [pattern, key] of DETAILS) if (pattern.test(error.detail)) return `errors.${key}`;

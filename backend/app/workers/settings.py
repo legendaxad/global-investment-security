@@ -1,5 +1,6 @@
-"""arq worker: check_alerts every ALERT_CHECK_SECONDS, and send_telegram_notifications
-every NOTIFY_INTERVAL_SECONDS.
+"""arq worker: check_alerts every ALERT_CHECK_SECONDS; send_telegram_notifications and
+send_admin_messages every NOTIFY_INTERVAL_SECONDS; admin_watch (Telegram alerts to the
+superadmin) every minute; purge_old_records daily.
 
 Run:  arq app.workers.settings.WorkerSettings
 """
@@ -11,8 +12,11 @@ from arq import cron
 from arq.connections import RedisSettings
 from redis.asyncio import Redis
 
+from app.core import stats
 from app.core.config import settings
 from app.core.observability import init_sentry, setup_logging
+from app.models.base import utcnow
+from app.services import admin_notify, admin_status
 from app.services.alerts import market_quote_fetcher, run_check_alerts
 from app.services.telegram_sender import build_sender, run_send_telegram
 
@@ -64,7 +68,10 @@ async def check_alerts(ctx: dict[str, Any]) -> str:
     redis: Redis = ctx["app_redis"]
     session_factory = ctx["session_factory"]
     summary = await run_check_alerts(session_factory, redis, market_quote_fetcher(redis, session_factory))
-    return str(summary) if summary else "skipped: previous run still in progress"
+    result = str(summary) if summary else "skipped: previous run still in progress"
+    # The worker's heartbeat on /admin: the time and summary of the last run.
+    await stats.set_status(redis, "check_alerts", {"at": utcnow().isoformat(), "summary": result}, ttl=86400)
+    return result
 
 
 async def purge_old_records(ctx: dict[str, Any]) -> str:
@@ -80,6 +87,23 @@ async def send_telegram_notifications(ctx: dict[str, Any]) -> str:
     """Cron job: deliver one batch of queued alert notifications to Telegram."""
     result = await run_send_telegram(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
     return str(result)
+
+
+async def send_admin_messages(ctx: dict[str, Any]) -> str:
+    """Cron job: deliver queued messages to the superadmin's Telegram (app.services.admin_notify)."""
+    sent = await admin_notify.deliver(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
+    return f"admin messages sent={sent}"
+
+
+async def admin_watch(ctx: dict[str, Any]) -> str:
+    """Cron job: check the status snapshot and alert the superadmin (one message per issue per hour)."""
+    async with ctx["session_factory"]() as db:
+        snapshot = await admin_status.collect(db, ctx["app_redis"])
+    found = admin_status.issues(snapshot)
+    queued = [key for key, text in found if await admin_notify.alert_once(ctx["app_redis"], key, f"\u26a0\ufe0f {text}")]
+    if queued:
+        logger.warning("admin alerts queued: %s", ", ".join(queued))
+    return f"admin_watch: issues={len(found)} queued={len(queued)}"
 
 
 class WorkerSettings:
@@ -103,13 +127,21 @@ class WorkerSettings:
             timeout=120,
             max_tries=1,
         ),
+        cron(
+            send_admin_messages,
+            **schedule(settings.NOTIFY_INTERVAL_SECONDS),
+            unique=True,
+            timeout=60,
+            max_tries=1,
+        ),
+        cron(admin_watch, **schedule(60), unique=True, timeout=60, max_tries=1),
         # Daily at 03:30 server time (after the 03:00 backup).
         cron(purge_old_records, hour={3}, minute={30}, second={0}, unique=True, timeout=600, max_tries=1),
     ]
     # Health: the worker refreshes this Redis key every minute; `arq --check` (the container
     # health check) fails once it is missing, i.e. the worker stopped polling.
     health_check_interval = 60
-    max_jobs = settings.ARQ_MAX_JOBS  # 3 is enough for the three cron jobs to run at once
+    max_jobs = settings.ARQ_MAX_JOBS  # 3 is enough: the cron jobs are short and wait their turn
     on_startup = startup
     on_shutdown = shutdown
     keep_result = 3600

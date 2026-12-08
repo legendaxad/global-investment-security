@@ -14,7 +14,9 @@ from sqlalchemy import (
     Index,
     LargeBinary,
     String,
+    Text,
     false,
+    text,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -50,12 +52,48 @@ class AuditEvent(enum.StrEnum):
     telegram_linked = "telegram_linked"
     telegram_unlinked = "telegram_unlinked"
     account_deleted = "account_deleted"
+    access_requested = "access_requested"
+    # Superadmin (/admin and the bot's admin commands)
+    admin_role_changed = "admin_role_changed"
+    admin_password_set = "admin_password_set"
+    admin_login_success = "admin_login_success"
+    admin_login_failed = "admin_login_failed"
+    admin_locked = "admin_locked"
+    admin_logout = "admin_logout"
+    admin_bot_unlock = "admin_bot_unlock"
+    admin_bot_unlock_failed = "admin_bot_unlock_failed"
+    admin_bot_lock = "admin_bot_lock"
+    admin_access_denied = "admin_access_denied"
+    admin_invite_created = "admin_invite_created"
+    admin_invite_revoked = "admin_invite_revoked"
+    admin_user_disabled = "admin_user_disabled"
+    admin_user_enabled = "admin_user_enabled"
+    admin_sessions_revoked = "admin_sessions_revoked"
+    admin_request_approved = "admin_request_approved"
+    admin_request_rejected = "admin_request_rejected"
+
+
+class UserRole(enum.StrEnum):
+    """user, or superadmin: exactly one account at most (a partial unique index), set by CLI only."""
+
+    user = "user"
+    superadmin = "superadmin"
+
+
+SUPERADMIN_ONLY = text("role = 'superadmin'")
 
 
 class User(TimestampMixin, Base):
     """A registered account. Soft-deleted via deleted_at."""
 
     __tablename__ = "users"
+    # At most ONE superadmin: a second row with role='superadmin' violates this index.
+    __table_args__ = (
+        Index(
+            "uq_users_single_superadmin", "role", unique=True,
+            postgresql_where=SUPERADMIN_ONLY, sqlite_where=SUPERADMIN_ONLY,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
@@ -75,6 +113,11 @@ class User(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Never settable through the API: only `python -m app.scripts.set_role` (scripts/admin.sh).
+    role: Mapped[UserRole] = mapped_column(
+        pg_enum(UserRole, "user_role"), default=UserRole.user, server_default=UserRole.user.value, nullable=False
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Session(CreatedAtMixin, Base):
@@ -97,6 +140,9 @@ class Session(CreatedAtMixin, Base):
     replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("sessions.id", ondelete="SET NULL")
     )
+    # Superadmin only: /admin is unlocked (admin password + TOTP) until this time. Fixed, never
+    # extended; a refresh copies it to the new session unchanged; logout and "lock" clear it.
+    admin_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuditLog(CreatedAtMixin, Base):
@@ -146,3 +192,49 @@ class InviteCode(CreatedAtMixin, Base):
     used_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # The first 4 characters of the code, so the admin list can tell invites apart.
+    code_prefix: Mapped[str | None] = mapped_column(String(4))
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class AdminCredential(TimestampMixin, Base):
+    """The superadmin's separate admin password (Argon2id). Set by CLI only, never via the API."""
+
+    __tablename__ = "admin_credentials"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class AccessRequestStatus(enum.StrEnum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+
+class AccessRequest(CreatedAtMixin, Base):
+    """Someone asking for an invite on /request-access. Approving creates a 14-day invite."""
+
+    __tablename__ = "access_requests"
+    __table_args__ = (Index("ix_access_requests_status_created_at", "status", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    telegram_username: Mapped[str | None] = mapped_column(String(32))
+    language: Mapped[Language] = mapped_column(pg_enum(Language, "language"), nullable=False)
+    status: Mapped[AccessRequestStatus] = mapped_column(
+        pg_enum(AccessRequestStatus, "access_request_status"),
+        default=AccessRequestStatus.pending,
+        server_default=AccessRequestStatus.pending.value,
+        nullable=False,
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("invite_codes.id", ondelete="SET NULL"))
+    decision_note: Mapped[str | None] = mapped_column(String(200))

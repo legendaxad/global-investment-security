@@ -39,6 +39,20 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     ["POST", "auth/2fa/recovery-codes/regenerate"],
     ["POST", "auth/telegram/link-code"],
     ["DELETE", "auth/telegram"],
+    // Superadmin. The backend answers 404 to anyone else, exactly like an unknown path.
+    ["GET", "admin/session"],
+    ["POST", "admin/session"],
+    ["DELETE", "admin/session"],
+    ["GET", "admin/status"],
+    ["GET", "admin/invites"],
+    ["POST", "admin/invites"],
+    ["POST", `admin/invites/${SEG}/revoke`],
+    ["GET", "admin/requests"],
+    ["POST", `admin/requests/${SEG}/approve`],
+    ["POST", `admin/requests/${SEG}/reject`],
+    ["GET", "admin/users"],
+    ["POST", `admin/users/${SEG}/(disable|enable|revoke-sessions)`],
+    ["GET", "admin/audit"],
   ] as const
 ).map(([method, pattern]) => [method, new RegExp(`^${pattern}$`)] as const);
 

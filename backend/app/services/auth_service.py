@@ -69,6 +69,10 @@ async def register(db: AsyncSession, data: RegisterRequest, client: ClientInfo) 
         invite = await invites.find_usable(db, data.invite_code)
         if invite is None:
             raise AuthError(403, INVITE_INVALID, code="invite_invalid")
+    elif data.invite_code:
+        # Open sign-up doesn't need a code, but a valid one is still used up, so the admin's
+        # invite list stays truthful. An invalid one is ignored.
+        invite = await invites.find_usable(db, data.invite_code)
 
     email = str(data.email).lower()
     existing = await db.scalar(select(User.id).where(User.email == email))
@@ -191,6 +195,7 @@ async def issue_tokens(
 ) -> TokenResponse:
     """Start a session, audit login_success and return access + refresh tokens."""
     session, refresh_token = await _issue_session(db, user, client)
+    user.last_login_at = utcnow()
     await write_audit(
         db,
         AuditEvent.login_success,
@@ -248,6 +253,7 @@ async def refresh(db: AsyncSession, refresh_token: str, client: ClientInfo) -> T
 
     new_session, new_token = await _issue_session(db, user, client)
     new_session.device_name = session.device_name
+    new_session.admin_until = session.admin_until  # the same fixed end time, never extended
     await db.flush()  # insert the new row before pointing the old one at it
     session.revoked_at = utcnow()
     session.replaced_by_id = new_session.id
@@ -266,6 +272,7 @@ async def logout(db: AsyncSession, refresh_token: str, client: ClientInfo) -> No
     if session is None or session.revoked_at is not None:
         return
     session.revoked_at = utcnow()
+    session.admin_until = None
     await write_audit(
         db, AuditEvent.logout, user_id=session.user_id, ip=client.ip, user_agent=client.user_agent
     )

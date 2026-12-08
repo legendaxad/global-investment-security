@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -24,10 +25,31 @@ from app.providers.http import close_http_clients
 logger = logging.getLogger(__name__)
 
 
+async def _heartbeat() -> None:
+    """For /admin: the backend writes "I'm alive" to Redis every 30 s (status:backend)."""
+    from redis.asyncio import Redis
+
+    from app.services.admin_status import BACKEND_HEARTBEAT_SECONDS, beat_backend
+
+    redis = Redis.from_url(settings.REDIS_URL, decode_responses=True)
+    try:
+        while True:
+            try:
+                await beat_backend(redis)
+            except Exception:  # noqa: BLE001 - Redis down: the status page shows it anyway
+                logger.debug("heartbeat failed", exc_info=True)
+            await asyncio.sleep(BACKEND_HEARTBEAT_SECONDS)
+    finally:
+        await redis.aclose()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Close shared provider HTTP clients on shutdown."""
+    """Start the heartbeat; close shared provider HTTP clients on shutdown."""
+    heartbeat = asyncio.create_task(_heartbeat()) if settings.ENV != "test" else None
     yield
+    if heartbeat is not None:
+        heartbeat.cancel()
     await close_http_clients()
 
 
@@ -58,6 +80,20 @@ def create_app() -> FastAPI:
         prefs = getattr(request.state, "bot_user_prefs", None)
         if prefs is not None:
             response.headers["X-User-Language"], response.headers["X-User-Timezone"] = prefs
+        return response
+
+    @app.middleware("http")
+    async def _hide_admin_routes(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """/api/v1/admin/*: a wrong method (405) or a malformed body (422) would show that a
+        route exists before the superadmin check runs. For anyone the check did not accept,
+        answer exactly like an unknown URL."""
+        response = await call_next(request)
+        if (
+            request.url.path.startswith("/api/v1/admin")
+            and response.status_code in (405, 422)
+            and not getattr(request.state, "admin_ok", False)
+        ):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
         return response
 
     @app.exception_handler(AppError)

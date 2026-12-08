@@ -132,6 +132,17 @@ export async function register(request: NextRequest): Promise<NextResponse> {
   }
 }
 
+/** Public "request access" form: no session needed, CSRF-checked, body passed through. */
+export async function accessRequest(request: NextRequest): Promise<NextResponse> {
+  const body = await guardedBody(request);
+  if (typeof body !== "string") return body;
+  try {
+    return await passThrough(await callBackend({ method: "POST", path: "access-requests", body, incoming: request.headers }));
+  } catch {
+    return unavailable();
+  }
+}
+
 export async function logout(request: NextRequest): Promise<NextResponse> {
   if (!originAllowed(request.method, request.headers.get("origin"))) {
     return jsonError(403, "forbidden_origin", "Cross-site request rejected.");

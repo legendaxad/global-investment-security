@@ -48,6 +48,9 @@ export default async function LandingPage() {
                 >
                   {t("ctaLogin")}
                 </Link>
+                <Link href="/request-access" className="inline-flex min-h-11 items-center px-2 font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+                  {t("ctaRequestAccess")}
+                </Link>
               </>
             )}
           </div>

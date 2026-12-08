@@ -81,4 +81,10 @@ Read in December 2026; re-read before launch, because terms change.
 * [ ] Register → 2FA → watchlist → alert → Telegram link → alert delivered, on the real domain.
 * [ ] Delete-account works and the email can register again.
 * [ ] No buy/sell or brokerage features anywhere (watch and analyse only).
+* [ ] Superadmin (v1.1): `scripts/admin.sh show` names your account, 2FA on, admin password
+      set; `/admin` opens with the admin password + a code; a second, normal account gets the
+      404 page on `/admin`; logged out, `curl -s -o /dev/null -w '%{http_code}' https://<domain>/admin` → 404.
+* [ ] Your Telegram is linked, so admin alerts and access requests reach you; `/admin` in the
+      bot asks for a code and deletes it.
+* [ ] `/request-access` works and the request appears in `/admin/requests` and in Telegram.
 * [ ] Known gaps are acceptable for launch: no email verification or password reset by email yet.
