@@ -19,7 +19,7 @@ from tests.test_admin import NOT_FOUND, UNKNOWN, sent
 from tests.test_handlers import TG_ID, callback, env, feed, message  # noqa: F401 - fixture
 
 USER_ID = "0c9f8e7d-0000-4000-8000-0000000000bb"
-TOKEN = "AbCdEfGh12345_-x"
+TOKEN = "t" * 16  # a fake confirm token (16 url-safe characters, like the backend's)
 NOW = datetime.now(UTC)
 USER = {"id": USER_ID, "email": "eve@example.com", "display_name": "Eve <script>", "created_at": NOW.isoformat(),
         "last_login_at": NOW.isoformat(), "is_2fa_enabled": True, "telegram_linked": True, "role": "user",
