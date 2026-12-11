@@ -22,6 +22,8 @@ MESSAGES: dict[str, str] = {
         "/alert AAPL &gt; 200 – price alert (also &lt; 180, +5%, -5%)\n"
         "/alerts – your active alerts\n"
         "/lang en|uz|ko|ru – language\n"
+
+        "/notify_off | /notify_on – announcements off / on\n"
         "/unlink – unlink this Telegram account\n"
         "/link CODE – link your account"
     ),
@@ -111,7 +113,7 @@ MESSAGES: dict[str, str] = {
     "adm_already": "🔓 Admin is unlocked ({minutes} min left).\n\n{commands}",
     "adm_commands": (
         "/status – status summary\n/invite [days] [note] – new invite link\n/invites – unused invites\n"
-        "/revoke ID – revoke an invite\n/requests – pending access requests\n/lock – lock now"
+        "/revoke ID – revoke an invite\n/requests – pending access requests\n/lock – lock now\n/stats – numbers for today\n/users – all users\n/user EMAIL – one user, with actions\n/audit – latest audit events\n/broadcast TEXT – announcement to users"
     ),
     "adm_wrong": "❌ Wrong code. Send it again, or /admin to start over.",
     "adm_lockout": "⛔ Admin is locked for {minutes} min after too many wrong codes.",
@@ -137,4 +139,38 @@ MESSAGES: dict[str, str] = {
     "adm_request_done": "Already decided.",
     "btn_approve": "Approve",
     "btn_reject": "Reject",
+    # --- v1.1.1 ---
+    "notify_off_done": "🔕 Announcements are off. Price alerts still arrive. Turn them back on: /notify_on",
+    "notify_on_done": "🔔 Announcements are on. Turn them off: /notify_off",
+    "adm_users_title": "<b>Users</b> ({total}) · page {page}/{pages}",
+    "adm_last_login": "last login",
+    "adm_user_usage": "Usage: <code>/user email@example.com</code>",
+    "adm_user": "👤 <b>{email}</b>\n{name} · {status} · {role}\ncreated {created}\nlast login {last_login}\n2FA {two_fa} · Telegram {telegram} · announcements {announcements} · {language}\nsessions {sessions} · alerts {alerts} · watchlists {watchlists}",
+    "adm_active": "active",
+    "adm_disabled": "disabled",
+    "adm_yes": "yes",
+    "adm_no": "no",
+    "adm_user_not_found": "No account with that email.",
+    "adm_not_self": "Not for the superadmin's own account (use the server CLI).",
+    "adm_confirm_expired": "This button has expired. Start again.",
+    "adm_confirm_disable": "Disable <b>{email}</b>? They are logged out everywhere and can't log in. (Valid {minutes} min.)",
+    "adm_confirm_enable": "Enable <b>{email}</b> again? (Valid {minutes} min.)",
+    "adm_confirm_revoke": "Log <b>{email}</b> out of every session? (Valid {minutes} min.)",
+    "adm_confirm_reset": "Make a one-time password reset link for <b>{email}</b>? Older links stop working. (Valid {minutes} min.)",
+    "adm_done_disable": "⛔ Disabled: {email}",
+    "adm_done_enable": "✅ Enabled: {email}",
+    "adm_done_revoke": "🚪 {email}: {count} session(s) ended.",
+    "adm_done_reset": "🔑 Reset link for {email} (single use, until {expires}):\n{link}\n\nSend it to them yourself. Anyone with the link can set the password.",
+    "adm_audit_title": "<b>Audit log</b> (latest 15)",
+    "adm_audit_none": "No audit events yet.",
+    "adm_broadcast_usage": "Usage: <code>/broadcast your text</code>\nSent to linked users who haven't turned announcements off. You get a preview first.",
+    "adm_broadcast_preview": "📢 <b>Preview</b>, to {count} people (valid {minutes} min):\n\n{text}",
+    "adm_broadcast_queued": "📢 Queued for {count} people. They're sent over the next minutes.",
+    "adm_broadcast_limit": "Too many announcements today. Try again tomorrow.",
+    "adm_broadcast_too_long": "That's too long (at most 1000 characters).",
+    "btn_disable": "⛔ Disable",
+    "btn_enable": "✅ Enable",
+    "btn_revoke_sessions": "🚪 Revoke sessions",
+    "btn_reset_link": "🔑 Reset link",
+    "btn_confirm": "✅ Confirm",
 }

@@ -262,6 +262,7 @@ async def unlock_web(
     await write_audit(db, AuditEvent.admin_login_success, user_id=user.id, ip=client.ip, user_agent=client.user_agent,
                       details={"minutes": settings.ADMIN_SESSION_MINUTES})
     await db.commit()
+    await admin_notify.admin_login(redis, channel="web", ip=client.ip)
     return await web_state(db, redis, user, session_id)
 
 
@@ -313,6 +314,7 @@ async def unlock_bot(db: AsyncSession, redis: Redis, user: User, secret: str) ->
     await write_audit(db, AuditEvent.admin_bot_unlock, user_id=user.id, user_agent="telegram",
                       details={"method": settings.ADMIN_BOT_UNLOCK, "minutes": settings.ADMIN_BOT_UNLOCK_MINUTES})
     await db.commit()
+    await admin_notify.admin_login(redis, channel="telegram", ip=None)
     return seconds
 
 

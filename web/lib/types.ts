@@ -13,6 +13,8 @@ export interface User {
   timezone: string;
   is_2fa_enabled: boolean;
   telegram_linked: boolean;
+  /** Announcements from the site on Telegram (bot: /notify_off, /notify_on). */
+  announcements_enabled?: boolean;
   email_verified_at: string | null;
   created_at: string;
   /** Present (true) only for the superadmin. */

@@ -1,6 +1,7 @@
 """arq worker: check_alerts every ALERT_CHECK_SECONDS; send_telegram_notifications and
 send_admin_messages every NOTIFY_INTERVAL_SECONDS; admin_watch (Telegram alerts to the
-superadmin) every minute; purge_old_records daily.
+superadmin, provider peaks) every minute; daily_report (checks every hour, sends once a day at
+ADMIN_DAILY_REPORT_HOUR in ADMIN_REPORT_TIMEZONE); purge_old_records daily.
 
 Run:  arq app.workers.settings.WorkerSettings
 """
@@ -16,7 +17,7 @@ from app.core import stats
 from app.core.config import settings
 from app.core.observability import init_sentry, setup_logging
 from app.models.base import utcnow
-from app.services import admin_notify, admin_status
+from app.services import admin_notify, admin_report, admin_status
 from app.services.alerts import market_quote_fetcher, run_check_alerts
 from app.services.telegram_sender import build_sender, run_send_telegram
 
@@ -99,11 +100,21 @@ async def admin_watch(ctx: dict[str, Any]) -> str:
     """Cron job: check the status snapshot and alert the superadmin (one message per issue per hour)."""
     async with ctx["session_factory"]() as db:
         snapshot = await admin_status.collect(db, ctx["app_redis"])
+    await admin_report.record_provider_peaks(
+        ctx["app_redis"], {p["name"]: p["calls_last_minute"] for p in snapshot["providers"]["items"]}
+    )
     found = admin_status.issues(snapshot)
     queued = [key for key, text in found if await admin_notify.alert_once(ctx["app_redis"], key, f"\u26a0\ufe0f {text}")]
     if queued:
         logger.warning("admin alerts queued: %s", ", ".join(queued))
     return f"admin_watch: issues={len(found)} queued={len(queued)}"
+
+
+async def daily_report(ctx: dict[str, Any]) -> str:
+    """Hourly: queue the superadmin's daily report if this is the report hour (once a day)."""
+    async with ctx["session_factory"]() as db:
+        queued = await admin_report.daily_report(db, ctx["app_redis"])
+    return f"daily_report: {'queued' if queued else 'not due'}"
 
 
 class WorkerSettings:
@@ -135,6 +146,10 @@ class WorkerSettings:
             max_tries=1,
         ),
         cron(admin_watch, **schedule(60), unique=True, timeout=60, max_tries=1),
+        # Every hour at :00:30 (the job itself checks the hour in ADMIN_REPORT_TIMEZONE, so a
+        # server in UTC and daylight saving both work). run_at_startup: a restart during the
+        # report hour still sends it (at most once a day: a Redis key per local date).
+        cron(daily_report, minute={0}, second={30}, run_at_startup=True, unique=True, timeout=120, max_tries=1),
         # Daily at 03:30 server time (after the 03:00 backup).
         cron(purge_old_records, hour={3}, minute={30}, second={0}, unique=True, timeout=600, max_tries=1),
     ]

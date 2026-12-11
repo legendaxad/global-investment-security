@@ -21,6 +21,8 @@ MESSAGES: dict[str, str] = {
         "/alert AAPL &gt; 200 – ценовое оповещение (также &lt; 180, +5%, -5%)\n"
         "/alerts – активные оповещения\n"
         "/lang en|uz|ko|ru – язык\n"
+
+        "/notify_off | /notify_on – отключить / включить объявления\n"
         "/unlink – отвязать этот Telegram-аккаунт\n"
         "/link КОД – привязать аккаунт"
     ),
@@ -96,4 +98,7 @@ MESSAGES: dict[str, str] = {
     "cmd_lang": "Сменить язык",
     "cmd_help": "Все команды",
     "cmd_unlink": "Отвязать Telegram-аккаунт",
+    # --- v1.1.1 ---
+    "notify_off_done": "🔕 Объявления отключены. Ценовые оповещения по-прежнему приходят. Включить снова: /notify_on",
+    "notify_on_done": "🔔 Объявления включены. Отключить: /notify_off",
 }

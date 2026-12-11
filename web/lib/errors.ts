@@ -29,6 +29,11 @@ export const ERROR_CODES = [
   "invite_not_unused",
   "request_decided",
   "cannot_disable_self",
+  "captcha_failed",
+  "captcha_unavailable",
+  "signups_paused",
+  "reset_invalid",
+  "password_is_email",
 ] as const;
 
 // Codes that aren't valid message keys as they are.

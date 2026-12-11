@@ -23,8 +23,19 @@ from app.models.user import AccessRequestStatus, AuditEvent, User
 from app.schemas.admin import (
     AccessRequestOut,
     AccessRequestsResponse,
+    AdminUserDetail,
+    AdminUserOut,
     ApprovedRequestOut,
     BotAdminState,
+    BotAuditItem,
+    BotAuditResponse,
+    BotBroadcastPrepare,
+    BotPrepareAction,
+    BotStatsOut,
+    BotUserLookup,
+    BotUsersPage,
+    ConfirmedOut,
+    PreparedOut,
     BotHeartbeat,
     BotInviteCreate,
     BotUnlockRequest,
@@ -36,12 +47,13 @@ from app.schemas.admin import (
 from app.schemas.features import AlertCreate, AlertOut, AlertsResponse, AlertUpdate, WatchlistDetail, WatchlistItemCreate
 from app.schemas.market import OverviewResponse, QuoteResponse
 from app.schemas.telegram import (
+    AnnouncementsUpdate,
     LanguageUpdate,
     LinkedUserOut,
     TelegramLinkRequest,
     TelegramUnlinkRequest,
 )
-from app.services import admin_auth, admin_ops, admin_status
+from app.services import admin_auth, admin_bot, admin_ops, admin_report, admin_status
 from app.services import alerts as alerts_service
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
@@ -79,7 +91,8 @@ BotUser = Annotated[User, Depends(bot_user)]
 
 
 def _linked(user: User) -> LinkedUserOut:
-    return LinkedUserOut(display_name=user.display_name, language=user.language, timezone=user.timezone)
+    return LinkedUserOut(display_name=user.display_name, language=user.language, timezone=user.timezone,
+                         announcements_enabled=user.announcements_enabled)
 
 
 # --- linking ---------------------------------------------------------------------------
@@ -112,6 +125,13 @@ async def me(user: BotUser) -> LinkedUserOut:
 async def update_language(data: LanguageUpdate, request: Request, user: BotUser, db: DbSession) -> LinkedUserOut:
     user = await set_language(db, user, data.language)
     _remember_prefs(request, user)
+    return _linked(user)
+
+
+@router.put("/announcements", response_model=LinkedUserOut)
+async def update_announcements(data: AnnouncementsUpdate, user: BotUser, db: DbSession) -> LinkedUserOut:
+    """/notify_off and /notify_on: announcements from the site on Telegram."""
+    user = await admin_bot.set_announcements(db, user, data.enabled, channel="telegram")
     return _linked(user)
 
 
@@ -310,3 +330,72 @@ async def admin_approve(request_id: uuid.UUID, user: BotAdmin, db: DbSession) ->
 async def admin_reject(request_id: uuid.UUID, user: BotAdmin, db: DbSession) -> AccessRequestOut:
     request = await admin_ops.reject_request(db, user, BOT_CLIENT, request_id, None, channel="telegram")
     return AccessRequestOut.model_validate(await admin_ops.request_out(db, request))
+
+
+# --- the superadmin's dashboard (v1.1.1): every route needs the bot unlocked -------------------
+
+ConfirmToken = Annotated[str, Path(pattern=admin_bot.TOKEN_RE)]
+USERS_PAGE_SIZE = 8
+
+
+def _prepared(p: admin_bot.Prepared) -> PreparedOut:
+    return PreparedOut(token=p.token, action=p.action, expires_in=p.expires_in, **p.summary)
+
+
+@router.get("/admin/stats", response_model=BotStatsOut)
+async def admin_stats(_: BotAdmin, db: DbSession, redis: RedisClient) -> BotStatsOut:
+    data = await admin_report.collect(db, redis)
+    return BotStatsOut(text=admin_report.render(data), data=data)
+
+
+@router.get("/admin/users", response_model=BotUsersPage)
+async def admin_users(_: BotAdmin, db: DbSession, page: Annotated[int, Query(ge=1, le=10_000)] = 1) -> BotUsersPage:
+    rows, total = await admin_ops.list_users(db, None, page, USERS_PAGE_SIZE)
+    pages = max(1, -(-total // USERS_PAGE_SIZE))
+    return BotUsersPage(items=[AdminUserOut.model_validate(r) for r in rows], total=total, page=page, pages=pages)
+
+
+@router.post("/admin/users/lookup", response_model=AdminUserDetail)
+async def admin_user_lookup(data: BotUserLookup, _: BotAdmin, db: DbSession) -> AdminUserDetail:
+    """/user <email>. POST, so the email never appears in a URL or an access log."""
+    user = await admin_bot.find_by_email(db, data.email)
+    return AdminUserDetail.model_validate(await admin_bot.user_detail(db, user))
+
+
+@router.get("/admin/users/{user_id}", response_model=AdminUserDetail)
+async def admin_user(user_id: uuid.UUID, _: BotAdmin, db: DbSession) -> AdminUserDetail:
+    user = await admin_bot.get_user(db, user_id)
+    return AdminUserDetail.model_validate(await admin_bot.user_detail(db, user))
+
+
+@router.post("/admin/users/{user_id}/prepare", response_model=PreparedOut)
+async def admin_prepare_user_action(
+    user_id: uuid.UUID, data: BotPrepareAction, user: BotAdmin, db: DbSession, redis: RedisClient
+) -> PreparedOut:
+    return _prepared(await admin_bot.prepare_user_action(db, redis, user, data.action, user_id))
+
+
+@router.post("/admin/broadcast/prepare", response_model=PreparedOut)
+async def admin_prepare_broadcast(
+    data: BotBroadcastPrepare, user: BotAdmin, db: DbSession, redis: RedisClient
+) -> PreparedOut:
+    if len(data.text) > settings.BROADCAST_MAX_LENGTH:
+        raise AppError(422, f"At most {settings.BROADCAST_MAX_LENGTH} characters", code="broadcast_too_long")
+    return _prepared(await admin_bot.prepare_broadcast(db, redis, user, data.text))
+
+
+@router.post("/admin/confirm/{token}", response_model=ConfirmedOut)
+async def admin_confirm(token: ConfirmToken, user: BotAdmin, db: DbSession, redis: RedisClient) -> ConfirmedOut:
+    return ConfirmedOut.model_validate(await admin_bot.confirm(db, redis, user, BOT_CLIENT, token))
+
+
+@router.post("/admin/confirm/{token}/cancel", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_cancel(token: ConfirmToken, _: BotAdmin, redis: RedisClient) -> Response:
+    await admin_bot.cancel(redis, token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/admin/audit", response_model=BotAuditResponse)
+async def admin_audit(_: BotAdmin, db: DbSession, limit: Annotated[int, Query(ge=1, le=30)] = 15) -> BotAuditResponse:
+    rows = await admin_status.recent_audit(db, limit)
+    return BotAuditResponse(items=[BotAuditItem.model_validate(r) for r in rows])

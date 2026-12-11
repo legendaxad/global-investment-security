@@ -73,8 +73,10 @@ test("superadmin: CLI promote → 2FA → /admin unlock → invite → used by a
   await expect(page.getByTestId("status-database")).toBeVisible();
   await expect(page.getByTestId("admin-time-left")).toHaveText(/^(30:00|29:\d\d) left$/);
 
-  // Create an invite and copy its code (shown once).
-  await page.getByRole("link", { name: "Invites" }).click();
+  // Create an invite and copy its code (shown once). With REGISTRATION_MODE=open (the dev
+  // stack's default) the Invites tab is hidden, but the page and the invites still work.
+  await page.goto("/admin/invites");
+  await expect(page.getByRole("link", { name: "Invites" })).toHaveAttribute("aria-current", "page");
   const note = `e2e friend ${Date.now()}`;
   await page.getByLabel("Note").fill(note);
   await page.getByRole("button", { name: "Create" }).click();
@@ -114,9 +116,8 @@ test("superadmin: CLI promote → 2FA → /admin unlock → invite → used by a
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();
   await visitorContext.addCookies([{ name: "NEXT_LOCALE", value: "en", url: process.env.E2E_BASE_URL ?? "http://localhost:3000" }]);
-  await visitor.goto("/");
-  await visitor.getByRole("link", { name: "Request access" }).click();
-  await expect(visitor).toHaveURL(/\/request-access$/);
+  // (The home page links to the form only when sign-up isn't open; the form works either way.)
+  await visitor.goto("/request-access");
   const requester = uniqueEmail("requester");
   await visitor.getByLabel("Your name").fill("Request Tester");
   await visitor.getByLabel("Email").fill(requester);

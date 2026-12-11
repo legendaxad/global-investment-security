@@ -133,7 +133,15 @@
     "closedTitle": "Ro‘yxatdan o‘tish yopiq",
     "closedText": "Hozir yangi hisoblar qabul qilinmayapti. Hisobingiz bo‘lsa, tizimga kirishingiz mumkin.",
     "requestAccess": "Kirish so‘rash",
-    "noInvite": "Taklif kodingiz yo‘qmi?"
+    "noInvite": "Taklif kodingiz yo‘qmi?",
+    "captchaLoadFailed": "Xavfsizlik tekshiruvi yuklanmadi. Ulanishni tekshiring yoki bu sahifa uchun bloklovchilarni o‘chirib, qayta yuklang.",
+    "resetTitle": "Yangi parol o‘rnatish",
+    "resetSubtitle": "Hisobingiz uchun yangi parol tanlang. Barcha qurilmalaringizdan chiqarilasiz.",
+    "resetButton": "Yangi parolni saqlash",
+    "resetting": "Saqlanmoqda…",
+    "resetDone": "Parolingiz o‘zgartirildi. Iltimos, kiring.",
+    "resetMissing": "Bu sahifa uchun admin yuborgan havola kerak. To‘liq havolani qayta oching.",
+    "newPassword": "Yangi parol"
   },
   "validation": {
     "required": "Bu maydon to‘ldirilishi shart.",
@@ -190,7 +198,12 @@
     "invite_not_unused": "Bu taklif allaqachon ishlatilgan, bekor qilingan yoki muddati tugagan.",
     "request_decided": "Bu so‘rov bo‘yicha qaror allaqachon qabul qilingan.",
     "cannot_disable_self": "O‘z hisobingizni o‘chira olmaysiz.",
-    "twofa_required": "Avval ikki bosqichli autentifikatsiyani yoqing."
+    "twofa_required": "Avval ikki bosqichli autentifikatsiyani yoqing.",
+    "captcha_failed": "Xavfsizlik tekshiruvi o‘tmadi. Uni qaytadan bajaring.",
+    "captcha_unavailable": "Xavfsizlik tekshiruvi hozir ishlamayapti. Bir necha daqiqadan so‘ng urinib ko‘ring.",
+    "signups_paused": "Talab yuqoriligi sababli ro‘yxatdan o‘tish vaqtincha to‘xtatildi. Keyinroq urinib ko‘ring.",
+    "reset_invalid": "Bu tiklash havolasi noto‘g‘ri, ishlatilgan yoki muddati o‘tgan. Admindan yangisini so‘rang.",
+    "password_is_email": "Parol email manzilingiz bilan bir xil bo‘lmasligi kerak."
   },
   "dashboard": {
     "title": "Bosh panel",
@@ -322,7 +335,8 @@
       "telegram": "Telegram",
       "push": "Push",
       "email": "Email"
-    }
+    },
+    "announcement": "E’lon"
   },
   "alertText": {
     "title": "Narx ogohlantirishi",
@@ -396,7 +410,11 @@
     "deleteWhat3": "Email va ismingiz o‘chiriladi. Xavfsizlik jurnallari anonim holda bir yilgacha saqlanadi.",
     "deleteConfirmCheck": "Buni qaytarib bo‘lmasligini tushunaman.",
     "deleteConfirmRequired": "Tasdiqlash uchun belgini qo‘ying.",
-    "deleteForever": "Butunlay o‘chirish"
+    "deleteForever": "Butunlay o‘chirish",
+    "announcementsTitle": "E’lonlar",
+    "announcementsText": "Jamoadan vaqti-vaqti bilan xabarlar (yangi imkoniyatlar, texnik ishlar) Telegramda.",
+    "announcementsOn": "E’lonlarni olish",
+    "announcementsSaved": "Saqlandi."
   },
   "legal": {
     "privacy": "Maxfiylik",

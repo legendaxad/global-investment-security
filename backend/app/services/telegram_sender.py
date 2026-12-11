@@ -36,7 +36,7 @@ from app.models.features import Notification, NotificationChannel, NotificationS
 from app.models.user import AuditEvent, User
 from app.providers.errors import ProviderRateLimited
 from app.providers.http import get_http_client, redact
-from app.services.alert_messages import notification_text
+from app.services.alert_messages import announcement_parts, is_announcement, notification_text
 from app.services.alert_messages import title as alert_title
 from app.services.audit import write_audit
 
@@ -100,6 +100,10 @@ def render(notification: Notification, language: str | None) -> str:
 
     Rows with structured `data` are rendered in `language`; older rows send their stored text.
     """
+    if is_announcement(notification.data):
+        title, body, footer = announcement_parts(notification.data or {}, language)
+        return (f"\U0001f4e2 <b>{html.escape(title)}</b>\n{html.escape(body, quote=False)}\n\n"
+                f"<i>{html.escape(footer, quote=False)}</i>")
     text = notification_text(notification.message, notification.data, language)
     return f"\U0001f514 <b>{html.escape(alert_title(language))}</b>\n{html.escape(text, quote=False)}"
 
@@ -191,6 +195,9 @@ async def _deliver_one(
             return None
         notification, user = row
         if user.telegram_id is None:  # unlinked since we listed it
+            return None
+        if is_announcement(notification.data) and not (user.announcements_enabled and user.is_active):
+            notification.status = NotificationStatus.expired  # turned off (or disabled) since it was queued
             return None
 
         await limiter.acquire(LIMITER_NAME, max_wait=5)

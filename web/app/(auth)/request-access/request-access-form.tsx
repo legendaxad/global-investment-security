@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { Turnstile } from "@/components/turnstile";
 import { Button, Card, ErrorBox, Field, Input, Notice, Select, describedBy } from "@/components/ui";
 import { request } from "@/lib/api";
 import { LOCALES, type Locale } from "@/lib/locales";
@@ -13,12 +14,15 @@ import { zodResolver } from "@/lib/zod-resolver";
 
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", uz: "O‘zbekcha", ko: "한국어", ru: "Русский" };
 
-export function RequestAccessForm() {
+export function RequestAccessForm({ siteKey = null }: { siteKey?: string | null }) {
   const t = useTranslations("access");
   const ta = useTranslations("auth");
   const locale = useLocale() as Locale;
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  // Bumped after a failed submit: the widget mounts again for a fresh, single-use token.
+  const [captchaRound, setCaptchaRound] = useState(0);
   const {
     register,
     handleSubmit,
@@ -33,10 +37,15 @@ export function RequestAccessForm() {
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     try {
-      await request("/api/access-requests", { method: "POST", body: accessRequestBody(values) });
+      const body = { ...accessRequestBody(values), ...(captcha ? { captcha_token: captcha } : {}) };
+      await request("/api/access-requests", { method: "POST", body });
       setSent(true);
     } catch (e) {
       setError(e);
+      if (siteKey) {
+        setCaptcha(null);
+        setCaptchaRound((n) => n + 1);
+      }
     }
   });
 
@@ -98,7 +107,8 @@ export function RequestAccessForm() {
           <label htmlFor="ar-website">Website</label>
           <input {...register("website")} id="ar-website" tabIndex={-1} autoComplete="off" />
         </div>
-        <Button type="submit" className="w-full" loading={isSubmitting}>
+        {siteKey && <Turnstile key={captchaRound} siteKey={siteKey} action="access_request" onToken={setCaptcha} />}
+        <Button type="submit" className="w-full" loading={isSubmitting} disabled={Boolean(siteKey) && !captcha}>
           {t("send")}
         </Button>
       </form>

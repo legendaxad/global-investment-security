@@ -1,5 +1,11 @@
-"""Superadmin commands: /admin (unlock), /status, /invite, /invites, /revoke, /requests, /lock,
-and the [Approve] [Reject] buttons on access request messages.
+"""Superadmin commands: /admin (unlock), /status, /stats, /users, /user, /audit, /broadcast,
+/invite, /invites, /revoke, /requests, /lock, the [Approve] [Reject] buttons on access request
+messages, and the user action buttons ([Disable] [Enable] [Revoke sessions] [Reset link]).
+
+Actions that change something take two steps, both checked by the backend: the action button
+asks the backend to *prepare* it and gets a one-time token; the [Confirm] button sends that
+token back. The button's callback data holds only the token, so a forged or replayed callback
+does nothing.
 
 Who may use them is decided by the backend, on every call: only the superadmin's linked
 telegram_id, and (except /admin and /lock) only while unlocked. For anyone else the backend
@@ -25,9 +31,10 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from app.api_client import ApiError, ApiResult, BackendClient, ErrorKind
+from app.formatting import fmt_time
 from app.handlers.common import lang_tz, private_router, telegram_lang
 from app.i18n import normalize_language, t
-from app.models import AccessRequestView, AdminInvite
+from app.models import AccessRequestView, AdminInvite, AdminUser, AdminUserDetail, Confirmed, Prepared
 
 logger = logging.getLogger(__name__)
 
@@ -86,8 +93,22 @@ async def _handle_error(err: ApiError, message: Message, prompts: AdminPrompts |
         await message.answer(t(lang, "adm_need_password"))
     elif err.code == "invite_not_found" or err.code == "invite_not_unused":
         await message.answer(t(lang, "adm_invite_gone"))
+    elif err.code in ADMIN_ERROR_KEYS:
+        await message.answer(t(lang, ADMIN_ERROR_KEYS[err.code]))
     else:
         raise err
+
+
+# Backend error codes of the dashboard commands, and what to say.
+ADMIN_ERROR_KEYS = {
+    "user_not_found": "adm_user_not_found",
+    "confirm_expired": "adm_confirm_expired",
+    "cannot_target_self": "adm_not_self",
+    "cannot_reset_superadmin": "adm_not_self",
+    "cannot_disable_self": "adm_not_self",
+    "broadcast_limit": "adm_broadcast_limit",
+    "broadcast_too_long": "adm_broadcast_too_long",
+}
 
 
 def _tg_id(message: Message | CallbackQuery) -> int:
@@ -331,19 +352,268 @@ async def decide(callback: CallbackQuery, bot: Bot, api: BackendClient) -> None:
         else:
             await callback.answer()
     except ApiError as err:
-        lang = _lang(err, callback)
-        if err.status == 404 and err.code is None:
-            await callback.answer()  # not the superadmin: like a stale button
-        elif err.code == "admin_bot_locked":
-            await callback.answer(plain_text(t(lang, "adm_locked")), show_alert=True)
-        elif err.code == "admin_locked":
-            await callback.answer(plain_text(t(lang, "adm_lockout", minutes=60)), show_alert=True)
-        elif err.code in ("request_decided", "request_not_found") or err.kind == ErrorKind.conflict:
-            await callback.answer(plain_text(t(lang, "adm_request_done")), show_alert=True)
+        if err.code in ("request_decided", "request_not_found") or err.kind == ErrorKind.conflict:
+            await callback.answer(plain_text(t(_lang(err, callback), "adm_request_done")), show_alert=True)
             if isinstance(callback.message, Message):
                 await callback.message.edit_reply_markup(reply_markup=None)
-        else:
-            raise
+            return
+        await _callback_error(err, callback)
+
+
+async def _callback_error(err: ApiError, callback: CallbackQuery) -> None:
+    """A button press the backend refused: a short popup, never the details."""
+    lang = _lang(err, callback)
+    if err.status == 404 and err.code is None:
+        await callback.answer()  # not the superadmin: like a stale button
+    elif err.code == "admin_bot_locked":
+        await callback.answer(plain_text(t(lang, "adm_locked")), show_alert=True)
+    elif err.code == "admin_locked":
+        await callback.answer(plain_text(t(lang, "adm_lockout", minutes=60)), show_alert=True)
+    elif err.code in ADMIN_ERROR_KEYS:
+        await callback.answer(plain_text(t(lang, ADMIN_ERROR_KEYS[err.code])), show_alert=True)
+        if err.code == "confirm_expired" and isinstance(callback.message, Message):
+            await callback.message.edit_reply_markup(reply_markup=None)
+    else:
+        raise err
+
+
+# --- /stats ----------------------------------------------------------------------------------
+
+
+async def stats(message: Message, api: BackendClient) -> None:
+    try:
+        result = await api.admin_stats(_tg_id(message))
+    except ApiError as err:
+        await _handle_error(err, message)
+        return
+    await message.answer(result.data.text)  # built (and escaped) by the backend
+
+
+# --- /users and /user ------------------------------------------------------------------------
+
+UUID_RE = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+ACTIONS = {"d": "disable", "e": "enable", "s": "revoke", "r": "reset"}
+
+
+def _date(value: datetime | None, tz: str) -> str:
+    return fmt_time(value, tz)[:10] if value else "—"
+
+
+def users_text(lang: str, tz: str, items: list[AdminUser], page: int, pages: int, total: int) -> str:
+    lines = [t(lang, "adm_users_title", total=total, page=page, pages=pages)]
+    for user in items:
+        icon = "✅" if user.is_active else "⛔"
+        tg = " · TG" if user.telegram_linked else ""
+        star = " ⭐" if user.role == "superadmin" else ""
+        lines.append(f"{icon} {html.escape(user.email)}{star} · {html.escape(user.display_name)}{tg} · "
+                     f"{t(lang, 'adm_last_login')} {_date(user.last_login_at, tz)}")
+    return "\n".join(lines)
+
+
+def users_keyboard(items: list[AdminUser], page: int, pages: int) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    for user in items:
+        kb.button(text=user.email[:40], callback_data=f"adm:u:{user.id}")
+    nav = []
+    if page > 1:
+        nav.append(("◀", f"adm:ul:{page - 1}"))
+    if page < pages:
+        nav.append(("▶", f"adm:ul:{page + 1}"))
+    for text, data in nav:
+        kb.button(text=text, callback_data=data)
+    kb.adjust(*([1] * len(items)), len(nav) or 1)
+    return kb.as_markup()
+
+
+async def users(message: Message, command: CommandObject, api: BackendClient) -> None:
+    arg = (command.args or "").strip()
+    page = int(arg) if arg.isdigit() and 0 < int(arg) <= 10_000 else 1
+    try:
+        result = await api.admin_users(_tg_id(message), page)
+    except ApiError as err:
+        await _handle_error(err, message)
+        return
+    lang, tz = lang_tz(result, message.from_user)
+    data = result.data
+    await message.answer(users_text(lang, tz, data.items, data.page, data.pages, data.total),
+                         reply_markup=users_keyboard(data.items, data.page, data.pages))
+
+
+async def users_page(callback: CallbackQuery, api: BackendClient) -> None:
+    page = int((callback.data or "").rsplit(":", 1)[1])
+    try:
+        result = await api.admin_users(_tg_id(callback), page)
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    lang, tz = lang_tz(result, callback.from_user)
+    data = result.data
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(users_text(lang, tz, data.items, data.page, data.pages, data.total),
+                                         reply_markup=users_keyboard(data.items, data.page, data.pages))
+    await callback.answer()
+
+
+def user_text(lang: str, tz: str, user: AdminUserDetail) -> str:
+    yes, no = t(lang, "adm_yes"), t(lang, "adm_no")
+    return t(
+        lang, "adm_user",
+        email=html.escape(user.email), name=html.escape(user.display_name),
+        status=t(lang, "adm_active") if user.is_active else t(lang, "adm_disabled"),
+        role=html.escape(user.role), created=fmt_time(user.created_at, tz), last_login=fmt_time(user.last_login_at, tz),
+        two_fa=yes if user.is_2fa_enabled else no, telegram=yes if user.telegram_linked else no,
+        announcements=yes if user.announcements_enabled else no, language=html.escape(user.language),
+        sessions=user.active_sessions, alerts=user.alerts, watchlists=user.watchlists,
+    )
+
+
+def user_keyboard(lang: str, user: AdminUserDetail) -> InlineKeyboardMarkup | None:
+    if user.role == "superadmin":
+        return None  # nothing to do to yourself from here
+    kb = InlineKeyboardBuilder()
+    if user.is_active:
+        kb.button(text=t(lang, "btn_disable"), callback_data=f"adm:ua:d:{user.id}")
+    else:
+        kb.button(text=t(lang, "btn_enable"), callback_data=f"adm:ua:e:{user.id}")
+    kb.button(text=t(lang, "btn_revoke_sessions"), callback_data=f"adm:ua:s:{user.id}")
+    kb.button(text=t(lang, "btn_reset_link"), callback_data=f"adm:ua:r:{user.id}")
+    kb.adjust(1, 2)
+    return kb.as_markup()
+
+
+async def user(message: Message, command: CommandObject, api: BackendClient) -> None:
+    email = (command.args or "").strip()
+    try:
+        if "@" not in email or len(email) > 320:
+            await api.admin_state(_tg_id(message))  # only the superadmin learns the usage
+            await message.answer(t(telegram_lang(message.from_user), "adm_user_usage"))
+            return
+        result = await api.admin_user_lookup(_tg_id(message), email)
+    except ApiError as err:
+        await _handle_error(err, message)
+        return
+    lang, tz = lang_tz(result, message.from_user)
+    await message.answer(user_text(lang, tz, result.data), reply_markup=user_keyboard(lang, result.data))
+
+
+async def user_open(callback: CallbackQuery, api: BackendClient) -> None:
+    user_id = (callback.data or "").rsplit(":", 1)[1]
+    try:
+        result = await api.admin_user(_tg_id(callback), user_id)
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    lang, tz = lang_tz(result, callback.from_user)
+    if isinstance(callback.message, Message):
+        await callback.message.answer(user_text(lang, tz, result.data), reply_markup=user_keyboard(lang, result.data))
+    await callback.answer()
+
+
+def confirm_keyboard(lang: str, token: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t(lang, "btn_confirm"), callback_data=f"adm:cf:{token}")
+    kb.button(text=t(lang, "btn_cancel"), callback_data=f"adm:cx:{token}")
+    return kb.as_markup()
+
+
+def prepared_text(lang: str, prepared: Prepared) -> str:
+    minutes = max(1, prepared.expires_in // 60)
+    if prepared.action == "broadcast":
+        return t(lang, "adm_broadcast_preview", count=prepared.recipients or 0, minutes=minutes,
+                 text=html.escape(prepared.text or ""))
+    return t(lang, f"adm_confirm_{prepared.action}", email=html.escape(prepared.email or ""), minutes=minutes)
+
+
+async def user_action(callback: CallbackQuery, api: BackendClient) -> None:
+    """[Disable] [Enable] [Revoke sessions] [Reset link]: step 1, ask the backend to prepare it."""
+    _, _, code, user_id = (callback.data or "").split(":", 3)
+    try:
+        result = await api.admin_prepare(_tg_id(callback), user_id, ACTIONS[code])
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    lang, _ = lang_tz(result, callback.from_user)
+    if isinstance(callback.message, Message):
+        await callback.message.answer(prepared_text(lang, result.data),
+                                      reply_markup=confirm_keyboard(lang, result.data.token))
+    await callback.answer()
+
+
+def confirmed_text(lang: str, tz: str, done: Confirmed) -> str:
+    email = html.escape(done.user.email) if done.user else ""
+    if done.action == "broadcast":
+        return t(lang, "adm_broadcast_queued", count=done.recipients or 0)
+    if done.action == "revoke":
+        return t(lang, "adm_done_revoke", email=email, count=done.sessions_revoked or 0)
+    if done.action == "reset":
+        return t(lang, "adm_done_reset", email=email, link=html.escape(done.link or ""),
+                 expires=fmt_time(done.expires_at, tz))
+    return t(lang, f"adm_done_{done.action}", email=email)
+
+
+async def confirm(callback: CallbackQuery, api: BackendClient) -> None:
+    """[Confirm]: step 2. The backend runs whatever the token was prepared for (once)."""
+    token = (callback.data or "").rsplit(":", 1)[1]
+    try:
+        result = await api.admin_confirm(_tg_id(callback), token)
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    lang, tz = lang_tz(result, callback.from_user)
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(confirmed_text(lang, tz, result.data))
+    await callback.answer()
+
+
+async def cancel(callback: CallbackQuery, api: BackendClient) -> None:
+    token = (callback.data or "").rsplit(":", 1)[1]
+    try:
+        result = await api.admin_cancel(_tg_id(callback), token)
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    if isinstance(callback.message, Message):
+        await callback.message.edit_text(t(lang_tz(result, callback.from_user)[0], "cancelled"))
+    await callback.answer()
+
+
+# --- /audit ----------------------------------------------------------------------------------
+
+
+async def audit(message: Message, api: BackendClient) -> None:
+    try:
+        result = await api.admin_audit(_tg_id(message), 15)
+    except ApiError as err:
+        await _handle_error(err, message)
+        return
+    lang, tz = lang_tz(result, message.from_user)
+    if not result.data:
+        await message.answer(t(lang, "adm_audit_none"))
+        return
+    lines = [t(lang, "adm_audit_title")]
+    for item in result.data:
+        who = f" · {html.escape(item.email)}" if item.email else ""
+        ip = f" · {html.escape(item.ip)}" if item.ip else ""
+        lines.append(f"<code>{fmt_time(item.created_at, tz)[5:16]}</code> {html.escape(item.event)}{who}{ip}")
+    await message.answer("\n".join(lines))
+
+
+# --- /broadcast ------------------------------------------------------------------------------
+
+
+async def broadcast(message: Message, command: CommandObject, api: BackendClient) -> None:
+    text = (command.args or "").strip()
+    try:
+        if not text:
+            await api.admin_state(_tg_id(message))
+            await message.answer(t(telegram_lang(message.from_user), "adm_broadcast_usage"))
+            return
+        result = await api.admin_prepare_broadcast(_tg_id(message), text)
+    except ApiError as err:
+        await _handle_error(err, message)
+        return
+    lang, _ = lang_tz(result, message.from_user)
+    await message.answer(prepared_text(lang, result.data), reply_markup=confirm_keyboard(lang, result.data.token))
 
 
 def plain_text(text: str) -> str:
@@ -363,5 +633,15 @@ def build_router() -> Router:
     router.message.register(revoke, Command("revoke"))
     router.message.register(requests, Command("requests"))
     router.message.register(lock, Command("lock"))
+    router.message.register(stats, Command("stats"))
+    router.message.register(users, Command("users"))
+    router.message.register(user, Command("user"))
+    router.message.register(audit, Command("audit"))
+    router.message.register(broadcast, Command("broadcast"))
     router.callback_query.register(decide, F.data.regexp(r"^adm:(ap|rj):[0-9a-f-]{36}$"))
+    router.callback_query.register(users_page, F.data.regexp(r"^adm:ul:[1-9][0-9]{0,4}$"))
+    router.callback_query.register(user_open, F.data.regexp(rf"^adm:u:{UUID_RE}$"))
+    router.callback_query.register(user_action, F.data.regexp(rf"^adm:ua:[desr]:{UUID_RE}$"))
+    router.callback_query.register(confirm, F.data.regexp(r"^adm:cf:[A-Za-z0-9_-]{16}$"))
+    router.callback_query.register(cancel, F.data.regexp(r"^adm:cx:[A-Za-z0-9_-]{16}$"))
     return router

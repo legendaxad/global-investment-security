@@ -33,6 +33,9 @@ TELEGRAM_TOKEN = re.compile(r"^\d{5,15}:[A-Za-z0-9_-]{30,64}$")
 BOT_USERNAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{1,28}bot$", re.IGNORECASE)  # 5-32 characters
 WEBHOOK_SECRET = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
 WEBHOOK_PATH = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+TURNSTILE_KEY = re.compile(r"^[A-Za-z0-9_-]{10,100}$")
+# Cloudflare's documented test keys (always pass / always fail): never for production.
+TURNSTILE_TEST_KEY = re.compile(r"^[123]x0{10,}")
 GHCR_OWNER = re.compile(r"^[a-z0-9]([a-z0-9-]{0,38})$")
 
 MIN_JWT = 32
@@ -120,6 +123,26 @@ def check(env: dict[str, str], *, local: bool = False) -> tuple[list[str], list[
             "REGISTRATION_MODE=open lets anyone sign up: the free Finnhub and Massive plans don't allow "
             "public use (docs/LAUNCH_CHECKLIST.md)"
         )
+    site_key, secret_key = get("TURNSTILE_SITE_KEY"), get("TURNSTILE_SECRET_KEY")
+    if registration == "open" and not (site_key and secret_key):
+        errors.append(
+            "TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are required with REGISTRATION_MODE=open "
+            "(docs/DEPLOY.md \"Turnstile CAPTCHA\")"
+        )
+    elif bool(site_key) != bool(secret_key):
+        # Secret without site key: the form shows no widget and every sign-up fails the check.
+        errors.append("TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must be set together (or both left empty)")
+    for name, value in (("TURNSTILE_SITE_KEY", site_key), ("TURNSTILE_SECRET_KEY", secret_key)):
+        if value and not TURNSTILE_KEY.match(value):
+            errors.append(f"{name} does not look like a Turnstile key (copy it from the Cloudflare dashboard)")
+        elif value and TURNSTILE_TEST_KEY.match(value):
+            errors.append(f"{name} is one of Cloudflare's test keys, which accept every visitor")
+    for name in ("SIGNUPS_PER_IP_PER_HOUR", "SIGNUPS_GLOBAL_PER_HOUR", "ADMIN_DAILY_REPORT_HOUR", "BROADCASTS_PER_DAY"):
+        value = get(name)
+        low = 0 if name == "ADMIN_DAILY_REPORT_HOUR" else 1
+        high = 23 if name == "ADMIN_DAILY_REPORT_HOUR" else 100000
+        if value and not (value.isdigit() and low <= int(value) <= high):
+            errors.append(f"{name} must be a whole number from {low} to {high}")
     if get("ADMIN_BOT_UNLOCK").lower() not in ("", "totp", "password"):
         errors.append("ADMIN_BOT_UNLOCK must be totp or password (empty means totp)")
 

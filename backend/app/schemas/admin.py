@@ -18,6 +18,8 @@ class AdminSessionOut(BaseModel):
     expires_at: datetime | None
     locked_seconds: int
     session_minutes: int
+    # The website hides the Invites tab when sign-up is open (invites still work).
+    registration_mode: Literal["open", "invite", "closed"] = "invite"
 
 
 class AdminUnlockRequest(BaseModel):
@@ -79,6 +81,8 @@ class AccessRequestCreate(BaseModel):
     telegram_username: Annotated[str, StringConstraints(strip_whitespace=True, max_length=33)] | None = None
     language: Language = Language.en
     website: Annotated[str, StringConstraints(max_length=200)] | None = None
+    # Cloudflare Turnstile token; required when TURNSTILE_SECRET_KEY is set.
+    captcha_token: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2048)] | None = None
 
     @field_validator("telegram_username")
     @classmethod
@@ -215,3 +219,81 @@ class BotHeartbeat(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: Literal["polling", "webhook"] | None = None
+
+
+# --- the superadmin's Telegram dashboard (v1.1.1) ---------------------------------------------
+
+
+class AdminUserDetail(AdminUserOut):
+    """/user in the bot. Still never password hashes, secrets or Telegram ids."""
+
+    language: str
+    timezone: str
+    announcements_enabled: bool
+    active_sessions: int
+    alerts: int
+    watchlists: int
+
+
+class BotUsersPage(BaseModel):
+    items: list[AdminUserOut]
+    total: int
+    page: int
+    pages: int
+
+
+class BotUserLookup(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320)]
+
+
+class BotPrepareAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["disable", "enable", "revoke", "reset"]
+
+
+class BotBroadcastPrepare(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+class PreparedOut(BaseModel):
+    token: str
+    action: Literal["disable", "enable", "revoke", "reset", "broadcast"]
+    expires_in: int
+    email: str | None = None
+    display_name: str | None = None
+    is_active: bool | None = None
+    recipients: int | None = None
+    text: str | None = None
+
+
+class ConfirmedOut(BaseModel):
+    action: Literal["disable", "enable", "revoke", "reset", "broadcast"]
+    user: AdminUserDetail | None = None
+    sessions_revoked: int | None = None
+    link: str | None = None
+    expires_at: datetime | None = None
+    recipients: int | None = None
+
+
+class BotAuditItem(BaseModel):
+    """An audit row for the bot: no details (they can hold Telegram ids)."""
+
+    id: int
+    event: str
+    created_at: datetime
+    email: str | None
+    ip: str | None
+
+
+class BotAuditResponse(BaseModel):
+    items: list[BotAuditItem]
+
+
+class BotStatsOut(BaseModel):
+    text: str
+    data: dict[str, Any]

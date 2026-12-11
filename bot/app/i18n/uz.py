@@ -21,6 +21,8 @@ MESSAGES: dict[str, str] = {
         "/alert AAPL &gt; 200 – narx ogohlantirishi (shuningdek &lt; 180, +5%, -5%)\n"
         "/alerts – faol ogohlantirishlar\n"
         "/lang en|uz|ko|ru – til\n"
+
+        "/notify_off | /notify_on – e’lonlarni o‘chirish / yoqish\n"
         "/unlink – ushbu Telegram hisobini uzish\n"
         "/link KOD – hisobingizni ulash"
     ),
@@ -110,7 +112,7 @@ MESSAGES: dict[str, str] = {
     "adm_already": "🔓 Admin ochiq ({minutes} daqiqa qoldi).\n\n{commands}",
     "adm_commands": (
         "/status – holat\n/invite [kun] [izoh] – yangi taklif havolasi\n/invites – ishlatilmagan takliflar\n"
-        "/revoke ID – taklifni bekor qilish\n/requests – kutilayotgan so‘rovlar\n/lock – hozir yopish"
+        "/revoke ID – taklifni bekor qilish\n/requests – kutilayotgan so‘rovlar\n/lock – hozir yopish\n/stats – bugungi raqamlar\n/users – barcha foydalanuvchilar\n/user EMAIL – bitta foydalanuvchi va amallar\n/audit – oxirgi audit yozuvlari\n/broadcast MATN – foydalanuvchilarga e’lon"
     ),
     "adm_wrong": "❌ Kod noto‘g‘ri. Qayta yuboring yoki /admin bilan boshlang.",
     "adm_lockout": "⛔ Juda ko‘p noto‘g‘ri koddan keyin admin {minutes} daqiqaga yopildi.",
@@ -136,4 +138,38 @@ MESSAGES: dict[str, str] = {
     "adm_request_done": "Allaqachon hal qilingan.",
     "btn_approve": "Tasdiqlash",
     "btn_reject": "Rad etish",
+    # --- v1.1.1 ---
+    "notify_off_done": "🔕 E’lonlar o‘chirildi. Narx ogohlantirishlari kelaveradi. Qayta yoqish: /notify_on",
+    "notify_on_done": "🔔 E’lonlar yoqildi. O‘chirish: /notify_off",
+    "adm_users_title": "<b>Foydalanuvchilar</b> ({total}) · sahifa {page}/{pages}",
+    "adm_last_login": "oxirgi kirish",
+    "adm_user_usage": "Foydalanish: <code>/user email@example.com</code>",
+    "adm_user": "👤 <b>{email}</b>\n{name} · {status} · {role}\nyaratilgan {created}\noxirgi kirish {last_login}\n2FA {two_fa} · Telegram {telegram} · e’lonlar {announcements} · {language}\nsessiyalar {sessions} · ogohlantirishlar {alerts} · ro‘yxatlar {watchlists}",
+    "adm_active": "faol",
+    "adm_disabled": "o‘chirilgan",
+    "adm_yes": "ha",
+    "adm_no": "yo‘q",
+    "adm_user_not_found": "Bu email bilan hisob yo‘q.",
+    "adm_not_self": "Superadminning o‘z hisobi uchun emas (serverdagi CLI dan foydalaning).",
+    "adm_confirm_expired": "Bu tugmaning muddati tugagan. Qaytadan boshlang.",
+    "adm_confirm_disable": "<b>{email}</b> o‘chirilsinmi? U hamma joydan chiqariladi va kira olmaydi. ({minutes} daqiqa amal qiladi.)",
+    "adm_confirm_enable": "<b>{email}</b> qayta yoqilsinmi? ({minutes} daqiqa amal qiladi.)",
+    "adm_confirm_revoke": "<b>{email}</b> barcha sessiyalardan chiqarilsinmi? ({minutes} daqiqa amal qiladi.)",
+    "adm_confirm_reset": "<b>{email}</b> uchun bir martalik parolni tiklash havolasi yaratilsinmi? Eski havolalar ishlamay qoladi. ({minutes} daqiqa amal qiladi.)",
+    "adm_done_disable": "⛔ O‘chirildi: {email}",
+    "adm_done_enable": "✅ Yoqildi: {email}",
+    "adm_done_revoke": "🚪 {email}: {count} ta sessiya yakunlandi.",
+    "adm_done_reset": "🔑 {email} uchun tiklash havolasi (bir martalik, {expires} gacha):\n{link}\n\nUni o‘zingiz yuboring. Havolaga ega har kim parolni o‘rnatishi mumkin.",
+    "adm_audit_title": "<b>Audit jurnali</b> (oxirgi 15 ta)",
+    "adm_audit_none": "Hali audit yozuvlari yo‘q.",
+    "adm_broadcast_usage": "Foydalanish: <code>/broadcast matningiz</code>\nE’lonlarni o‘chirmagan, Telegram ulangan foydalanuvchilarga yuboriladi. Avval namuna ko‘rsatiladi.",
+    "adm_broadcast_preview": "📢 <b>Namuna</b>, {count} kishiga ({minutes} daqiqa amal qiladi):\n\n{text}",
+    "adm_broadcast_queued": "📢 {count} kishi uchun navbatga qo‘yildi. Keyingi daqiqalarda yuboriladi.",
+    "adm_broadcast_limit": "Bugun e’lonlar juda ko‘p. Ertaga urinib ko‘ring.",
+    "adm_broadcast_too_long": "Juda uzun (ko‘pi bilan 1000 belgi).",
+    "btn_disable": "⛔ O‘chirish",
+    "btn_enable": "✅ Yoqish",
+    "btn_revoke_sessions": "🚪 Sessiyalarni yakunlash",
+    "btn_reset_link": "🔑 Tiklash havolasi",
+    "btn_confirm": "✅ Tasdiqlash",
 }

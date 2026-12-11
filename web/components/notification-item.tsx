@@ -1,10 +1,10 @@
 "use client";
 
-import { BellRing } from "lucide-react";
+import { BellRing, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { alertText } from "@/lib/alert-text";
+import { alertText, announcementText } from "@/lib/alert-text";
 import { formatDateTime } from "@/lib/format";
 import type { Notification } from "@/lib/types";
 
@@ -17,7 +17,9 @@ export function NotificationItem({ n, timeZone, action }: { n: Notification; tim
   const locale = useLocale();
   const expired = n.status === "expired";
   const unread = !n.read_at && !expired;
-  const text = alertText(n, (key, values) => ta(key as never, values as never), locale);
+  const announcement = announcementText(n.data);
+  const text = announcement ?? alertText(n, (key, values) => ta(key as never, values as never), locale);
+  const Icon = announcement ? Megaphone : BellRing;
   return (
     <li
       className={cx(
@@ -26,11 +28,12 @@ export function NotificationItem({ n, timeZone, action }: { n: Notification; tim
       )}
       data-status={n.status}
     >
-      <BellRing className={cx("mt-0.5 size-5 shrink-0", unread ? "text-brand-600" : "text-slate-400")} aria-hidden />
+      <Icon className={cx("mt-0.5 size-5 shrink-0", unread ? "text-brand-600" : "text-slate-400")} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={cx("text-sm", unread ? "font-medium text-slate-900 dark:text-white" : "text-slate-700 dark:text-slate-300", expired && "line-through decoration-slate-400")}>
           {unread && <span className="sr-only">{t("unread")}: </span>}
-          {text}
+          {announcement && <span className="font-semibold">{t("announcement")}: </span>}
+          <span className="whitespace-pre-line">{text}</span>
         </p>
         <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400">
           <time dateTime={n.created_at}>{formatDateTime(n.created_at, locale, timeZone)}</time>
