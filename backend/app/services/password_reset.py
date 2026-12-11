@@ -22,6 +22,7 @@ from app.core.errors import AppError
 from app.core.security import hash_password
 from app.models.base import as_utc, utcnow
 from app.models.user import AuditEvent, AuditLog, PasswordResetToken, Session, User, UserRole
+from app.services import admin_notify
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
 
@@ -83,9 +84,12 @@ async def complete(db: AsyncSession, redis: Redis, token: str, new_password: str
     user.password_hash = hash_password(new_password)
     row.used_at = now
     revoked = await _end_sessions(db, user.id)
+    self_service = row.created_by_user_id is None
     await write_audit(db, AuditEvent.password_reset, user_id=user.id, ip=client.ip, user_agent=client.user_agent,
-                      details={"sessions_revoked": revoked, "token_id": str(row.id)})
+                      details={"sessions_revoked": revoked, "token_id": str(row.id),
+                               "via": "forgot_password" if self_service else "admin_link"})
     await db.commit()
+    await admin_notify.password_reset_done(redis, email=user.email, self_service=self_service, ip=client.ip)
 
 
 async def _end_sessions(db: AsyncSession, user_id: uuid.UUID) -> int:

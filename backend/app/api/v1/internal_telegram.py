@@ -53,7 +53,19 @@ from app.schemas.telegram import (
     TelegramLinkRequest,
     TelegramUnlinkRequest,
 )
-from app.services import admin_auth, admin_bot, admin_ops, admin_report, admin_status
+from app.models.paper import PaperOrderStatus
+from app.schemas.paper import (
+    BotConfirmed,
+    BotForgotOut,
+    BotOrderPrepare,
+    BotPrepared,
+    EstimateOut,
+    OrderOut,
+    OrdersResponse,
+    PortfolioOut,
+)
+from app.services import admin_auth, admin_bot, admin_ops, admin_report, admin_status, forgot_password, paper_bot
+from app.services import paper as paper_service
 from app.services import alerts as alerts_service
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
@@ -88,6 +100,7 @@ async def bot_user(
 
 
 BotUser = Annotated[User, Depends(bot_user)]
+PaperToken = Annotated[str, Path(pattern=paper_bot.TOKEN_RE)]
 
 
 def _linked(user: User) -> LinkedUserOut:
@@ -211,6 +224,69 @@ async def delete_alert(alert_id: uuid.UUID, user: BotUser, db: DbSession) -> Res
 
 
 # --- heartbeat (for /admin) --------------------------------------------------------------------
+
+
+# --- paper trading (virtual money only, v1.2.0) -----------------------------------------
+# Same services and limits as the website; /buy, /sell and /reset are two-step (prepare, then
+# confirm with a server-side token: app.services.paper_bot).
+
+
+@router.get("/paper/portfolio", response_model=PortfolioOut)
+async def paper_portfolio(user: BotUser, db: DbSession, market: MarketData) -> PortfolioOut:
+    return PortfolioOut.from_view(await paper_service.portfolio_view(db, user, paper_service.cached_prices(market)))
+
+
+@router.post("/paper/orders/prepare", response_model=BotPrepared)
+async def paper_prepare_order(
+    data: BotOrderPrepare, user: BotUser, db: DbSession, redis: RedisClient, market: MarketData
+) -> BotPrepared:
+    prepared = await paper_bot.prepare_order(db, redis, user, market.get_quote, symbol=data.symbol, side=data.side,
+                                             qty=data.qty)
+    return BotPrepared(token=prepared.token, expires_in=prepared.expires_in,
+                       estimate=EstimateOut.from_estimate(prepared.estimate) if prepared.estimate else None)
+
+
+@router.post("/paper/reset/prepare", response_model=BotPrepared)
+async def paper_prepare_reset(user: BotUser, db: DbSession, redis: RedisClient) -> BotPrepared:
+    prepared = await paper_bot.prepare_reset(db, redis, user)
+    return BotPrepared(token=prepared.token, expires_in=prepared.expires_in, resets_left=prepared.resets_left)
+
+
+@router.post("/paper/confirm/{token}", response_model=BotConfirmed)
+async def paper_confirm(
+    token: PaperToken, user: BotUser, db: DbSession, redis: RedisClient, market: MarketData
+) -> BotConfirmed:
+    action, order = await paper_bot.confirm(db, redis, user, market.get_quote, token)
+    return BotConfirmed(action=action, order=OrderOut.from_view(order) if order else None)  # type: ignore[arg-type]
+
+
+@router.post("/paper/confirm/{token}/cancel", status_code=status.HTTP_204_NO_CONTENT)
+async def paper_cancel_confirm(token: PaperToken, user: BotUser, redis: RedisClient) -> Response:
+    await paper_bot.cancel(redis, user, token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/paper/orders", response_model=OrdersResponse)
+async def paper_orders(
+    user: BotUser, db: DbSession, status_: Annotated[PaperOrderStatus | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=30)] = 10,
+) -> OrdersResponse:
+    items, next_cursor = await paper_service.list_orders(db, user, status=status_, limit=limit)
+    return OrdersResponse(items=[OrderOut.from_view(o) for o in items], next_cursor=next_cursor)
+
+
+@router.delete("/paper/orders/{order_id}", response_model=OrderOut)
+async def paper_cancel_order(order_id: Annotated[int, Path(ge=1, lt=2**63)], user: BotUser, db: DbSession) -> OrderOut:
+    return OrderOut.from_view(await paper_service.cancel_order(db, user, order_id))
+
+
+# --- forgot password (v1.2.0): the link is shown in the user's own chat -------------------
+
+
+@router.post("/forgot", response_model=BotForgotOut)
+async def forgot(user: BotUser, db: DbSession, redis: RedisClient) -> BotForgotOut:
+    link, minutes = await forgot_password.issue_for_bot(db, redis, user)
+    return BotForgotOut(link=link, minutes=minutes)
 
 
 @router.post("/heartbeat", status_code=status.HTTP_204_NO_CONTENT)

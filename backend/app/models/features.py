@@ -1,4 +1,4 @@
-"""User features: watchlists, price alerts and notifications (watch-only, no trading)."""
+"""User features: watchlists, price alerts and notifications (no real trading)."""
 
 import enum
 import uuid

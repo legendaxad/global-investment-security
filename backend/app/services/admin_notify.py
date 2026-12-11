@@ -147,3 +147,14 @@ async def signup_cap(redis: Redis, *, cap: int) -> bool:
         "until the hour is over. If this is a bot wave, consider REGISTRATION_MODE=invite.",
         cooldown=3600,
     )
+
+
+async def password_reset_done(redis: Redis, *, email: str, self_service: bool, ip: str | None) -> None:
+    """A password was reset with a link (v1.2.0). Always on: it can be an account takeover."""
+    how = "via “Forgot password?” (link sent to their Telegram)" if self_service else "with an admin reset link"
+    await alert_once(
+        redis, f"password_reset:{email}",
+        f"\U0001f510 <b>Password reset</b> for {html.escape(email)} {how}, from IP {_mask_ip(ip)}. "
+        "All their sessions were ended.",
+        cooldown=60,
+    )

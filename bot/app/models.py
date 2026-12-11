@@ -168,3 +168,94 @@ class AuditItem(BaseModel):
 
 class Stats(BaseModel):
     text: str
+
+
+# --- paper trading (virtual money only, v1.2.0) -----------------------------------------------
+
+Side = Literal["buy", "sell"]
+OrderStatus = Literal["pending", "filled", "rejected", "cancelled", "expired"]
+
+
+class PaperOrder(BaseModel):
+    id: int
+    symbol: str
+    side: Side
+    qty: int
+    status: OrderStatus
+    est_price: float
+    fill_price: float | None = None
+    amount: float | None = None
+    fee: float | None = None
+    realized_pnl: float | None = None
+    reject_reason: str | None = None
+    submitted_at: datetime
+    fill_after: datetime
+    closed_at: datetime | None = None
+
+
+class PaperPosition(BaseModel):
+    symbol: str
+    qty: int
+    reserved_qty: int = 0
+    avg_cost: float
+    price: float | None = None
+    price_stale: bool = False
+    market_value: float
+    unrealized_pnl: float | None = None
+    unrealized_pnl_pct: float | None = None
+
+
+class PaperMarket(BaseModel):
+    is_open: bool
+    closes_at: datetime | None = None
+    next_open: datetime | None = None
+
+
+class PaperPortfolio(BaseModel):
+    starting_cash: float
+    cash: float
+    reserved_cash: float
+    available_cash: float
+    positions_value: float
+    equity: float
+    realized_pnl: float
+    unrealized_pnl: float
+    total_pnl: float
+    total_pnl_pct: float
+    positions: list[PaperPosition]
+    pending_orders: list[PaperOrder]
+    market: PaperMarket
+    resets_left: int
+
+
+class PaperEstimate(BaseModel):
+    symbol: str
+    name: str
+    side: Side
+    qty: int
+    quote_price: float
+    price: float
+    amount: float
+    fee: float
+    total: float
+    reserve: float
+    quote_stale: bool = False
+    fill_after: datetime
+    market_open: bool
+
+
+class PaperPrepared(BaseModel):
+    token: str
+    expires_in: int
+    estimate: PaperEstimate | None = None
+    resets_left: int | None = None
+
+
+class PaperConfirmed(BaseModel):
+    action: Literal["order", "reset"]
+    order: PaperOrder | None = None
+
+
+class ForgotLink(BaseModel):
+    link: str
+    minutes: int

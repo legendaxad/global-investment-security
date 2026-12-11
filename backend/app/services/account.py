@@ -18,7 +18,8 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
 from app.models.features import Alert, Notification, Watchlist
-from app.models.user import AuditEvent, AuditLog, RecoveryCode, Session, User
+from app.models.paper import PaperPortfolio
+from app.models.user import AuditEvent, AuditLog, PasswordResetToken, RecoveryCode, Session, User
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
 from app.services.two_factor import TwoFactorService
@@ -55,6 +56,9 @@ async def delete_account(
     await db.execute(delete(Alert).where(Alert.user_id == user_id))
     await db.execute(delete(Watchlist).where(Watchlist.user_id == user_id))  # items cascade
     await db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
+    # Paper trading: orders, positions and the cash ledger cascade with their portfolio.
+    await db.execute(delete(PaperPortfolio).where(PaperPortfolio.user_id == user_id))
+    await db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user_id))
 
     user.email = deleted_email(user)
     user.display_name = DELETED_NAME

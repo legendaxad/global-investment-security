@@ -6,7 +6,7 @@ MESSAGES: dict[str, str] = {
     "welcome": (
         "👋 <b>Welcome to Global Investment &amp; Security!</b>\n\n"
         "I show delayed US stock prices, your watchlist and your price alerts. "
-        "Watch and analyse only: no trading.\n\n"
+        "No real trading: a virtual-money simulator only. No deposits, no prizes, no real money, ever.\n\n"
         "<b>Link your account</b>\n"
         "1. Log in on the website and open Settings → Telegram.\n"
         "2. Tap “Link Telegram” and open the link, or send me <code>/link CODE</code>.\n\n"
@@ -21,6 +21,11 @@ MESSAGES: dict[str, str] = {
         "/remove MSFT – remove from your watchlist\n"
         "/alert AAPL &gt; 200 – price alert (also &lt; 180, +5%, -5%)\n"
         "/alerts – your active alerts\n"
+        "/paper – virtual portfolio (simulation)\n"
+        "/buy AAPL 10 | /sell AAPL 5 – virtual order\n"
+        "/orders – your virtual orders · /cancel ID\n"
+        "/reset – start the simulation again\n"
+        "/forgot – password reset link\n"
         "/lang en|uz|ko|ru – language\n"
 
         "/notify_off | /notify_on – announcements off / on\n"
@@ -173,4 +178,59 @@ MESSAGES: dict[str, str] = {
     "btn_revoke_sessions": "🚪 Revoke sessions",
     "btn_reset_link": "🔑 Reset link",
     "btn_confirm": "✅ Confirm",
+    # --- paper trading (virtual money only) and /forgot, v1.2.0 ---
+    'paper_banner': '🧪 <b>Simulation · virtual money</b>',
+    'paper_summary': 'Equity <b>{equity}</b> · P&amp;L {pnl} ({pct})\nCash {cash} · available {available}',
+    'paper_positions': '<b>Positions</b>',
+    'paper_position': '<b>{symbol}</b> {qty} @ {avg} · now {price} · {pnl} ({pct})',
+    'paper_no_positions': 'No positions yet. Try <code>/buy AAPL 10</code>.',
+    'paper_pending_count': '⏳ {count} pending order(s): /orders',
+    'paper_market_open': '🟢 US market open, closes {time}',
+    'paper_market_closed': '🔴 US market closed, opens {time}',
+    'paper_help_short': '/buy AAPL 10 · /sell AAPL 5 · /orders · /reset',
+    'paper_confirm_buy': 'Buy <b>{qty} {symbol}</b> ({name})?',
+    'paper_confirm_sell': 'Sell <b>{qty} {symbol}</b> ({name})?',
+    'paper_est_quote': 'Quote {quote} · est. price {price} (incl. slippage)',
+    'paper_est_total': 'Amount {amount} · fee {fee} · <b>total {total}</b>',
+    'paper_est_reserve': 'Held while pending: {reserve}',
+    'paper_fill_rule': 'Fills at the first fresh price after {time} (market hours only). Virtual money: nothing real is bought or sold.',
+    'paper_side_buy': 'BUY',
+    'paper_side_sell': 'SELL',
+    'paper_status_pending': 'pending',
+    'paper_status_filled': 'filled',
+    'paper_status_rejected': 'rejected',
+    'paper_status_cancelled': 'cancelled',
+    'paper_status_expired': 'expired',
+    'paper_fills_after': 'after {time}',
+    'paper_no_orders': 'No orders yet.',
+    'paper_orders_title': '<b>Your latest orders</b>',
+    'paper_cancel_hint': 'Cancel a pending order: <code>/cancel ID</code>',
+    'paper_buy_usage': 'Usage: <code>/buy AAPL 10</code> (whole shares, US stocks). Virtual money only.',
+    'paper_sell_usage': 'Usage: <code>/sell AAPL 5</code> (whole shares you hold). Virtual money only.',
+    'paper_cancel_usage': 'Usage: <code>/cancel ID</code> (the number from /orders)',
+    'paper_cancelled': '🗑 Cancelled: {order}',
+    'paper_reset_confirm': '🧪 Start the simulation again with fresh virtual cash? Your current portfolio is archived and pending orders are cancelled. Resets left in 30 days: {left}.',
+    'paper_dismissed': 'Cancelled. Nothing changed.',
+    'paper_reset_done': '🧪 Done: a fresh virtual portfolio. Send /paper.',
+    'paper_placed': "⏳ Order placed (simulation): {order}\nI'll message you when it fills.",
+    'paper_ok': 'Done',
+    'btn_paper_confirm': '✅ Confirm (simulation)',
+    'forgot_link': "🔑 <b>Password reset</b>\nOpen this link within {minutes} minutes to set a new password (it works once):\n{link}\n\n<i>Never share this link. If you didn't ask for it, ignore this message.</i>",
+    'cmd_paper': 'Virtual portfolio (simulation)',
+    'cmd_forgot': 'Password reset link',
+    'err_paper_disabled': "Paper trading isn't available yet.",
+    'err_paper_us_only': 'Paper trading supports US-listed stocks (NYSE, NASDAQ) only.',
+    'err_paper_bad_qty': 'Whole shares only, from 1 to 1,000,000.',
+    'err_paper_no_quote': 'No price available right now. Try again in a minute.',
+    'err_paper_daily_limit': "You've reached today's order limit. Try again tomorrow.",
+    'err_paper_pending_limit': 'Too many pending orders. Wait for fills or /cancel one.',
+    'err_paper_position_limit': 'Too many different stocks. Sell one first.',
+    'err_paper_insufficient_cash': 'Not enough virtual cash for this order.',
+    'err_paper_insufficient_shares': "You don't hold enough shares to sell (pending sells count too).",
+    'err_paper_order_not_found': 'No such order. See /orders.',
+    'err_paper_order_not_pending': 'That order is no longer pending.',
+    'err_paper_reset_limit': "You've used all resets for the last 30 days.",
+    'err_paper_conflict': 'Your portfolio changed. Please try again.',
+    'err_confirm_expired': 'This button has expired. Start again.',
+    'err_cannot_reset_superadmin': 'Not for the superadmin account: use the server CLI.',
 }

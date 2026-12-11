@@ -182,6 +182,73 @@ class Settings(BaseSettings):
     HOST_MEMORY_MIN_MB: int = 80
     REDIS_MEMORY_WARN_PERCENT: int = 80
 
+    # --- Self-service password reset ("Forgot password?", v1.2.0) ---
+    # The link goes ONLY to the account's linked Telegram chat; no email is ever sent.
+    FORGOT_PASSWORD_MINUTES: int = 15  # how long the link works (single use)
+    FORGOT_PASSWORD_PER_IP_PER_HOUR: int = 5
+    FORGOT_PASSWORD_PER_EMAIL_PER_HOUR: int = 3  # also caps the Telegram messages per account
+
+    # --- Paper trading (v1.2.0): a virtual-money simulator. No real trading, ever. ---
+    # off: hidden everywhere; superadmin: only the superadmin sees it (try it in production);
+    # on: every user.
+    PAPER_TRADING_ENABLED: Literal["off", "superadmin", "on"] = "off"
+    PAPER_STARTING_CASH: int = 100_000  # virtual US dollars
+    PAPER_FILL_DELAY_MINUTES: int = 15  # filled at the first fresh quote after this delay
+    PAPER_FEE_RATE: float = 0.001  # 0.1 % of the trade value ...
+    PAPER_FEE_MIN: float = 1.0  # ... at least $1
+    PAPER_SLIPPAGE_BPS: float = 5.0  # buys fill 5 bps above the quote, sells 5 bps below
+    PAPER_BUY_RESERVE_BUFFER: float = 0.05  # cash held for a pending buy: price x qty x 1.05 + fee
+    PAPER_MAX_POSITIONS: int = 30
+    PAPER_MAX_PENDING_ORDERS: int = 20
+    PAPER_MAX_ORDERS_PER_DAY: int = 50
+    PAPER_MAX_QTY: int = 1_000_000  # shares per order
+    PAPER_RESETS_PER_30_DAYS: int = 3
+    PAPER_ORDER_EXPIRY_TRADING_DAYS: int = 5  # pending longer than this: expired
+    PAPER_FILL_SECONDS: int = 60  # how often the fill job runs
+    PAPER_FILL_BATCH_SIZE: int = 500
+    # NYSE regular session, America/New_York. Full-day holidays as ISO dates (comma-separated);
+    # early closes (13:00) likewise. Keep these lists up to date once a year: docs/DEPLOY.md.
+    PAPER_MARKET_TIMEZONE: str = "America/New_York"
+    PAPER_MARKET_OPEN: str = "09:30"
+    PAPER_MARKET_CLOSE: str = "16:00"
+    PAPER_EARLY_CLOSE: str = "13:00"
+    PAPER_HOLIDAYS: Annotated[list[str], NoDecode] = [
+        # 2026
+        "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19",
+        "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+        # 2027
+        "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+        "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+        # 2028 (1 January 2028 is a Saturday: not observed)
+        "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19", "2028-07-04",
+        "2028-09-04", "2028-11-23", "2028-12-25",
+    ]
+    PAPER_EARLY_CLOSES: Annotated[list[str], NoDecode] = [
+        "2026-11-27", "2026-12-24", "2027-11-26", "2028-07-03", "2028-11-24",
+    ]
+
+    def paper_enabled_for(self, role: str | None) -> bool:
+        """Whether paper trading is open to a user with this role."""
+        if self.PAPER_TRADING_ENABLED == "on":
+            return True
+        return self.PAPER_TRADING_ENABLED == "superadmin" and role == "superadmin"
+
+    @field_validator("PAPER_TRADING_ENABLED", mode="before")
+    @classmethod
+    def _paper_mode(cls, value: object) -> object:
+        """Case-insensitive; empty means off."""
+        if isinstance(value, str):
+            return value.strip().lower() or "off"
+        return value
+
+    @field_validator("PAPER_HOLIDAYS", "PAPER_EARLY_CLOSES", mode="before")
+    @classmethod
+    def _split_dates(cls, value: object) -> object:
+        """'2027-01-01, 2027-01-18' -> list of ISO dates."""
+        if isinstance(value, str):
+            return [part.strip() for part in value.split(",") if part.strip()]
+        return value
+
     @property
     def registration_mode(self) -> Literal["open", "invite", "closed"]:
         """REGISTRATION_MODE, or its default for this ENV."""
@@ -258,12 +325,43 @@ class Settings(BaseSettings):
             raise ValueError("SIGNUPS_PER_IP_PER_HOUR and SIGNUPS_GLOBAL_PER_HOUR must be at least 1")
         if not 1 <= self.TELEGRAM_MESSAGES_PER_SECOND < 25:
             raise ValueError("TELEGRAM_MESSAGES_PER_SECOND must be between 1 and 24")
+        self._check_paper()
         if self.TOTP_ENCRYPTION_KEY is not None:
             try:
                 Fernet(self.TOTP_ENCRYPTION_KEY.get_secret_value())
             except ValueError as exc:
                 raise ValueError("TOTP_ENCRYPTION_KEY is not a valid Fernet key") from exc
         return self
+
+    def _check_paper(self) -> None:
+        """Paper trading and forgot-password values that would break the simulator."""
+        from datetime import date, time
+
+        try:
+            ZoneInfo(self.PAPER_MARKET_TIMEZONE)
+            opens, closes, early = (
+                time.fromisoformat(v) for v in (self.PAPER_MARKET_OPEN, self.PAPER_MARKET_CLOSE, self.PAPER_EARLY_CLOSE)
+            )
+            for day in [*self.PAPER_HOLIDAYS, *self.PAPER_EARLY_CLOSES]:
+                date.fromisoformat(day)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(
+                "PAPER_MARKET_TIMEZONE / PAPER_MARKET_OPEN / PAPER_MARKET_CLOSE / PAPER_EARLY_CLOSE / "
+                "PAPER_HOLIDAYS / PAPER_EARLY_CLOSES: a value is not a valid time zone, HH:MM or YYYY-MM-DD"
+            ) from exc
+        if not opens < early <= closes:
+            raise ValueError("PAPER_MARKET_OPEN < PAPER_EARLY_CLOSE <= PAPER_MARKET_CLOSE is required")
+        if self.PAPER_STARTING_CASH < 1 or self.PAPER_FILL_DELAY_MINUTES < 0:
+            raise ValueError("PAPER_STARTING_CASH must be at least 1 and PAPER_FILL_DELAY_MINUTES not negative")
+        if not 0 <= self.PAPER_FEE_RATE < 0.1 or self.PAPER_FEE_MIN < 0 or not 0 <= self.PAPER_SLIPPAGE_BPS <= 500:
+            raise ValueError("PAPER_FEE_RATE must be 0-0.1, PAPER_FEE_MIN >= 0, PAPER_SLIPPAGE_BPS 0-500")
+        if min(
+            self.PAPER_MAX_POSITIONS, self.PAPER_MAX_PENDING_ORDERS, self.PAPER_MAX_ORDERS_PER_DAY,
+            self.PAPER_MAX_QTY, self.PAPER_ORDER_EXPIRY_TRADING_DAYS, self.PAPER_FILL_SECONDS,
+            self.FORGOT_PASSWORD_MINUTES, self.FORGOT_PASSWORD_PER_IP_PER_HOUR,
+            self.FORGOT_PASSWORD_PER_EMAIL_PER_HOUR,
+        ) < 1 or self.PAPER_RESETS_PER_30_DAYS < 0 or self.PAPER_BUY_RESERVE_BUFFER < 0:
+            raise ValueError("PAPER_* limits and FORGOT_PASSWORD_* values must be positive")
 
 
 @lru_cache
