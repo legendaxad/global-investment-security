@@ -133,7 +133,15 @@
     "closedTitle": "Sign-up is closed",
     "closedText": "We aren’t accepting new accounts right now. If you already have an account, you can log in.",
     "requestAccess": "Request access",
-    "noInvite": "No invite code?"
+    "noInvite": "No invite code?",
+    "captchaLoadFailed": "The security check couldn’t load. Check your connection or disable blockers for this page, then reload.",
+    "resetTitle": "Set a new password",
+    "resetSubtitle": "Choose a new password for your account. All your devices will be logged out.",
+    "resetButton": "Save new password",
+    "resetting": "Saving…",
+    "resetDone": "Your password was changed. Please log in.",
+    "resetMissing": "This page needs the link the admin sent you. Open the full link again.",
+    "newPassword": "New password"
   },
   "validation": {
     "required": "This field is required.",
@@ -190,7 +198,12 @@
     "invite_not_unused": "This invite was already used, revoked or has expired.",
     "request_decided": "This request was already decided.",
     "cannot_disable_self": "You can’t disable your own account.",
-    "twofa_required": "Turn on two-factor authentication first."
+    "twofa_required": "Turn on two-factor authentication first.",
+    "captcha_failed": "The security check failed. Please complete it again.",
+    "captcha_unavailable": "The security check is unavailable right now. Please try again in a few minutes.",
+    "signups_paused": "Sign-ups are paused for a short while because of high demand. Please try again later.",
+    "reset_invalid": "This reset link is invalid, already used or has expired. Ask the admin for a new one.",
+    "password_is_email": "Your password must not be your email address."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -322,7 +335,8 @@
       "telegram": "Telegram",
       "push": "Push",
       "email": "Email"
-    }
+    },
+    "announcement": "Announcement"
   },
   "alertText": {
     "title": "Price alert",
@@ -396,7 +410,11 @@
     "deleteWhat3": "Your email and name are removed. Security logs are kept anonymously for up to a year.",
     "deleteConfirmCheck": "I understand this cannot be undone.",
     "deleteConfirmRequired": "Tick the box to confirm.",
-    "deleteForever": "Delete forever"
+    "deleteForever": "Delete forever",
+    "announcementsTitle": "Announcements",
+    "announcementsText": "Occasional messages from the team (new features, maintenance) in Telegram.",
+    "announcementsOn": "Receive announcements",
+    "announcementsSaved": "Saved."
   },
   "legal": {
     "privacy": "Privacy",

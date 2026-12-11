@@ -80,7 +80,8 @@ async def test_link_is_single_use_and_writes_audit(
     code = await new_code(client, auth_headers)
     resp = await link(client, code.lower(), ALICE_TG)  # case-insensitive
     assert resp.status_code == 200
-    assert resp.json() == {"display_name": "Alice", "language": "en", "timezone": "Asia/Seoul"}
+    assert resp.json() == {"display_name": "Alice", "language": "en", "timezone": "Asia/Seoul",
+                           "announcements_enabled": True}
     assert resp.headers["X-User-Language"] == "en"
 
     again = await link(client, code, BOB_TG)

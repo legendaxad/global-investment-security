@@ -3,6 +3,7 @@
 from functools import lru_cache
 from ipaddress import IPv4Network, IPv6Network, ip_network
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from cryptography.fernet import Fernet
 from pydantic import SecretStr, field_validator, model_validator
@@ -140,6 +141,34 @@ class Settings(BaseSettings):
     ADMIN_BOT_UNLOCK_MINUTES: int = 15
     ADMIN_BOT_MAX_FAILURES: int = 3
     ADMIN_ALERT_COOLDOWN_SECONDS: int = 3600  # at most one Telegram alert per issue per hour
+    # Instant Telegram messages to the superadmin, per type (access requests, lockouts and
+    # monitoring alerts are always on). Repeats of the same event are rate limited.
+    ADMIN_NOTIFY_SIGNUPS: bool = True  # a new account: name, email, language
+    ADMIN_NOTIFY_ADMIN_LOGINS: bool = True  # /admin unlocked on the website or in Telegram
+    ADMIN_NOTIFY_FAILED_LOGINS: bool = True  # FAILED_LOGIN_ALERT_THRESHOLD failures for one account or IP
+    ADMIN_NOTIFY_SIGNUP_CAP: bool = True  # the global sign-up cap was reached
+    FAILED_LOGIN_ALERT_THRESHOLD: int = 5  # within LOGIN_WINDOW_SECONDS (15 min)
+    ADMIN_SIGNUP_ALERT_COOLDOWN_SECONDS: int = 60  # same email: at most one sign-up message per minute
+    # Daily report to the superadmin's Telegram at this hour (0-23) in ADMIN_REPORT_TIMEZONE.
+    ADMIN_DAILY_REPORT: bool = True
+    ADMIN_DAILY_REPORT_HOUR: int = 9
+    ADMIN_REPORT_TIMEZONE: str = "Asia/Seoul"
+    # Announcements (/broadcast in the bot): to linked users who haven't turned them off.
+    BROADCAST_MAX_LENGTH: int = 1000
+    BROADCASTS_PER_DAY: int = 5
+    # Password reset links made by the superadmin (/user in the bot). No email is sent.
+    PASSWORD_RESET_HOURS: int = 24
+    ADMIN_CONFIRM_SECONDS: int = 300  # a pending [Confirm] button (bot) stays valid this long
+
+    # --- Sign-up protection (open registration) ---
+    # Cloudflare Turnstile on sign-up and /request-access. Both keys empty = no CAPTCHA (dev).
+    # The secret stays here (backend); the website gets only TURNSTILE_SITE_KEY.
+    TURNSTILE_SECRET_KEY: SecretStr | None = None
+    TURNSTILE_VERIFY_URL: str = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+    TURNSTILE_TIMEOUT_SECONDS: float = 5.0
+    SIGNUPS_PER_IP_PER_HOUR: int = 5  # sign-up attempts per IP (after the CAPTCHA)
+    SIGNUPS_GLOBAL_PER_HOUR: int = 50  # accounts created per hour, all IPs; then 429 + admin alert
+
     # Access requests (/request-access)
     ACCESS_REQUESTS_PER_IP_PER_HOUR: int = 3
     ACCESS_REQUESTS_PER_EMAIL_PER_DAY: int = 2
@@ -170,6 +199,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET", "SENTRY_DSN",
+        "TURNSTILE_SECRET_KEY",
         mode="before",
     )
     @classmethod
@@ -213,6 +243,19 @@ class Settings(BaseSettings):
             raise ValueError("TRUST_PROXY_HEADERS=true needs TRUSTED_PROXY_CIDRS (the internal network)")
         if self.DB_POOL_SIZE < 1 or self.DB_MAX_OVERFLOW < 0 or self.ARQ_MAX_JOBS < 1:
             raise ValueError("DB_POOL_SIZE and ARQ_MAX_JOBS must be at least 1, DB_MAX_OVERFLOW at least 0")
+        if self.ENV == "production" and self.registration_mode == "open" and self.TURNSTILE_SECRET_KEY is None:
+            raise ValueError(
+                "REGISTRATION_MODE=open in production needs TURNSTILE_SECRET_KEY (and the website's "
+                "TURNSTILE_SITE_KEY): see docs/DEPLOY.md, Turnstile"
+            )
+        if not 0 <= self.ADMIN_DAILY_REPORT_HOUR <= 23:
+            raise ValueError("ADMIN_DAILY_REPORT_HOUR must be between 0 and 23")
+        try:
+            ZoneInfo(self.ADMIN_REPORT_TIMEZONE)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("ADMIN_REPORT_TIMEZONE is not a known time zone (e.g. Asia/Seoul)") from exc
+        if self.SIGNUPS_PER_IP_PER_HOUR < 1 or self.SIGNUPS_GLOBAL_PER_HOUR < 1:
+            raise ValueError("SIGNUPS_PER_IP_PER_HOUR and SIGNUPS_GLOBAL_PER_HOUR must be at least 1")
         if not 1 <= self.TELEGRAM_MESSAGES_PER_SECOND < 25:
             raise ValueError("TELEGRAM_MESSAGES_PER_SECOND must be between 1 and 24")
         if self.TOTP_ENCRYPTION_KEY is not None:

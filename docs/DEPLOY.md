@@ -15,7 +15,8 @@ Contents: [This deployment](#this-deployment) · [Server](#1-server) ·
 [GitHub](#5-github) · [Certificates](#6-certificates) · [First deploy](#7-first-deploy-step-by-step) ·
 [Telegram webhook](#8-telegram-webhook) · [Backups](#9-backups) · [Monitoring](#10-monitoring) ·
 [Day-2 operations](#11-day-2-operations) · [Testing locally](#12-the-production-stack-on-your-machine) ·
-[Superadmin](#13-the-superadmin) · [Upgrading to v1.1.0](#14-upgrading-from-v100-to-v110)
+[Superadmin](#13-the-superadmin) · [Upgrading to v1.1.0](#14-upgrading-from-v100-to-v110) ·
+[Turnstile CAPTCHA](#15-turnstile-captcha-open-sign-up) · [Upgrading to v1.1.1](#16-upgrading-from-v110-to-v111)
 
 ---
 
@@ -29,7 +30,7 @@ Contents: [This deployment](#this-deployment) · [Server](#1-server) ·
 | Site | **https://legendaxad.org** (`www.legendaxad.org` redirects there) |
 | Folder | `/opt/gis`, owned by the `deploy` user (deploys log in as `deploy`) |
 | Profile | `STACK_SIZE=small`: the low-memory profile, [section 2](#2-memory-on-a-1-gb-server) |
-| Sign-up | `REGISTRATION_MODE=invite`: the free market data plans don't allow public use |
+| Sign-up | `REGISTRATION_MODE=open` from v1.1.1, behind Turnstile and sign-up limits ([section 15](#15-turnstile-captcha-open-sign-up)); `invite` before. Check the market data plans' terms first ([LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md)) |
 
 **Time zones:** the server clock is Asia/Seoul, so the cron lines below run in KST. The
 containers run in UTC: logs, the database and the worker's daily purge (03:30 UTC = 12:30 KST)
@@ -102,7 +103,7 @@ somewhat more on the VM's slower cores, still well under the baseline. Watch "CP
 | Postgres | tuned for 1 GB | `shared_buffers=64MB`, `max_connections=30`, `work_mem=2MB`, no parallel workers, no JIT, 4 TimescaleDB background workers (default 16), telemetry off |
 | Redis | `maxmemory 200mb` | `maxmemory 64mb` (still `noeviction`) |
 | Backend | 2 uvicorn workers, pool 5+10 | **1** uvicorn worker, pool 3+2 connections, `MALLOC_ARENA_MAX=2` |
-| Worker | pool 5+10, 10 jobs at once | pool 2+2, **3** jobs at once (enough for its 3 cron jobs) |
+| Worker | pool 5+10, 10 jobs at once | pool 2+2, **3** jobs at once (its 6 cron jobs are short and mostly not due; they queue) |
 | Web | Node default heap | `NODE_OPTIONS=--max-old-space-size=160`, health check every 30 s |
 | Limits | ~3 GB in total | 1.2 GB in total (a ceiling per container, not a reservation) |
 
@@ -132,7 +133,19 @@ The bot was measured A/B (v1.0.0 and v1.1.0 images, same harness, not connected 
 within 1 MiB of each other, so the table's 101 MiB still holds. **Total: ~350 idle, ~400 busy,
 highest sample about 445 MiB** (bot counted at its 128 MiB high).
 
-So the stack needs **about 350–450 MB**, under the 750 MB target. Ubuntu, dockerd/containerd
+**v1.1.1** (open sign-up with Turnstile, bot dashboard, daily report), measured the same way
+on 2026-12-11 (local Docker, the `docker stats` numbers of this machine run a little lower for
+nginx and redis than the table): idle backend 78, worker 65, web 50, db 53, nginx 7, redis 4 MiB.
+Busy (3 users plus anonymous pages for 3 minutes, ~3,700 successful requests, the rest Nginx
+429s, 33 open sign-ups through the CAPTCHA check): backend 81 (highest 157), worker 65 (123,
+during its health check), web 74 (87), db 62, nginx 7 (8), redis 4 (5). The backend's highest
+sample is a sign-up: Argon2 hashes with 64 MiB of memory, one at a time (the small profile has
+one uvicorn worker and hashing doesn't leave the event loop), so 224 MiB still has headroom.
+The daily report takes 0.08 s; the worker's highest sample while it ran was 91 MiB. The bot
+was measured A/B against v1.1.0 again: within 1 MiB. **Total: ~360 idle, ~400 busy, highest
+simultaneous sample about 495 MiB** (bot counted at its 128 MiB high).
+
+So the stack needs **about 350–500 MB**, under the 750 MB target. Ubuntu, dockerd/containerd
 and the Azure agent take roughly 250 MB more, which leaves a little free RAM and the 4 GB
 swap for spikes: a deploy's one-off `migrate` container (~100 MB), backups, image pulls.
 
@@ -201,7 +214,9 @@ GHCR_OWNER=<your GitHub user, lowercase>
 CONTACT_EMAIL=<a mailbox you read; shown on /privacy>
 LETSENCRYPT_EMAIL=<your email; certificate expiry warnings>
 STACK_SIZE=small
-REGISTRATION_MODE=invite
+REGISTRATION_MODE=invite   # or open, with the two Turnstile keys (section 15)
+TURNSTILE_SITE_KEY=<from Cloudflare; required for open>
+TURNSTILE_SECRET_KEY=<from Cloudflare; required for open>
 FINNHUB_API_KEY=<key>
 MASSIVE_API_KEY=<key>
 TELEGRAM_BOT_TOKEN=<the PRODUCTION bot's token>
@@ -216,7 +231,9 @@ dev bot completely.
 
 `check_env.py` refuses placeholders, short or reused secrets, an invalid Fernet key, a file
 other users can read, and any attempt to turn off `COOKIE_SECURE` or `TRUST_PROXY_HEADERS`. It
-warns about `REGISTRATION_MODE=open`, unencrypted backups and a missing off-site copy.
+refuses `REGISTRATION_MODE=open` without both Turnstile keys (or with Cloudflare's test keys),
+warns about `REGISTRATION_MODE=open` (data-plan terms), unencrypted backups and a missing
+off-site copy.
 
 **Copy `.env.prod` into your password manager now** (`cat .env.prod` once, on the server).
 `TOTP_ENCRYPTION_KEY` matters most: without it, 2FA secrets can't be decrypted. Then
@@ -692,6 +709,50 @@ Reject buttons), `/lock`. 3 wrong codes lock it for an hour. For anyone else the
 behave like unknown commands. New access requests arrive here as messages with Approve and
 Reject buttons; Approve replies with the sign-up link to send on.
 
+**Bot dashboard (v1.1.1).** Also after `/admin`, in your linked chat only:
+
+| Command | What it does |
+|---|---|
+| `/stats` | the daily report's numbers, now |
+| `/users` | all users, 8 per page, with ◀ ▶ buttons; tap one for details |
+| `/user <email>` | details (role, status, 2FA, Telegram linked yes/no, sessions, alerts, watchlists, last login) with **Disable**, **Enable**, **Revoke sessions** and **Reset link** buttons |
+| `/audit` | the last 20 audit events (event, time, account, IP; never the details) |
+| `/broadcast <text>` | shows a preview and the number of recipients; **Confirm** queues it |
+
+Every button that changes something asks again (**Confirm** / **Cancel**). The confirmation
+is a random one-time token kept in Redis for 5 minutes (`ADMIN_CONFIRM_SECONDS`), tied to
+your account; the backend checks it, so an old, forged or forwarded button does nothing.
+Each action writes an audit event (`admin_user_disabled`, `admin_sessions_revoked`,
+`admin_reset_link_created`, `admin_broadcast`, ...). You can't disable or reset yourself, and
+there is no reset for the superadmin (use `scripts/admin.sh` and your own Settings).
+
+*Reset link* makes a one-time link `https://<domain>/reset-password#token=...`, valid
+`PASSWORD_RESET_HOURS` (24), shown once in the chat: send it to the user yourself (the site
+sends no email). Opening it lets them set a new password, which logs them out everywhere.
+Making a new link cancels the older one. Only a hash of the token is stored.
+
+*Broadcast* goes to every active user with a linked Telegram who hasn't turned announcements
+off (`/notify_off` in the bot, or Settings → Telegram). Messages go through the normal
+notification queue at the usual rate; at most `BROADCASTS_PER_DAY` (5) a day, up to
+`BROADCAST_MAX_LENGTH` (1000) characters, sent as plain text.
+
+**Instant messages** (no `/admin` needed; to the superadmin's linked chat, each kind
+switchable in `.env.prod`):
+
+| Setting (default `true`) | Message | Repeats |
+|---|---|---|
+| `ADMIN_NOTIFY_SIGNUPS` | new sign-up: name, email, language | once per email per minute |
+| `ADMIN_NOTIFY_ADMIN_LOGINS` | `/admin` unlocked on the website or in the bot, with the IP | once per channel and IP per 10 min |
+| `ADMIN_NOTIFY_FAILED_LOGINS` | `FAILED_LOGIN_ALERT_THRESHOLD` (5) failed logins for one account or one IP within 15 min | once per account / IP per 15 min |
+| `ADMIN_NOTIFY_SIGNUP_CAP` | the site-wide sign-up cap was reached | once per hour |
+
+**Daily report** at `ADMIN_DAILY_REPORT_HOUR` (9) in `ADMIN_REPORT_TIMEZONE` (Asia/Seoul):
+new and active users (24 h / 7 d, by last login), alerts created and fired, Telegram links,
+notification failures, server memory / disk / swap, Redis use, the busiest minute of each
+data provider, days left on the certificate and the age of the last backup. It is sent once
+a day even if the worker restarts (`ADMIN_DAILY_REPORT=false` turns it off). Telegram user ids,
+password hashes and secrets never appear in any of these messages.
+
 ## 14. Upgrading from v1.0.0 to v1.1.0
 
 v1.1.0 adds one migration (superadmin role, admin password table, access requests; it only
@@ -705,3 +766,74 @@ Then on the server: promote yourself and set the admin password ([section 13](#1
 Nothing in `.env.prod` has to change (`ADMIN_BOT_UNLOCK` is optional, default `totp`);
 `python3 scripts/check_env.py .env.prod` still says OK. The existing certificate stays as it is;
 `renew_certs.sh` from cron keeps working with the root-owned files.
+
+## 15. Turnstile CAPTCHA (open sign-up)
+
+With `REGISTRATION_MODE=open` anyone can create an account, so v1.1.1 puts Cloudflare
+Turnstile in front of `/register` and `/request-access`. It is free and works without
+moving the domain's DNS to Cloudflare.
+
+1. In the Cloudflare dashboard: **Turnstile → Add widget**. Name it `legendaxad.org`, add the
+   hostname `legendaxad.org` (and `www.legendaxad.org`), mode **Managed**, no pre-clearance.
+2. Copy the **site key** and the **secret key** into `.env.prod`:
+
+   ```ini
+   REGISTRATION_MODE=open
+   TURNSTILE_SITE_KEY=0x4AAAA...      # public: goes to the browser
+   TURNSTILE_SECRET_KEY=0x4AAAA...    # secret: only the backend gets it
+   ```
+
+3. `python3 scripts/check_env.py .env.prod`: it refuses open sign-up without both keys, a key
+   that doesn't look like one, and Cloudflare's always-pass test keys. The backend refuses to
+   start in production with open sign-up and no secret key.
+4. Deploy (or `scripts/dc.sh up -d web backend worker` after editing `.env.prod`).
+
+How it works: the page loads `https://challenges.cloudflare.com/turnstile/v0/api.js`; the
+Content-Security-Policy allows that origin in `script-src` and `frame-src` only when
+`TURNSTILE_SITE_KEY` is set. The widget gives the form a one-time token; the backend sends it
+with the secret key and the visitor's IP to Cloudflare's `siteverify` and checks the result,
+the action (`register` or `access_request`) and, in production, the hostname. If Cloudflare
+can't be reached the sign-up is refused with "try again later" (fail closed), never let
+through. With both keys empty (development) there is no widget and no check.
+
+**Limits** on top of the existing ones (per-IP request limits, Nginx rate limits):
+
+| Setting | Default | When reached |
+|---|---:|---|
+| `SIGNUPS_PER_IP_PER_HOUR` | 5 | that IP gets 429 for the rest of the hour |
+| `SIGNUPS_GLOBAL_PER_HOUR` | 50 | everybody gets "sign-ups are paused" (429) for the rest of the hour; one `signup_cap_reached` audit event and a Telegram alert to the superadmin |
+
+Every attempt that passes the CAPTCHA counts toward the per-IP limit, whether or not an
+account is created (a taken email, a bad invite); a failed CAPTCHA is refused before that. If a real wave of sign-ups hits the
+cap, raise `SIGNUPS_GLOBAL_PER_HOUR` and restart the backend; if it's a bot attack, leave it
+(the cap is doing its job) and consider switching back to `REGISTRATION_MODE=invite`.
+
+**Invites in open mode:** the invite field and the admin **Invites** tab are hidden, and the
+home page no longer offers "Request access". Invite links still work (the code is marked as
+used), and the bot's `/invite` keeps working.
+
+**Testing on your machine:** Cloudflare's test keys `1x00000000000000000000AA` (site) and
+`1x0000000000000000000000000000000AA` (secret) always pass; `2x0000000000000000000000000000000AA`
+(secret) always fails. Put them in your dev `.env`, never in `.env.prod`.
+
+## 16. Upgrading from v1.1.0 to v1.1.1
+
+One migration (`a7c3e9d2b4f1`: a `password_reset_tokens` table, `users.announcements_enabled`
+defaulting to true, five new audit event values; it only adds things). Before deploying, add
+the new settings to `.env.prod` on the server ([section 15](#15-turnstile-captcha-open-sign-up),
+and the optional `ADMIN_*` settings in `.env.prod.example`), then check and deploy:
+
+```bash
+python3 scripts/check_env.py .env.prod              # on the server
+DEPLOY_HOST=52.141.2.114 SSH_KEY=~/.ssh/gis_deploy scripts/deploy.sh v1.1.1   # from the Mac
+```
+
+`deploy.sh` copies the new `docker-compose.prod.yml` (which passes `TURNSTILE_SITE_KEY` to the
+website). After it: open `/register` in a private window and check the Turnstile box appears,
+send yourself `/stats` in the bot after `/admin`, and look for the daily report the next
+morning at 09:00 KST.
+
+**Rolling back** to v1.1.0 works without reversing the migration (v1.1.0 ignores the new
+table and column). If you also run `alembic downgrade`, PostgreSQL keeps the five new
+`audit_event` values (they can't be removed), which is harmless. Set `REGISTRATION_MODE=invite`
+before rolling back: v1.1.0 has no CAPTCHA.

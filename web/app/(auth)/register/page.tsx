@@ -2,33 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { RegisterForm, type RegistrationMode } from "./register-form";
+import { RegisterForm } from "./register-form";
 import { Card } from "@/components/ui";
-import { callBackend } from "@/lib/server/backend";
+import { turnstileSiteKey } from "@/lib/server/config";
+import { registrationMode } from "@/lib/server/registration";
 
 // Asks the backend for the registration mode on every request.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("auth"))("registerTitle") };
-}
-
-const MODES: ReadonlyArray<RegistrationMode | "closed"> = ["open", "invite", "closed"];
-
-/** REGISTRATION_MODE from the backend. If it can't be read, show the invite field: the
- * backend decides anyway, and asking for a code is the safe guess for production. */
-async function registrationMode(): Promise<RegistrationMode | "closed"> {
-  try {
-    const response = await callBackend({ method: "GET", path: "auth/registration" });
-    if (response.ok) {
-      const { mode } = (await response.json()) as { mode?: unknown };
-      const known = MODES.find((m) => m === mode);
-      if (known) return known;
-    }
-  } catch {
-    // fall through
-  }
-  return "invite";
 }
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -57,5 +40,5 @@ export default async function RegisterPage({ searchParams }: { searchParams: SP 
   const invite = (await searchParams).invite;
   // A sign-up link from `app.scripts.invites` carries the code: /register?invite=XXXX-...
   const initialInvite = typeof invite === "string" ? invite.slice(0, 40) : "";
-  return <RegisterForm mode={mode} initialInvite={initialInvite} />;
+  return <RegisterForm mode={mode} initialInvite={initialInvite} siteKey={turnstileSiteKey()} />;
 }

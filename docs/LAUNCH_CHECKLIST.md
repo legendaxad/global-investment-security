@@ -25,6 +25,10 @@ Read in December 2026; re-read before launch, because terms change.
 * Check `FINNHUB_CALLS_PER_MINUTE` / `MASSIVE_CALLS_PER_MINUTE` against the paid plans' limits.
 * [ ] Until the licences are in place: `REGISTRATION_MODE=invite` (or `closed`), and invite
       only people the personal-use terms can cover. Never `open`. `check_env.py` warns about `open`.
+* [ ] Once the licences allow public use and you switch to `REGISTRATION_MODE=open` (v1.1.1):
+      both Turnstile keys set (DEPLOY.md section 15), `check_env.py` OK, a test sign-up in a
+      private window shows the Turnstile box, and the superadmin's Telegram receives the
+      "New sign-up" message. Decide `SIGNUPS_GLOBAL_PER_HOUR` for your launch traffic.
 
 ## 2. Legal pages and contact
 

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Response, status
 
 from app.api.deps import Client, CurrentUser, DbSession, RedisClient
 from app.schemas.auth import DeleteAccountRequest, UserOut, UserUpdate
+from app.services import admin_bot
 from app.services.account import delete_account
 from app.services.users import update_profile
 
@@ -18,10 +19,13 @@ async def read_me(user: CurrentUser) -> UserOut:
 
 @router.patch("/me", response_model=UserOut)
 async def update_me(data: UserUpdate, user: CurrentUser, db: DbSession) -> UserOut:
-    """Update display name, language and/or timezone (an IANA zone such as Asia/Seoul)."""
+    """Update display name, language, timezone (an IANA zone such as Asia/Seoul) and/or
+    whether to get announcements on Telegram."""
     user = await update_profile(
         db, user, display_name=data.display_name, language=data.language, timezone=data.timezone
     )
+    if data.announcements_enabled is not None:
+        user = await admin_bot.set_announcements(db, user, data.announcements_enabled, channel="web")
     return UserOut.model_validate(user)
 
 

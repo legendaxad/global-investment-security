@@ -25,6 +25,9 @@ DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 RefreshTokenStr = Annotated[str, StringConstraints(min_length=20, max_length=256)]
 
 
+CaptchaToken = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2048)]
+
+
 class RegisterRequest(BaseModel):
     """New account details."""
 
@@ -36,6 +39,8 @@ class RegisterRequest(BaseModel):
     language: Language = Language.en
     # Required when REGISTRATION_MODE=invite, ignored otherwise.
     invite_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    # Cloudflare Turnstile token; required when TURNSTILE_SECRET_KEY is set.
+    captcha_token: CaptchaToken | None = None
 
     @model_validator(mode="after")
     def _password_not_email(self) -> "RegisterRequest":
@@ -43,6 +48,16 @@ class RegisterRequest(BaseModel):
         if self.password.strip().lower() == str(self.email).lower():
             raise ValueError("Password must not be the same as the email address")
         return self
+
+
+class PasswordResetRequest(BaseModel):
+    """POST /auth/password-reset: the token from a reset link and the new password."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=100,
+                                            pattern=r"^[A-Za-z0-9_-]+$")]
+    password: Password
 
 
 class RegistrationInfo(BaseModel):
@@ -144,6 +159,7 @@ class UserOut(BaseModel):
     timezone: str
     is_2fa_enabled: bool
     telegram_linked: bool = False
+    announcements_enabled: bool = True
     email_verified_at: datetime | None
     created_at: datetime
     # Only present (true) for the superadmin, so the site can show the Admin link; a normal
@@ -158,7 +174,7 @@ class UserOut(BaseModel):
             return {
                 field: getattr(value, field)
                 for field in ("id", "email", "display_name", "language", "timezone", "is_2fa_enabled",
-                              "email_verified_at", "created_at")
+                              "announcements_enabled", "email_verified_at", "created_at")
             } | {
                 "telegram_linked": value.telegram_id is not None,
                 "is_superadmin": getattr(value, "role", None) == "superadmin",
@@ -195,6 +211,8 @@ class UserUpdate(BaseModel):
     display_name: DisplayName | None = None
     language: Language | None = None
     timezone: Timezone | None = None
+    # Announcements from the site on Telegram (the bot's /notify_off and /notify_on).
+    announcements_enabled: bool | None = None
 
 
 class DeleteAccountRequest(BaseModel):

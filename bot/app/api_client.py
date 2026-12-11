@@ -22,12 +22,18 @@ from app.models import (
     AddedStock,
     AdminInvite,
     AdminState,
+    AdminUserDetail,
     Alert,
     ApprovedRequest,
+    AuditItem,
     Condition,
+    Confirmed,
     LinkedUser,
     Overview,
+    Prepared,
     Quote,
+    Stats,
+    UsersPage,
     Watchlist,
 )
 
@@ -211,6 +217,10 @@ class BackendClient:
             LinkedUser, "PUT", "/language", endpoint="language", telegram_id=telegram_id, json={"language": language}
         )
 
+    async def set_announcements(self, telegram_id: int, enabled: bool) -> ApiResult[LinkedUser]:
+        return await self._get(LinkedUser, "PUT", "/announcements", endpoint="announcements",
+                               telegram_id=telegram_id, json={"enabled": enabled})
+
     # --- market data -----------------------------------------------------------------------
 
     async def quote(self, telegram_id: int, symbol: str) -> ApiResult[Quote]:
@@ -308,6 +318,49 @@ class BackendClient:
     async def admin_reject(self, telegram_id: int, request_id: str) -> ApiResult[AccessRequestView]:
         return await self._get(AccessRequestView, "POST", f"/admin/requests/{urlquote(request_id, safe='')}/reject",
                                endpoint="admin_reject", telegram_id=telegram_id)
+
+
+    # --- superadmin dashboard (v1.1.1). Emails go in JSON bodies, never in a path. -------------
+
+    async def admin_stats(self, telegram_id: int) -> ApiResult[Stats]:
+        return await self._get(Stats, "GET", "/admin/stats", endpoint="admin_stats", telegram_id=telegram_id)
+
+    async def admin_users(self, telegram_id: int, page: int = 1) -> ApiResult[UsersPage]:
+        return await self._get(UsersPage, "GET", "/admin/users", endpoint="admin_users", telegram_id=telegram_id,
+                               params={"page": page})
+
+    async def admin_user_lookup(self, telegram_id: int, email: str) -> ApiResult[AdminUserDetail]:
+        return await self._get(AdminUserDetail, "POST", "/admin/users/lookup", endpoint="admin_user_lookup",
+                               telegram_id=telegram_id, json={"email": email})
+
+    async def admin_user(self, telegram_id: int, user_id: str) -> ApiResult[AdminUserDetail]:
+        return await self._get(AdminUserDetail, "GET", f"/admin/users/{urlquote(user_id, safe='')}",
+                               endpoint="admin_user", telegram_id=telegram_id)
+
+    async def admin_prepare(self, telegram_id: int, user_id: str, action: str) -> ApiResult[Prepared]:
+        return await self._get(Prepared, "POST", f"/admin/users/{urlquote(user_id, safe='')}/prepare",
+                               endpoint="admin_prepare", telegram_id=telegram_id, json={"action": action})
+
+    async def admin_prepare_broadcast(self, telegram_id: int, text: str) -> ApiResult[Prepared]:
+        return await self._get(Prepared, "POST", "/admin/broadcast/prepare", endpoint="admin_broadcast_prepare",
+                               telegram_id=telegram_id, json={"text": text})
+
+    async def admin_confirm(self, telegram_id: int, token: str) -> ApiResult[Confirmed]:
+        return await self._get(Confirmed, "POST", f"/admin/confirm/{urlquote(token, safe='')}",
+                               endpoint="admin_confirm", telegram_id=telegram_id)
+
+    async def admin_cancel(self, telegram_id: int, token: str) -> ApiResult[None]:
+        return await self._send("POST", f"/admin/confirm/{urlquote(token, safe='')}/cancel",
+                                endpoint="admin_cancel", telegram_id=telegram_id)
+
+    async def admin_audit(self, telegram_id: int, limit: int = 15) -> ApiResult[list[AuditItem]]:
+        result = await self._get(_AuditBody, "GET", "/admin/audit", endpoint="admin_audit", telegram_id=telegram_id,
+                                 params={"limit": limit})
+        return ApiResult(result.data.items, result.prefs)
+
+
+class _AuditBody(BaseModel):
+    items: list[AuditItem]
 
 
 class _AlertsBody(BaseModel):

@@ -42,7 +42,8 @@ router = APIRouter(
 
 
 def _session_out(state: admin_auth.AdminState) -> AdminSessionOut:
-    return AdminSessionOut(**state.__dict__, session_minutes=settings.ADMIN_SESSION_MINUTES)
+    return AdminSessionOut(**state.__dict__, session_minutes=settings.ADMIN_SESSION_MINUTES,
+                           registration_mode=settings.registration_mode)
 
 
 # --- admin session ---------------------------------------------------------------------------

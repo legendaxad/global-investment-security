@@ -108,6 +108,23 @@ account, so the form can't be used to find accounts. The superadmin sees "has an
 `/admin`, never the visitor. Text from requests is HTML-escaped before it goes into the
 Telegram message.
 
+## Open registration (v1.1.1)
+
+`REGISTRATION_MODE=open` lets anyone create an account. What that exposes, and what limits it:
+
+| Risk | Mitigation | What remains |
+|---|---|---|
+| Scripted mass sign-up (spam accounts, resource use) | Cloudflare **Turnstile** on `/register` and `/request-access`, verified **server-side** (secret key, visitor IP, expected action, hostname in production); one token works once. Fails **closed**: if Cloudflare can't be reached, sign-ups get 503, never a pass. The backend refuses to start in production with open sign-up and no secret key; `check_env.py` refuses missing keys and Cloudflare's always-pass test keys | CAPTCHA-solving services and humans paid to sign up still get through, at a cost |
+| One source creating many accounts | `SIGNUPS_PER_IP_PER_HOUR` (5) on top of Nginx's 10 requests/minute per IP on `/api/auth/`; every attempt past the CAPTCHA counts, successful or not | Many IPs (botnets, rotating proxies) are only stopped by the global cap |
+| A distributed wave | `SIGNUPS_GLOBAL_PER_HOUR` (50): after that **everyone** gets "sign-ups are paused" (429) for the rest of the hour; one `signup_cap_reached` audit event and a Telegram alert | Real users are locked out of sign-up during a wave (by design: availability of sign-up is traded for the rest of the service) |
+| Memory exhaustion by password hashing (Argon2, 64 MiB each) | Hashes run one at a time per backend process (synchronously on the event loop; the small profile has one process), so a flood costs CPU and latency, not memory; the sign-up limits bound how many happen | A login/sign-up flood slows everybody's requests on the 2-vCPU server |
+| Account enumeration through sign-up | Taken emails get a generic 409 "can't be used to register"; in open mode this does reveal that an address has an account (as on most sites). Login, access requests and password reset never reveal it | Use `invite` mode if enumeration matters more than open sign-up |
+| Free data plan terms | Not a technical control: Finnhub's and Massive's free plans are for personal use, and `check_env.py` warns about open sign-up. Check the plans' terms (or upgrade) before opening sign-up ([LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md)) | Your responsibility |
+| Superadmin blind to abuse | Instant Telegram messages for each new sign-up (name, email, language), for 5+ failed logins per account or IP in 15 minutes, for admin logins and for the cap; a daily report of new and active users | Messages are rate-limited per kind, so a long attack shows up as one message per cooldown, not one per event |
+
+Invite codes keep working in open mode (a code in the link is still used up and audited), and
+switching back to `invite` or `closed` takes effect at the next backend restart.
+
 ## Two-factor authentication
 
 TOTP (RFC 6238, 30 s, ±1 step). The secret is encrypted with Fernet. A code can't be reused,
@@ -129,6 +146,8 @@ service's status. What it protects against, and how:
 | Finding the admin area | For anyone but the superadmin (logged out, normal user, disabled account, bad token) `/admin`, `/admin/*` and `/api/v1/admin/*` answer exactly like an unknown URL: same 404 page, same `{"detail":"Not Found"}`, also for wrong methods and malformed bodies. The page gate is in `proxy.ts` (a rewrite to the 404 page, no redirect to login) and again in the admin layout, server-side. Non-admin attempts are audited (`admin_access_denied`, at most once per 10 minutes per user). The admin nav link is rendered only for the superadmin; robots are told not to index |
 | Stolen Telegram account / phone | Admin commands work only from the superadmin's linked Telegram account, and only after `/admin` + a TOTP code (or the admin password, `ADMIN_BOT_UNLOCK=password`). The bot deletes that message immediately and never logs it. 15 minutes, fixed; 3 failures lock it for an hour (audited). Buttons (Approve/Reject) are checked against the unlock on the backend, so an old message's button does nothing once locked. For anyone else the commands behave like unknown commands |
 | Abuse of an unlocked session | 60 admin API requests per minute; every action is audited with IP and user agent; the superadmin can't disable their own account. Admin views never contain password hashes, TOTP secrets, recovery codes or Telegram ids |
+| Abuse of the bot dashboard (v1.1.1) | `/stats`, `/users`, `/user`, `/audit` and `/broadcast` exist only after the bot unlock above, in the superadmin's linked chat. Every change (Disable, Enable, Revoke sessions, Reset link, Broadcast) needs a second tap on **Confirm**: the backend issues a random one-time token (Redis, 5 minutes, bound to the superadmin's id, consumed with GETDEL) and the button carries only that token, so callback data can't name a user or an action; a forged, replayed, expired or forwarded button gets "expired". All callback data is also matched against strict patterns in the bot and re-checked on the backend. Each action is audited. The dashboard never shows password hashes, secrets or Telegram ids, and `/audit` shows events without their details. Broadcasts: preview first, at most 5 a day, ≤ 1000 characters, sent as escaped plain text only to linked users who haven't opted out (`/notify_off`, Settings) |
+| Password reset links (v1.1.1) | Made only by the superadmin from the bot, for one user (never the superadmin). 256-bit random token, only its SHA-256 hash stored; valid 24 hours, single use, a new link cancels the old one; in the URL **fragment** (`#token=`), so it isn't sent to the server in the page request or written to access logs, and the page removes it from the address bar. Using it revokes all of that user's sessions. 10 attempts per IP per hour. Audited (`admin_reset_link_created`, `password_reset`). The superadmin sends the link to the user out of band: anyone who gets the link before it is used can take the account |
 | Monitoring as an attack path | No Docker socket is mounted anywhere. Status comes from heartbeats in Redis, the database, `/proc` and a read-only `state/` folder (certificate copy without key, backup summary) |
 
 Not covered: someone with a shell on the server can promote themselves (they can read
@@ -160,6 +179,8 @@ deleted data leaves them within about 5 weeks (stated on `/privacy`).
 ## Known limitations
 
 * No email verification or password-reset-by-email yet (needs an email provider: Part B).
+  Until then, the superadmin makes reset links in the bot and sends them by hand; sign-up
+  doesn't prove that the email belongs to the person.
 * Each deploy restarts the web container for a few seconds (no blue/green yet).
 * Rate limits are per IP address, so users behind a shared address (CGNAT, offices) share them.
 * The CSP allows `style-src 'unsafe-inline'` (Tailwind/runtime styles).

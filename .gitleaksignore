@@ -5,3 +5,4 @@
 07f0a53cf425ac7312f392bbaafb88975124b403:backend/tests/conftest.py:generic-api-key:16
 76c8ffdb76e2dc877805119eb1a06071b20a2041:backend/tests/conftest.py:generic-api-key:11
 07f0a53cf425ac7312f392bbaafb88975124b403:backend/tests/test_providers.py:generic-api-key:20
+c4d4777d86143736fbc760fd464ca5823b190583:bot/tests/test_admin_dashboard.py:generic-api-key:22

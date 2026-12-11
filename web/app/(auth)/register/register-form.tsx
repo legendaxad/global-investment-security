@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { PasswordInput } from "@/components/password-input";
+import { Turnstile } from "@/components/turnstile";
 import { Button, Card, ErrorBox, Field, Input, describedBy } from "@/components/ui";
 import { request } from "@/lib/api";
 import { inviteRegisterSchema, registerSchema } from "@/lib/schemas";
@@ -14,12 +15,24 @@ import { zodResolver } from "@/lib/zod-resolver";
 
 export type RegistrationMode = "open" | "invite";
 
-export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: RegistrationMode; initialInvite?: string }) {
+export function RegisterForm({
+  mode = "open",
+  initialInvite = "",
+  siteKey = null,
+}: {
+  mode?: RegistrationMode;
+  initialInvite?: string;
+  /** TURNSTILE_SITE_KEY; null in development, where the backend skips the check too. */
+  siteKey?: string | null;
+}) {
   const invite = mode === "invite";
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
   const [error, setError] = useState<unknown>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  // Bumped after a failed submit: the widget mounts again for a fresh, single-use token.
+  const [captchaRound, setCaptchaRound] = useState(0);
   const {
     register,
     handleSubmit,
@@ -32,12 +45,23 @@ export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: Reg
   const onSubmit = handleSubmit(async ({ email, display_name, password, invite_code }) => {
     setError(null);
     // Open sign-up still sends a code that came in a link, so the invite shows as used.
-    const body = { email, display_name, password, language: locale, ...(invite_code ? { invite_code } : {}) };
+    const body = {
+      email,
+      display_name,
+      password,
+      language: locale,
+      ...(invite_code ? { invite_code } : {}),
+      ...(captcha ? { captcha_token: captcha } : {}),
+    };
     try {
       await request("/api/auth/register", { method: "POST", body });
       router.push("/login?registered=1");
     } catch (e) {
       setError(e);
+      if (siteKey) {
+        setCaptcha(null);
+        setCaptchaRound((n) => n + 1);
+      }
     }
   });
 
@@ -84,7 +108,8 @@ export function RegisterForm({ mode = "open", initialInvite = "" }: { mode?: Reg
         <Field id="confirm" label={t("confirmPassword")} error={errors.confirm?.message}>
           <PasswordInput {...register("confirm")} {...describedBy("confirm", errors.confirm?.message)} autoComplete="new-password" />
         </Field>
-        <Button type="submit" className="w-full" loading={isSubmitting}>
+        {siteKey && <Turnstile key={captchaRound} siteKey={siteKey} action="register" onToken={setCaptcha} />}
+        <Button type="submit" className="w-full" loading={isSubmitting} disabled={Boolean(siteKey) && !captcha}>
           {isSubmitting ? t("registering") : t("registerButton")}
         </Button>
       </form>
