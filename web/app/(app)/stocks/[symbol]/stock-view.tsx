@@ -8,19 +8,22 @@ import { useState } from "react";
 
 import { AddToWatchlist } from "@/components/add-to-watchlist";
 import { AlertForm } from "@/components/alert-form";
+import { PaperTicket } from "@/components/paper-ticket";
 import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
 import { StockChart } from "@/components/stock-chart";
 import { Card, CardTitle, EmptyState, ErrorBox, Skeleton, cx } from "@/components/ui";
 import { ApiError, api, seg } from "@/lib/api";
 import { IMAGE_HOSTS } from "@/lib/csp";
 import { formatChange, formatCompact, formatDate, formatDateTime, formatNumber, formatPercent, formatPrice } from "@/lib/format";
-import { useTimeZone } from "@/lib/hooks";
+import { useMe, useTimeZone } from "@/lib/hooks";
 import { CHART_RANGES, type CandlesResponse, type ChartRange, type QuoteResponse, type StockDetail } from "@/lib/types";
 
 const QUOTE_REFRESH_MS = 30_000;
 
 export function StockView({ symbol }: { symbol: string }) {
   const t = useTranslations("stock");
+  const tp = useTranslations("paper");
+  const { data: me } = useMe();
   const detail = useQuery({ queryKey: ["stock", symbol], queryFn: () => api<StockDetail>(`stocks/${seg(symbol)}`), staleTime: 10 * 60_000 });
 
   if (detail.isError && detail.error instanceof ApiError && detail.error.status === 404) {
@@ -55,6 +58,12 @@ export function StockView({ symbol }: { symbol: string }) {
           <AlertForm symbol={symbol} />
         </Card>
       </div>
+      {me?.paper_trading && (
+        <Card aria-labelledby="paper-ticket">
+          <CardTitle id="paper-ticket">{tp("ticketTitle")}</CardTitle>
+          <PaperTicket symbol={symbol} />
+        </Card>
+      )}
       <p className="text-xs text-slate-500 dark:text-slate-400">{t("watchOnlyNote")}</p>
     </div>
   );

@@ -14,7 +14,7 @@ function keys(tree: Tree, prefix = ""): string[] {
   return Object.entries(tree).flatMap(([k, v]) => (typeof v === "string" ? [`${prefix}${k}`] : keys(v, `${prefix}${k}.`)));
 }
 
-const ARGS = { name: "X", count: 3, symbol: "AAPL", price: "$1", change: "+1", pct: "1%", threshold: "$2", changePct: "+1%", query: "q", time: "t", page: "p", current: "c", range: "1Y", value: "v", summary: "s", direction: "up", date: "d", email: (c: unknown) => c, minutes: 5, seconds: "07", pages: 4, who: "w" };
+const ARGS = { name: "X", count: 3, symbol: "AAPL", price: "$1", change: "+1", pct: "1%", threshold: "$2", changePct: "+1%", query: "q", time: "t", page: "p", current: "c", range: "1Y", value: "v", summary: "s", direction: "up", date: "d", email: (c: unknown) => c, minutes: 5, seconds: "07", pages: 4, who: "w", action: "Bought", qty: "2", amount: "$2", fee: "$1", pnl: "+$1", side: "buy", reason: "r", cash: "$100", delay: 15, rate: 0.1, min: "$1" };
 
 describe("message catalogs", () => {
   it.each([["uz", uz], ["ko", ko], ["ru", ru]])("%s has exactly the English keys", (_, catalog) => {

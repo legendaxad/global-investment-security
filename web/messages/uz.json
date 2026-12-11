@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Global Investment & Security",
-    "description": "AQSH aksiyalarini kechiktirilgan bozor ma’lumotlari, kuzatuv ro‘yxatlari va narx ogohlantirishlari bilan kuzating va tahlil qiling. Faqat kuzatish: savdo yo‘q."
+    "description": "AQSH aksiyalarini kechiktirilgan bozor ma’lumotlari, kuzatuv ro‘yxatlari va narx ogohlantirishlari bilan kuzating va tahlil qiling, virtual pul simulyatorida mashq qiling. Haqiqiy savdo yo‘q."
   },
   "common": {
     "appName": "Global Investment & Security",
@@ -46,7 +46,7 @@
     "goHome": "Bosh sahifaga o‘tish",
     "somethingWrong": "Nimadir noto‘g‘ri ketdi",
     "chartBy": "Grafiklar:",
-    "watchOnly": "Faqat kuzatish va tahlil. Savdo yo‘q."
+    "watchOnly": "Haqiqiy savdo yo‘q. Faqat virtual pul simulyatori."
   },
   "nav": {
     "main": "Asosiy menyu",
@@ -69,17 +69,18 @@
     "themeLight": "Yorug‘ mavzu",
     "themeDark": "Qorong‘i mavzu",
     "switchTheme": "Mavzu: {current}. Mavzuni almashtirish",
-    "admin": "Admin"
+    "admin": "Admin",
+    "paper": "Virtual savdo"
   },
   "landing": {
-    "eyebrow": "Kuzating va tahlil qiling. Hech qachon savdo qilmang.",
+    "eyebrow": "Kuzating, tahlil qiling va mashq qiling. Hech qachon haqiqiy savdo yo‘q.",
     "title": "AQSH bozorini xotirjam va xavfsiz kuzating",
     "subtitle": "NASDAQ va NYSE aksiyalarini qidiring, grafiklar va asosiy ko‘rsatkichlarni o‘rganing, kuzatuv ro‘yxatlarini yuriting va Telegram’da narx ogohlantirishlarini oling: English, O‘zbekcha, 한국어 va Русский tillarida.",
     "ctaRegister": "Bepul hisob yaratish",
     "ctaLogin": "Kirish",
     "ctaDashboard": "Bosh panelni ochish",
     "principleTitle": "Bizning tamoyilimiz",
-    "principleText": "Bu platforma faqat kuzatish va tahlil qilish uchun. Sotib olish yoki sotish tugmalari, buyurtmalar va brokerlik funksiyalari yo‘q. Bozor ma’lumotlari kechiktirilgan va bu yerdagi hamma narsa ta’limiy ma’lumot, moliyaviy maslahat emas.",
+    "principleText": "Haqiqiy savdo yo‘q. Faqat virtual pul simulyatori. Depozit, sovrin va haqiqiy pul hech qachon yo‘q. Bozor ma’lumotlari kechiktirilgan va bu yerdagi hamma narsa ta’limiy ma’lumot, moliyaviy maslahat emas.",
     "featuresTitle": "Nimalar qila olasiz",
     "f1Title": "Bozor sharhi",
     "f1Text": "S&P 500, Nasdaq-100 va Dow Jones bir qarashda, hamda o‘z kuzatuv ro‘yxatlaringiz.",
@@ -94,8 +95,8 @@
     "s2Text": "Sessiyalar serverimizdagi httpOnly cookie’larda saqlanadi. Local storage’da hech qanday maxfiy narsa saqlanmaydi.",
     "s3Title": "Qat’iy brauzer himoyalari",
     "s3Text": "Har bir sahifada Content Security Policy, CSRF tekshiruvlari va freymga joylashtirishga qarshi sarlavhalar.",
-    "s4Title": "Savdo yo‘q, to‘lov ma’lumotlari yo‘q",
-    "s4Text": "Biz hech qachon brokerlik hisobiga kirish yoki karta raqamini so‘ramaymiz, chunki ular bizga kerak emas.",
+    "s4Title": "Haqiqiy pul yo‘q, to‘lov ma’lumotlari yo‘q",
+    "s4Text": "Virtual savdo simulyatori faqat virtual puldan foydalanadi. Biz hech qachon brokerlik hisobiga kirish, depozit yoki karta raqamini so‘ramaymiz, chunki ular bizga kerak emas.",
     "ctaRequestAccess": "Kirish so‘rash"
   },
   "auth": {
@@ -111,7 +112,7 @@
     "noAccount": "Hali hisobingiz yo‘qmi?",
     "registerLink": "Ro‘yxatdan o‘ting",
     "registerTitle": "Hisob yarating",
-    "registerSubtitle": "Bepul. Faqat kuzatish va tahlil.",
+    "registerSubtitle": "Bepul. Haqiqiy savdo yo‘q, faqat virtual pul.",
     "registerButton": "Hisob yaratish",
     "registering": "Hisob yaratilmoqda…",
     "haveAccount": "Hisobingiz bormi?",
@@ -140,8 +141,16 @@
     "resetButton": "Yangi parolni saqlash",
     "resetting": "Saqlanmoqda…",
     "resetDone": "Parolingiz o‘zgartirildi. Iltimos, kiring.",
-    "resetMissing": "Bu sahifa uchun admin yuborgan havola kerak. To‘liq havolani qayta oching.",
-    "newPassword": "Yangi parol"
+    "resetMissing": "Bu sahifa sizga kelgan to‘liq tiklash havolasini talab qiladi. Havolani qayta oching.",
+    "newPassword": "Yangi parol",
+    "forgotLink": "Parolni unutdingizmi?",
+    "forgotTitle": "Parolni tiklash",
+    "forgotSubtitle": "Hisobingiz emailini kiriting. Hisob mavjud bo‘lsa va Telegram ulangan bo‘lsa, Telegram chatingizga bir martalik tiklash havolasini yuboramiz.",
+    "forgotButton": "Tiklash havolasini yuborish",
+    "forgotSending": "Yuborilmoqda…",
+    "forgotDone": "Agar bu emailga ega hisob mavjud bo‘lsa va Telegram ulangan bo‘lsa, tiklash havolasi Telegram chatingizga yuborilmoqda. U bir marta ishlaydi va 15 daqiqada eskiradi.",
+    "forgotNoTelegram": "Telegram ulanmaganmi? Tiklash havolasini sayt administratoridan so‘rang.",
+    "backToLogin": "Kirishga qaytish"
   },
   "validation": {
     "required": "Bu maydon to‘ldirilishi shart.",
@@ -203,7 +212,20 @@
     "captcha_unavailable": "Xavfsizlik tekshiruvi hozir ishlamayapti. Bir necha daqiqadan so‘ng urinib ko‘ring.",
     "signups_paused": "Talab yuqoriligi sababli ro‘yxatdan o‘tish vaqtincha to‘xtatildi. Keyinroq urinib ko‘ring.",
     "reset_invalid": "Bu tiklash havolasi noto‘g‘ri, ishlatilgan yoki muddati o‘tgan. Admindan yangisini so‘rang.",
-    "password_is_email": "Parol email manzilingiz bilan bir xil bo‘lmasligi kerak."
+    "password_is_email": "Parol email manzilingiz bilan bir xil bo‘lmasligi kerak.",
+    "paper_disabled": "Virtual savdo hozircha mavjud emas.",
+    "paper_us_only": "Virtual savdo faqat AQSH aksiyalarini qo‘llab-quvvatlaydi.",
+    "paper_no_quote": "Bu aksiya uchun joriy narx yo‘q. Bir daqiqadan keyin qayta urinib ko‘ring.",
+    "paper_bad_qty": "Aksiyalar sonini butun son bilan kiriting.",
+    "paper_conflict": "Portfelingiz o‘zgardi. Sahifani yangilab, qayta urinib ko‘ring.",
+    "paper_daily_limit": "Bugungi simulyatsiya buyurtmalari chegarasiga yetdingiz.",
+    "paper_pending_limit": "Kutilayotgan buyurtmalar juda ko‘p. Bajarilishini kuting yoki ba’zilarini bekor qiling.",
+    "paper_position_limit": "Sizda turli aksiyalarning maksimal soni bor.",
+    "paper_insufficient_cash": "Bu buyurtma uchun virtual pul yetarli emas (komissiya va narx zaxirasi bilan).",
+    "paper_insufficient_shares": "Sotish uchun yetarli bo‘sh aksiyalaringiz yo‘q.",
+    "paper_order_not_found": "Buyurtma topilmadi.",
+    "paper_order_not_pending": "Bu buyurtma endi kutilmayapti.",
+    "paper_reset_limit": "Bu 30 kunlik davrda portfelni qayta boshlash qolmadi."
   },
   "dashboard": {
     "title": "Bosh panel",
@@ -258,7 +280,7 @@
     "createListFirst": "Avval kuzatuv ro‘yxatini yarating.",
     "createList": "Kuzatuv ro‘yxati yaratish",
     "createAlert": "Ogohlantirish yaratish",
-    "watchOnlyNote": "Faqat kuzatish: bu platformada savdo yo‘q.",
+    "watchOnlyNote": "Haqiqiy savdo yo‘q: virtual buyurtmalar faqat virtual puldan foydalanadi.",
     "backToSearch": "Qidiruvga qaytish",
     "defaultListName": "Mening ro‘yxatim",
     "newListName": "Yangi ro‘yxat nomi",
@@ -422,7 +444,7 @@
     "lastUpdated": "Oxirgi yangilanish: {date}",
     "contact": "Savollar: <email></email>",
     "privacyTitle": "Maxfiylik siyosati",
-    "privacyIntro": "Global Investment & Security — AQSh aksiyalarini kuzatish va tahlil qilish xizmati. Biz faqat hisobingiz ishlashi uchun kerakli ma’lumotlarni yig‘amiz va ularni hech qachon sotmaymiz.",
+    "privacyIntro": "Global Investment & Security — AQSH aksiyalarini kuzatish va tahlil qilish xizmati, virtual pul simulyatori bilan. Biz faqat hisobingiz ishlashi uchun kerakli ma’lumotlarni yig‘amiz va ularni hech qachon sotmaymiz.",
     "privacySections": {
       "s1": {
         "h": "Nimalarni saqlaymiz",
@@ -443,14 +465,18 @@
       "s5": {
         "h": "Sizning tanlovingiz",
         "p": "Sozlamalarda profilni o‘zgartirish, 2FA ni yoqish yoki o‘chirish, Telegramni uzish va hisobni istalgan vaqtda o‘chirish mumkin. O‘chirish shaxsiy ma’lumotlarni darhol olib tashlaydi; anonim xavfsizlik jurnallari muddati tugaguncha qoladi. Zaxira nusxalar 5 hafta ichida yangilanadi."
+      },
+      "s6": {
+        "h": "Virtual savdo va parolni tiklash",
+        "p": "Simulyatordan foydalansangiz, virtual portfelingiz, buyurtmalar, pozitsiyalar va pul tarixini saqlaymiz; arxivlangan portfel hisobingizni o‘chirguningizcha saqlanadi. Parolni tiklashni so‘rasangiz, so‘rovni (vaqt, IP manzil, brauzer nomi) qayd etamiz va faqat hisobingizga Telegram ulangan bo‘lsa, o‘sha Telegram chatiga bir martalik havola yuboramiz. Biz hech qachon email uchun hisob bor-yo‘qligini aytmaymiz."
       }
     },
     "termsTitle": "Foydalanish shartlari",
     "termsIntro": "Xizmatdan foydalanib, siz ushbu shartlarga rozilik bildirasiz.",
     "termsSections": {
       "s1": {
-        "h": "Faqat kuzatish va tahlil",
-        "p": "Xizmat bozor ma’lumotlari, grafiklar, kuzatuv ro‘yxatlari va narx ogohlantirishlarini ko‘rsatadi. Savdo, brokerlik yoki buyurtma berish imkoniyati yo‘q, pul yoki qimmatli qog‘ozlar saqlanmaydi."
+        "h": "Haqiqiy savdo yo‘q",
+        "p": "Xizmat bozor ma’lumotlari, grafiklar, kuzatuv ro‘yxatlari va narx ogohlantirishlarini ko‘rsatadi hamda faqat virtual pul bilan ishlaydigan savdo simulyatorini taklif qiladi. Haqiqiy savdo, brokerlik yoki buyurtmalarni birjaga yuborish yo‘q. Depozit, sovrin va haqiqiy pul hech qachon yo‘q, pul yoki qimmatli qog‘ozlar saqlanmaydi."
       },
       "s2": {
         "h": "Moliyaviy maslahat emas",
@@ -471,6 +497,10 @@
       "s6": {
         "h": "O‘zgarishlar",
         "p": "Shartlar yoki xizmat o‘zgarishi mumkin. Muhim o‘zgarishlar saytda e’lon qilinadi. Istalgan vaqtda foydalanishni to‘xtatib, hisobingizni o‘chirishingiz mumkin."
+      },
+      "s7": {
+        "h": "Virtual savdo simulyatori",
+        "p": "Virtual pul va simulyatsiya pozitsiyalari qiymatga ega emas: ularni kiritib, yechib, almashtirib yoki yutib bo‘lmaydi. Simulyatsiya bajarilishi kechiktirilgan narxlar, komissiya va sirpanishdan foydalanadi va haqiqiy bozordan farq qiladi. Simulyatsiya natijalari haqiqiy natijalarni bashorat qilmaydi. Simulyatorni istalgan vaqtda cheklashimiz, qayta boshlashimiz yoki o‘zgartirishimiz mumkin."
       }
     }
   },
@@ -613,5 +643,114 @@
     "to": "Gacha",
     "noEvents": "Mos hodisalar yo‘q.",
     "loadMore": "Yana yuklash"
+  },
+  "paper": {
+    "title": "Virtual savdo",
+    "subtitle": "100 000 $ virtual pul bilan mashq qiling. Bu yerda hech narsa haqiqiy emas: depozit, sovrin va haqiqiy buyurtmalar yo‘q.",
+    "banner": "Simulyatsiya · virtual pul",
+    "bannerText": "Virtual savdo faqat virtual puldan foydalanadi. Hech qachon haqiqiy savdo amalga oshirilmaydi.",
+    "cash": "Pul",
+    "available": "Mavjud",
+    "reserved": "Kutilayotgan buyurtmalar uchun band",
+    "equity": "Kapital",
+    "positionsValue": "Pozitsiyalar qiymati",
+    "totalPnl": "Umumiy foyda/zarar",
+    "realizedPnl": "Amalga oshgan foyda/zarar",
+    "unrealizedPnl": "Amalga oshmagan foyda/zarar",
+    "startingCash": "Boshlang‘ich pul",
+    "positions": "Pozitsiyalar",
+    "noPositions": "Hozircha pozitsiyalar yo‘q. Simulyatsiya buyrug‘i berish uchun aksiya sahifasini oching.",
+    "pendingOrders": "Kutilayotgan buyurtmalar",
+    "noPending": "Kutilayotgan buyurtmalar yo‘q.",
+    "qty": "Aksiyalar",
+    "avgCost": "O‘rtacha narx",
+    "lastPrice": "Oxirgi narx",
+    "marketValue": "Qiymat",
+    "side": "Tomon",
+    "status": "Holat",
+    "submitted": "Yuborilgan",
+    "fillsAfter": "Bajariladi (dan keyin)",
+    "expires": "Muddati",
+    "closedAt": "Yopilgan",
+    "fillPrice": "Bajarilish narxi",
+    "amount": "Summa",
+    "fee": "Komissiya",
+    "realized": "Amalga oshgan",
+    "cancel": "Buyurtmani bekor qilish",
+    "cancelling": "Bekor qilinmoqda…",
+    "cancelled": "Buyurtma bekor qilindi. Band qilingan pul yoki aksiyalar yana bo‘sh.",
+    "sides": {
+      "buy": "Sotib olish",
+      "sell": "Sotish"
+    },
+    "statuses": {
+      "pending": "Kutilmoqda",
+      "filled": "Bajarildi",
+      "rejected": "Rad etildi",
+      "cancelled": "Bekor qilindi",
+      "expired": "Muddati tugadi"
+    },
+    "reasons": {
+      "insufficient_cash": "bajarilish vaqtida virtual pul yetmadi",
+      "insufficient_shares": "aksiyalar yetarli emas",
+      "position_limit": "turli aksiyalar soni juda ko‘p",
+      "reset": "portfel qayta boshlandi",
+      "other": "bajarib bo‘lmadi"
+    },
+    "marketOpen": "Bozor ochiq · {time} da yopiladi",
+    "marketClosed": "Bozor yopiq · {time} da ochiladi",
+    "priceStale": "narx eskirgan bo‘lishi mumkin",
+    "reset": "Portfelni qayta boshlash",
+    "resetText": "{cash} virtual pul bilan qaytadan boshlang. Kutilayotgan buyurtmalar bekor qilinadi, joriy portfel arxivlanadi. {count, plural, =0 {Bu 30 kunlik davrda qayta boshlash qolmadi.} other {30 kun ichida # marta qayta boshlash qoldi.}}",
+    "resetConfirm": "Ha, virtual portfelimni qayta boshlash",
+    "resetting": "Qayta boshlanmoqda…",
+    "resetDone": "Virtual portfelingiz qayta boshlandi.",
+    "allOrders": "Barcha buyurtmalar",
+    "ordersTitle": "Virtual buyurtmalar",
+    "ordersSubtitle": "Barcha simulyatsiya buyurtmalari, eng yangisi birinchi.",
+    "filterStatus": "Holat",
+    "allStatuses": "Hammasi",
+    "loadMore": "Yana yuklash",
+    "noOrders": "Hozircha buyurtmalar yo‘q.",
+    "backToPortfolio": "Virtual portfel",
+    "ticketTitle": "Virtual savdo",
+    "ticketText": "Bozor buyurtmasi, butun aksiyalar, AQSH aksiyalari. NYSE ish vaqtida {delay} daqiqadan keyin virtual pul bilan bajariladi.",
+    "buy": "Sotib olish",
+    "sell": "Sotish",
+    "quantity": "Aksiyalar",
+    "preview": "Hisoblash",
+    "estimating": "Hisoblanmoqda…",
+    "quotePrice": "Joriy narx",
+    "execPrice": "Sirpanish bilan taxminiy narx",
+    "estAmount": "Taxminiy summa",
+    "estFee": "Komissiya ({rate}%, kamida {min})",
+    "estTotalBuy": "Taxminiy umumiy xarajat",
+    "estTotalSell": "Taxminiy tushum",
+    "estReserve": "Bajarilguncha band qilinadigan pul",
+    "estFillAfter": "Bajariladi (dan keyin)",
+    "staleQuote": "Narx eskirgan bo‘lishi mumkin; kechikishdan keyingi birinchi yangi narx ishlatiladi.",
+    "confirmTitle": "Simulyatsiya · virtual pul",
+    "confirmText": "{qty} ta {symbol} uchun simulyatsiya {side} buyrug‘ini berasizmi? Haqiqiy pul ishlatilmaydi va haqiqiy savdo bo‘lmaydi.",
+    "place": "Simulyatsiya buyrug‘ini berish",
+    "placing": "Yuborilmoqda…",
+    "placed": "Simulyatsiya buyrug‘i berildi. U {time} dan keyin birinchi yangi narxda bajariladi.",
+    "back": "Buyurtmani o‘zgartirish",
+    "openPortfolio": "Virtual portfelni ochish"
+  },
+  "paperText": {
+    "title": "Virtual savdo · simulyatsiya",
+    "buy": "Sotib olindi",
+    "sell": "Sotildi",
+    "filled": "{action}: {qty} ta {symbol}, narxi {price} (virtual). Summa {amount}, komissiya {fee}.",
+    "pnl": " Amalga oshgan foyda/zarar {pnl}.",
+    "rejected": "{qty} ta {symbol} uchun {side} buyrug‘ingiz rad etildi: {reason}.",
+    "expired": "{qty} ta {symbol} uchun {side} buyrug‘ingiz muddati tugadi: vaqtida yangi narx bo‘lmadi.",
+    "side_buy": "sotib olish",
+    "side_sell": "sotish",
+    "insufficient_cash": "bajarilish vaqtida virtual pul yetmadi",
+    "insufficient_shares": "aksiyalar yetarli emas",
+    "position_limit": "turli aksiyalar soni juda ko‘p",
+    "other": "bajarib bo‘lmadi",
+    "footer": "Faqat virtual pul. Haqiqiy savdo amalga oshirilmadi."
   }
 }

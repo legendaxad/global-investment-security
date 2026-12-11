@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
+import { Bell, FlaskConical, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -23,6 +23,9 @@ const LINKS = [
   { href: "/notifications", key: "notifications", Icon: Bell },
   { href: "/settings", key: "settings", Icon: Settings },
 ] as const;
+
+// Shown when the simulator is enabled for this user (PAPER_TRADING_ENABLED).
+const PAPER_LINK = { href: "/paper", key: "paper", Icon: FlaskConical } as const;
 
 // Shown to the superadmin only (everyone else gets a 404 there anyway).
 const ADMIN_LINK = { href: "/admin", key: "admin", Icon: Gauge } as const;
@@ -62,7 +65,14 @@ export function AppNav() {
     }
   }
 
-  const links = [...LINKS, ...(me?.is_superadmin ? [ADMIN_LINK] : [])].map(({ href, key, Icon }) => {
+  // Paper trading sits after Alerts; Admin stays last.
+  const items = [
+    ...LINKS.slice(0, 4),
+    ...(me?.paper_trading ? [PAPER_LINK] : []),
+    ...LINKS.slice(4),
+    ...(me?.is_superadmin ? [ADMIN_LINK] : []),
+  ];
+  const links = items.map(({ href, key, Icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <li key={href}>

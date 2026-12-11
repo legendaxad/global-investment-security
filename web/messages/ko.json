@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Global Investment & Security",
-    "description": "지연된 시장 데이터, 관심 목록, 가격 알림으로 미국 주식을 관찰하고 분석하세요. 관찰 전용: 거래 기능이 없습니다."
+    "description": "지연된 시장 데이터, 관심 목록, 가격 알림으로 미국 주식을 관찰·분석하고 가상 머니 시뮬레이터로 연습하세요. 실제 거래는 없습니다."
   },
   "common": {
     "appName": "Global Investment & Security",
@@ -46,7 +46,7 @@
     "goHome": "홈으로 이동",
     "somethingWrong": "문제가 발생했습니다",
     "chartBy": "차트 제공:",
-    "watchOnly": "관찰과 분석 전용. 거래 기능 없음."
+    "watchOnly": "실제 거래 없음. 가상 머니 시뮬레이터 전용."
   },
   "nav": {
     "main": "주 메뉴",
@@ -69,17 +69,18 @@
     "themeLight": "라이트 테마",
     "themeDark": "다크 테마",
     "switchTheme": "테마: {current}. 테마 전환",
-    "admin": "관리자"
+    "admin": "관리자",
+    "paper": "모의 투자"
   },
   "landing": {
-    "eyebrow": "관찰하고 분석하세요. 거래는 하지 않습니다.",
+    "eyebrow": "관찰하고, 분석하고, 연습하세요. 실제 거래는 절대 없습니다.",
     "title": "미국 시장을 차분하고 안전하게 지켜보세요",
     "subtitle": "NASDAQ과 NYSE 주식을 검색하고, 차트와 주요 지표를 살펴보고, 관심 목록을 관리하며 Telegram으로 가격 알림을 받으세요. English, O‘zbekcha, 한국어, Русский를 지원합니다.",
     "ctaRegister": "무료 계정 만들기",
     "ctaLogin": "로그인",
     "ctaDashboard": "대시보드 열기",
     "principleTitle": "우리의 원칙",
-    "principleText": "이 플랫폼은 관찰과 분석만을 위한 곳입니다. 매수·매도 버튼, 주문, 증권 중개 기능이 없습니다. 시장 데이터는 지연되며 여기의 모든 내용은 교육용 정보일 뿐 투자 조언이 아닙니다.",
+    "principleText": "실제 거래는 없습니다. 가상 머니 시뮬레이터 전용입니다. 입금, 상금, 실제 돈은 어떤 경우에도 없습니다. 시장 데이터는 지연되며 여기의 모든 내용은 교육용 정보일 뿐 투자 조언이 아닙니다.",
     "featuresTitle": "할 수 있는 일",
     "f1Title": "시장 개요",
     "f1Text": "S&P 500, 나스닥 100, 다우존스를 한눈에, 그리고 나만의 관심 목록까지.",
@@ -94,8 +95,8 @@
     "s2Text": "세션은 서버의 httpOnly 쿠키에 보관됩니다. 로컬 스토리지에는 민감한 정보를 저장하지 않습니다.",
     "s3Title": "엄격한 브라우저 보호",
     "s3Text": "모든 페이지에 콘텐츠 보안 정책(CSP), CSRF 검사, 프레임 삽입 방지 헤더를 적용합니다.",
-    "s4Title": "거래도, 결제 정보도 없습니다",
-    "s4Text": "증권 계좌 접근 권한이나 카드 번호를 요구하지 않습니다. 필요하지 않기 때문입니다.",
+    "s4Title": "실제 돈도, 결제 정보도 없습니다",
+    "s4Text": "모의 투자 시뮬레이터는 가상 머니만 사용합니다. 증권 계좌 접근 권한, 입금, 카드 번호를 요구하지 않습니다. 필요하지 않기 때문입니다.",
     "ctaRequestAccess": "이용 신청"
   },
   "auth": {
@@ -111,7 +112,7 @@
     "noAccount": "아직 계정이 없으신가요?",
     "registerLink": "회원가입",
     "registerTitle": "계정 만들기",
-    "registerSubtitle": "무료. 관찰과 분석 전용.",
+    "registerSubtitle": "무료. 실제 거래 없이 가상 머니만 사용합니다.",
     "registerButton": "계정 만들기",
     "registering": "계정을 만드는 중…",
     "haveAccount": "이미 계정이 있으신가요?",
@@ -140,8 +141,16 @@
     "resetButton": "새 비밀번호 저장",
     "resetting": "저장 중…",
     "resetDone": "비밀번호가 변경되었습니다. 로그인해 주세요.",
-    "resetMissing": "관리자가 보낸 링크가 필요합니다. 전체 링크를 다시 여세요.",
-    "newPassword": "새 비밀번호"
+    "resetMissing": "이 페이지에는 받은 재설정 링크 전체가 필요합니다. 링크를 다시 여세요.",
+    "newPassword": "새 비밀번호",
+    "forgotLink": "비밀번호를 잊으셨나요?",
+    "forgotTitle": "비밀번호 재설정",
+    "forgotSubtitle": "계정 이메일을 입력하세요. 계정이 있고 텔레그램이 연결되어 있으면 텔레그램 채팅으로 1회용 재설정 링크를 보냅니다.",
+    "forgotButton": "재설정 링크 보내기",
+    "forgotSending": "보내는 중…",
+    "forgotDone": "이 이메일의 계정이 있고 텔레그램이 연결되어 있다면 재설정 링크가 텔레그램 채팅으로 전송됩니다. 링크는 한 번만 사용할 수 있으며 15분 후 만료됩니다.",
+    "forgotNoTelegram": "텔레그램을 연결하지 않으셨나요? 사이트 관리자에게 재설정 링크를 요청하세요.",
+    "backToLogin": "로그인으로 돌아가기"
   },
   "validation": {
     "required": "필수 항목입니다.",
@@ -203,7 +212,20 @@
     "captcha_unavailable": "지금은 보안 확인을 사용할 수 없습니다. 몇 분 후에 다시 시도해 주세요.",
     "signups_paused": "요청이 많아 잠시 가입을 중단했습니다. 나중에 다시 시도해 주세요.",
     "reset_invalid": "이 재설정 링크는 유효하지 않거나 이미 사용되었거나 만료되었습니다. 관리자에게 새 링크를 요청하세요.",
-    "password_is_email": "비밀번호는 이메일 주소와 같을 수 없습니다."
+    "password_is_email": "비밀번호는 이메일 주소와 같을 수 없습니다.",
+    "paper_disabled": "모의 투자는 아직 사용할 수 없습니다.",
+    "paper_us_only": "모의 투자는 미국 주식만 지원합니다.",
+    "paper_no_quote": "이 종목의 현재 가격이 없습니다. 잠시 후 다시 시도하세요.",
+    "paper_bad_qty": "주식 수를 정수로 입력하세요.",
+    "paper_conflict": "포트폴리오가 변경되었습니다. 새로고침 후 다시 시도하세요.",
+    "paper_daily_limit": "오늘의 모의 주문 한도에 도달했습니다.",
+    "paper_pending_limit": "대기 주문이 너무 많습니다. 체결을 기다리거나 일부를 취소하세요.",
+    "paper_position_limit": "보유 가능한 종목 수의 최대치에 도달했습니다.",
+    "paper_insufficient_cash": "이 주문에 필요한 가상 현금이 부족합니다(수수료와 가격 여유분 포함).",
+    "paper_insufficient_shares": "매도할 수 있는 주식이 부족합니다.",
+    "paper_order_not_found": "주문을 찾을 수 없습니다.",
+    "paper_order_not_pending": "이 주문은 더 이상 대기 중이 아닙니다.",
+    "paper_reset_limit": "이번 30일 동안 남은 초기화 횟수가 없습니다."
   },
   "dashboard": {
     "title": "대시보드",
@@ -258,7 +280,7 @@
     "createListFirst": "먼저 관심 목록을 만드세요.",
     "createList": "관심 목록 만들기",
     "createAlert": "알림 만들기",
-    "watchOnlyNote": "관찰 전용: 이 플랫폼에는 거래 기능이 없습니다.",
+    "watchOnlyNote": "실제 거래 없음: 모의 주문은 가상 머니만 사용합니다.",
     "backToSearch": "검색으로 돌아가기",
     "defaultListName": "내 관심 목록",
     "newListName": "새 관심 목록 이름",
@@ -422,7 +444,7 @@
     "lastUpdated": "최종 업데이트: {date}",
     "contact": "문의: <email></email>",
     "privacyTitle": "개인정보 처리방침",
-    "privacyIntro": "Global Investment & Security는 미국 주식을 지켜보고 분석하는 서비스입니다. 계정 운영에 필요한 정보만 수집하며, 데이터를 판매하지 않습니다.",
+    "privacyIntro": "Global Investment & Security는 미국 주식을 관찰하고 분석하는 서비스이며 가상 머니 시뮬레이터를 제공합니다. 계정 운영에 필요한 정보만 수집하며, 데이터를 판매하지 않습니다.",
     "privacySections": {
       "s1": {
         "h": "저장하는 정보",
@@ -443,14 +465,18 @@
       "s5": {
         "h": "사용자의 선택",
         "p": "설정에서 언제든지 프로필 변경, 2FA 켜기·끄기, 텔레그램 연결 해제, 계정 삭제를 할 수 있습니다. 삭제 시 개인정보는 즉시 제거되며, 익명 보안 로그는 보관 기간이 끝날 때까지 남습니다. 백업은 5주 이내에 덮어써집니다."
+      },
+      "s6": {
+        "h": "모의 투자와 비밀번호 재설정",
+        "p": "시뮬레이터를 사용하면 가상 포트폴리오, 주문, 포지션, 현금 내역을 저장합니다. 보관된 포트폴리오는 계정을 삭제할 때까지 유지됩니다. 비밀번호 재설정을 요청하면 요청(시각, IP 주소, 브라우저 이름)을 기록하고, 계정에 텔레그램이 연결된 경우에만 해당 텔레그램 채팅으로 1회용 링크를 보냅니다. 어떤 이메일에 계정이 있는지는 절대 알려 주지 않습니다."
       }
     },
     "termsTitle": "이용약관",
     "termsIntro": "서비스를 이용하면 본 약관에 동의하는 것으로 간주됩니다.",
     "termsSections": {
       "s1": {
-        "h": "조회와 분석 전용",
-        "p": "이 서비스는 시세, 차트, 관심 목록, 가격 알림을 제공합니다. 매매, 중개, 주문 기능은 없으며 자금이나 증권을 보관하지 않습니다."
+        "h": "실제 거래 없음",
+        "p": "이 서비스는 시세, 차트, 관심 목록, 가격 알림을 제공하고 가상 머니 전용 모의 투자 시뮬레이터를 제공합니다. 실제 매매, 중개, 주문 전달 기능은 없습니다. 입금, 상금, 실제 돈은 어떤 경우에도 없으며 자금이나 증권을 보관하지 않습니다."
       },
       "s2": {
         "h": "투자 조언이 아님",
@@ -471,6 +497,10 @@
       "s6": {
         "h": "변경",
         "p": "약관이나 서비스는 변경될 수 있으며, 중요한 변경은 사이트에 공지합니다. 언제든지 이용을 중단하고 계정을 삭제할 수 있습니다."
+      },
+      "s7": {
+        "h": "모의 투자 시뮬레이터",
+        "p": "가상 현금과 모의 포지션은 가치가 없으며 입금, 출금, 교환하거나 상으로 받을 수 없습니다. 모의 체결은 지연된 가격에 수수료와 슬리피지를 더해 계산되며 실제 시장의 체결과 다릅니다. 모의 결과는 실제 결과를 예측하지 않습니다. 시뮬레이터는 언제든지 제한, 초기화 또는 변경될 수 있습니다."
       }
     }
   },
@@ -613,5 +643,114 @@
     "to": "종료",
     "noEvents": "일치하는 이벤트가 없습니다.",
     "loadMore": "더 보기"
+  },
+  "paper": {
+    "title": "모의 투자",
+    "subtitle": "가상 머니 $100,000로 연습하세요. 여기의 어떤 것도 실제가 아닙니다. 입금, 상금, 실제 주문이 없습니다.",
+    "banner": "시뮬레이션 · 가상 머니",
+    "bannerText": "모의 투자는 가상 머니만 사용합니다. 실제 거래는 절대 이루어지지 않습니다.",
+    "cash": "현금",
+    "available": "사용 가능",
+    "reserved": "대기 주문용 예약",
+    "equity": "평가 자산",
+    "positionsValue": "보유 종목 평가액",
+    "totalPnl": "총 손익",
+    "realizedPnl": "실현 손익",
+    "unrealizedPnl": "평가 손익",
+    "startingCash": "시작 자금",
+    "positions": "보유 종목",
+    "noPositions": "아직 보유 종목이 없습니다. 종목 페이지에서 모의 주문을 넣어 보세요.",
+    "pendingOrders": "대기 주문",
+    "noPending": "대기 주문이 없습니다.",
+    "qty": "주식 수",
+    "avgCost": "평균 단가",
+    "lastPrice": "최근 가격",
+    "marketValue": "평가액",
+    "side": "구분",
+    "status": "상태",
+    "submitted": "주문 시각",
+    "fillsAfter": "체결 가능 시각",
+    "expires": "만료",
+    "closedAt": "종료",
+    "fillPrice": "체결가",
+    "amount": "금액",
+    "fee": "수수료",
+    "realized": "실현",
+    "cancel": "주문 취소",
+    "cancelling": "취소 중…",
+    "cancelled": "주문이 취소되었습니다. 예약된 현금이나 주식이 다시 사용 가능합니다.",
+    "sides": {
+      "buy": "매수",
+      "sell": "매도"
+    },
+    "statuses": {
+      "pending": "대기",
+      "filled": "체결",
+      "rejected": "거부",
+      "cancelled": "취소",
+      "expired": "만료"
+    },
+    "reasons": {
+      "insufficient_cash": "체결 시점에 가상 현금이 부족했습니다",
+      "insufficient_shares": "보유 주식이 부족합니다",
+      "position_limit": "보유 종목 수가 너무 많습니다",
+      "reset": "포트폴리오가 초기화되었습니다",
+      "other": "체결할 수 없었습니다"
+    },
+    "marketOpen": "장 운영 중 · {time} 마감",
+    "marketClosed": "장 마감 · {time} 개장",
+    "priceStale": "가격이 최신이 아닐 수 있습니다",
+    "reset": "포트폴리오 초기화",
+    "resetText": "가상 머니 {cash}로 다시 시작합니다. 대기 주문은 취소되고 현재 포트폴리오는 보관됩니다. {count, plural, =0 {이번 30일 동안 남은 초기화 횟수가 없습니다.} other {30일 동안 초기화 #회 남음.}}",
+    "resetConfirm": "네, 모의 포트폴리오를 초기화합니다",
+    "resetting": "초기화 중…",
+    "resetDone": "모의 포트폴리오가 초기화되었습니다.",
+    "allOrders": "전체 주문",
+    "ordersTitle": "모의 주문",
+    "ordersSubtitle": "모든 모의 주문, 최신순.",
+    "filterStatus": "상태",
+    "allStatuses": "전체",
+    "loadMore": "더 보기",
+    "noOrders": "아직 주문이 없습니다.",
+    "backToPortfolio": "모의 포트폴리오",
+    "ticketTitle": "모의 거래",
+    "ticketText": "시장가 주문, 1주 단위, 미국 주식. NYSE 거래 시간 중 {delay}분 후 가상 머니로 체결됩니다.",
+    "buy": "매수",
+    "sell": "매도",
+    "quantity": "주식 수",
+    "preview": "예상 금액 보기",
+    "estimating": "계산 중…",
+    "quotePrice": "현재가",
+    "execPrice": "슬리피지 포함 예상가",
+    "estAmount": "예상 금액",
+    "estFee": "수수료 ({rate}%, 최소 {min})",
+    "estTotalBuy": "예상 총비용",
+    "estTotalSell": "예상 수령액",
+    "estReserve": "체결 전까지 예약되는 현금",
+    "estFillAfter": "체결 가능 시각",
+    "staleQuote": "가격이 최신이 아닐 수 있습니다. 대기 시간 후 첫 최신 가격으로 체결됩니다.",
+    "confirmTitle": "시뮬레이션 · 가상 머니",
+    "confirmText": "{symbol} {qty}주 모의 {side} 주문을 넣을까요? 실제 돈은 사용되지 않으며 실제 거래도 이루어지지 않습니다.",
+    "place": "모의 주문 넣기",
+    "placing": "주문 중…",
+    "placed": "모의 주문이 접수되었습니다. {time} 이후 첫 최신 가격으로 체결됩니다.",
+    "back": "주문 수정",
+    "openPortfolio": "모의 포트폴리오 열기"
+  },
+  "paperText": {
+    "title": "모의 거래 · 시뮬레이션",
+    "buy": "매수",
+    "sell": "매도",
+    "filled": "{symbol} {qty}주 {action} 체결, 가격 {price} (가상). 금액 {amount}, 수수료 {fee}.",
+    "pnl": " 실현 손익 {pnl}.",
+    "rejected": "{symbol} {qty}주 {side} 주문이 거부되었습니다: {reason}.",
+    "expired": "{symbol} {qty}주 {side} 주문이 만료되었습니다: 제한 시간 내에 최신 가격이 없었습니다.",
+    "side_buy": "매수",
+    "side_sell": "매도",
+    "insufficient_cash": "체결 시점에 가상 현금이 부족했습니다",
+    "insufficient_shares": "보유 주식이 부족합니다",
+    "position_limit": "보유 종목 수가 너무 많습니다",
+    "other": "체결할 수 없었습니다",
+    "footer": "가상 머니 전용입니다. 실제 거래는 이루어지지 않았습니다."
   }
 }
