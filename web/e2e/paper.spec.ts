@@ -36,9 +36,9 @@ test("paper trading: order ticket → pending → (mocked) fill → position, al
   await ticket.getByLabel("Shares").fill("2");
   await ticket.getByRole("button", { name: "Get estimate" }).click();
   await expect(ticket.getByTestId("paper-estimate")).toContainText("Fee");
-  await expect(ticket.getByText("Simulation · virtual money", { exact: true })).toBeVisible();
-  await expect(ticket.getByText(/No real money is used/)).toBeVisible();
-  await ticket.getByRole("button", { name: "Place simulated order" }).click();
+  const confirm = ticket.getByRole("group", { name: "Simulation · virtual money" });
+  await expect(confirm).toContainText("Place a simulated Buy order for 2 AAPL? No real money is used");
+  await confirm.getByRole("button", { name: "Place simulated order" }).click();
   await expect(ticket.getByText(/Simulated order placed/)).toBeVisible();
 
   // Pending on /paper, with its cash reserved.

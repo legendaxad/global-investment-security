@@ -56,6 +56,14 @@ def link_from(text: str) -> str:
     return next(word for word in text.split() if "/reset-password#token=" in word)
 
 
+@pytest.fixture(autouse=True)
+def _limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The production defaults, whatever a local .env says."""
+    monkeypatch.setattr(settings, "FORGOT_PASSWORD_MINUTES", 15)
+    monkeypatch.setattr(settings, "FORGOT_PASSWORD_PER_IP_PER_HOUR", 5)
+    monkeypatch.setattr(settings, "FORGOT_PASSWORD_PER_EMAIL_PER_HOUR", 3)
+
+
 @pytest.fixture
 async def alice(client: AsyncClient, db: AsyncSession) -> None:
     await register_user(client)
@@ -225,3 +233,14 @@ def test_messages_exist_in_every_language() -> None:
         assert "15" in text and "#token=abc" in text
     assert set(forgot_password.MESSAGES) == {"en", "uz", "ko", "ru"}
     assert all(set(m) == set(forgot_password.MESSAGES["en"]) for m in forgot_password.MESSAGES.values())
+
+
+def test_worker_does_not_import_the_password_hasher() -> None:
+    """app.core.security hashes a dummy password (Argon2, 64 MiB) at import. The worker's health
+    check imports the worker settings every 60 s, so they must not pull it in (small profile)."""
+    import subprocess
+    import sys
+
+    code = "import sys, app.workers.settings; print('app.core.security' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, timeout=60)
+    assert out.stdout.strip() == "False"

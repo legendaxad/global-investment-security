@@ -145,6 +145,19 @@ The daily report takes 0.08 s; the worker's highest sample while it ran was 91 M
 was measured A/B against v1.1.0 again: within 1 MiB. **Total: ~360 idle, ~400 busy, highest
 simultaneous sample about 495 MiB** (bot counted at its 128 MiB high).
 
+**v1.2.0** (paper trading with the `fill_paper_orders` job every minute, "Forgot password?"),
+measured the same way on 2026-12-11 during NYSE hours, so the fill job really filled orders
+(against a local market-data stand-in; fill delay set to 1 minute for the test): idle backend 76,
+worker 66 (124 during its health check), web 61, db 50, nginx 9, redis 4 MiB. Busy (3 users
+browsing, placing simulated orders and opening `/paper` and `/paper/orders`, plus anonymous
+pages and "Forgot password?" requests, 3 minutes, ~3,700 successful requests): backend 84
+(highest 148), worker 66 (96), web 81 (85), db 66 (67), nginx 9 (10), redis 5. Each fill run took
+0.1–0.3 s. The bot was measured A/B against v1.1.1: no increase. **Total: ~370 idle, ~410 busy,
+highest simultaneous sample about 500 MiB** (bot counted at its 128 MiB high). One thing this
+caught: the worker must not import `app.core.security`, which computes an Argon2 dummy hash
+(64 MiB) at import; through the forgot-password module it briefly took the worker's health
+check to 186 of its 192 MiB. A test now keeps it out.
+
 So the stack needs **about 350–500 MB**, under the 750 MB target. Ubuntu, dockerd/containerd
 and the Azure agent take roughly 250 MB more, which leaves a little free RAM and the 4 GB
 swap for spikes: a deploy's one-off `migrate` container (~100 MB), backups, image pulls.

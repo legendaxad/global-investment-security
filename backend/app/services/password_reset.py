@@ -7,7 +7,6 @@ A link works once, for PASSWORD_RESET_HOURS; making a new one cancels the older 
 sets the new password and ends every session of that account (2FA stays as it was).
 """
 
-import hashlib
 import secrets
 import uuid
 from datetime import datetime, timedelta
@@ -25,17 +24,10 @@ from app.models.user import AuditEvent, AuditLog, PasswordResetToken, Session, U
 from app.services import admin_notify
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
+from app.services.reset_tokens import hash_token, reset_link  # noqa: F401 (also used by callers)
 
 RESET_INVALID = "This reset link is not valid. It may have expired or already been used."
 ATTEMPTS_PER_IP_PER_HOUR = 10
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def reset_link(token: str, site_url: str | None = None) -> str:
-    return f"{(site_url or settings.SITE_URL).rstrip('/')}/reset-password#token={token}"
 
 
 async def create_link(

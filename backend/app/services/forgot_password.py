@@ -22,6 +22,7 @@ import logging
 import secrets
 import uuid
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 from redis.asyncio import Redis
 from sqlalchemy import select, update
@@ -33,9 +34,14 @@ from app.core.errors import AppError
 from app.models.base import utcnow
 from app.models.user import AuditEvent, PasswordResetToken, User, UserRole
 from app.services.audit import write_audit
-from app.services.auth_service import ClientInfo
-from app.services.password_reset import hash_token, reset_link
+from app.services.reset_tokens import hash_token, reset_link
 from app.services.telegram_sender import SendResult, TelegramSender
+
+if TYPE_CHECKING:
+    from app.services.auth_service import ClientInfo
+
+# The worker imports this module (deliver), so nothing here may import app.core.security
+# (see app.services.reset_tokens); ClientInfo is only needed for type hints.
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +119,7 @@ def _eligible(user: User | None) -> str | None:
     return None
 
 
-async def request_link(db: AsyncSession, redis: Redis, email: str, client: ClientInfo) -> None:
+async def request_link(db: AsyncSession, redis: Redis, email: str, client: "ClientInfo") -> None:
     """POST /auth/forgot-password. Returns normally in every case except the per-IP limit (429)."""
     ip_key = f"forgot:ip:{client.ip or 'unknown'}"
     if await rate_limit.hit(redis, ip_key, 3600) > settings.FORGOT_PASSWORD_PER_IP_PER_HOUR:
