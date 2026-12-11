@@ -148,11 +148,27 @@ service's status. What it protects against, and how:
 | Abuse of an unlocked session | 60 admin API requests per minute; every action is audited with IP and user agent; the superadmin can't disable their own account. Admin views never contain password hashes, TOTP secrets, recovery codes or Telegram ids |
 | Abuse of the bot dashboard (v1.1.1) | `/stats`, `/users`, `/user`, `/audit` and `/broadcast` exist only after the bot unlock above, in the superadmin's linked chat. Every change (Disable, Enable, Revoke sessions, Reset link, Broadcast) needs a second tap on **Confirm**: the backend issues a random one-time token (Redis, 5 minutes, bound to the superadmin's id, consumed with GETDEL) and the button carries only that token, so callback data can't name a user or an action; a forged, replayed, expired or forwarded button gets "expired". All callback data is also matched against strict patterns in the bot and re-checked on the backend. Each action is audited. The dashboard never shows password hashes, secrets or Telegram ids, and `/audit` shows events without their details. Broadcasts: preview first, at most 5 a day, ≤ 1000 characters, sent as escaped plain text only to linked users who haven't opted out (`/notify_off`, Settings) |
 | Password reset links (v1.1.1) | Made only by the superadmin from the bot, for one user (never the superadmin). 256-bit random token, only its SHA-256 hash stored; valid 24 hours, single use, a new link cancels the old one; in the URL **fragment** (`#token=`), so it isn't sent to the server in the page request or written to access logs, and the page removes it from the address bar. Using it revokes all of that user's sessions. 10 attempts per IP per hour. Audited (`admin_reset_link_created`, `password_reset`). The superadmin sends the link to the user out of band: anyone who gets the link before it is used can take the account |
+| Self-service password reset (v1.2.0) | "Forgot password?" on `/login` and `/forgot` in the bot. The link goes **only to the account's linked Telegram chat**, never to the page that asked, so knowing an email is not enough. The answer is always the same 202 text whether the account exists, is disabled, is the superadmin (who can't use it) or has no Telegram linked: no account enumeration. Limits: 5 requests per IP per hour (429) and 3 per email per hour (silently dropped, so the limit doesn't reveal anything either), on top of Nginx's 10 requests per minute per IP for `/api/auth/`; Turnstile when the keys are set. Token: 256-bit random, only its SHA-256 hash in the database, single use, 15 minutes, a new one cancels the old ones. The link waits in Redis (TTL = its lifetime) until the worker sends it, and is never logged. Every request is audited (`forgot_password_requested`, with the reason when no link was sent); the reset revokes all sessions, is audited with `via`, and alerts the superadmin in Telegram |
 | Monitoring as an attack path | No Docker socket is mounted anywhere. Status comes from heartbeats in Redis, the database, `/proc` and a read-only `state/` folder (certificate copy without key, backup summary) |
 
 Not covered: someone with a shell on the server can promote themselves (they can read
 `.env.prod` anyway). Admin passwords and codes aren't recoverable by email (there is none):
 the fallback is `scripts/admin.sh set-password` on the server.
+
+## Paper trading (v1.2.0)
+
+A simulator with virtual money only: **no real trading, no deposits, no prizes, no real
+money, ever.** Nothing is sent to a broker or an exchange, and there is no payment code.
+
+| Threat | Mitigation |
+|---|---|
+| Mistaking it for real trading | Every surface says so: an amber "Simulation · virtual money" banner on `/paper`, `/paper/orders` and the order ticket, a separate confirmation step that says it again, and every bot and Telegram message ends with "Virtual money only. No real trade was made." The terms and privacy pages describe it |
+| Turned on by accident | `PAPER_TRADING_ENABLED` is off by default; `superadmin` lets only you try it; for everyone else the API answers 404 `paper_disabled` and the UI hides it |
+| Double orders (double click, retries, a forwarded bot button) | Every web ticket sends a random `client_order_id`, unique per portfolio: a retry returns the first order. Bot orders and resets need **Confirm** on a one-time Redis token (5 minutes, bound to the user, consumed with GETDEL); the button carries only that token, so callback data can't name a symbol, side or amount |
+| Racing two orders to overspend | Placing, cancelling, filling and resetting lock the portfolio row (`SELECT … FOR UPDATE`) in one transaction. Buys reserve price × qty × 1.05 + fee in cash; sells reserve the shares. A test checks that cash always equals the sum of the cash ledger |
+| Abuse and cost | 50 orders a day, 20 pending, 30 positions, 1,000,000 shares per order, 3 resets per 30 days (the old portfolio is archived, not deleted, and the reset is audited as `paper_reset`); the market data rate limit applies to every paper route. Fills read only the shared quote cache: one provider call per distinct symbol per run at most, never one per order, so the Finnhub budget (shown in `/admin` and `/stats`) isn't used up |
+| Stale or manipulated prices | An order fills only during NYSE hours (calendar in the settings, holidays and early closes included), only with a fresh quote newer than the order's fill time, at the quote ± 5 bps; otherwise it waits, and expires after 5 trading days |
+| Another user's orders | Every query is scoped to the caller's own active portfolio; order ids from someone else answer 404 |
 
 ## Secrets
 
@@ -179,8 +195,13 @@ deleted data leaves them within about 5 weeks (stated on `/privacy`).
 ## Known limitations
 
 * No email verification or password-reset-by-email yet (needs an email provider: Part B).
-  Until then, the superadmin makes reset links in the bot and sends them by hand; sign-up
-  doesn't prove that the email belongs to the person.
+  Users with Telegram linked can reset their password themselves (v1.2.0); for the others the
+  superadmin makes a reset link in the bot and sends it by hand. Sign-up doesn't prove that
+  the email belongs to the person.
+* Someone who controls a user's Telegram account can reset that user's password (as with
+  any reset by message). 2FA still protects the login.
+* The market holiday calendar for paper trading is a list in the settings (2026–2028): it has
+  to be extended once a year (DEPLOY.md "Upgrading to v1.2.0").
 * Each deploy restarts the web container for a few seconds (no blue/green yet).
 * Rate limits are per IP address, so users behind a shared address (CGNAT, offices) share them.
 * The CSP allows `style-src 'unsafe-inline'` (Tailwind/runtime styles).

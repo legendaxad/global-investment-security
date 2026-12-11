@@ -36,7 +36,9 @@ Read in December 2026; re-read before launch, because terms change.
 * [ ] Read `/privacy` and `/terms` in all four languages. Make sure they match what you do
       (hosting country, Sentry if enabled, backup provider, retention: audit logs 1 year,
       backups 5 weeks). Get a legal review if you serve the EU (GDPR) or Korea (PIPA).
-* [ ] The "not investment advice / no trading" disclaimer is visible (footer, stock pages).
+* [ ] The "not investment advice / no real trading" disclaimer is visible (footer, stock pages).
+* [ ] v1.2.0: `/terms` and `/privacy` mention the virtual-money simulator ("no deposits, no
+      prizes, no real money, ever") and the Telegram delivery of reset links, in all four languages.
 
 ## 3. Telegram (BotFather)
 
@@ -84,11 +86,20 @@ Read in December 2026; re-read before launch, because terms change.
 * [ ] The stock list is loaded (`load_us_stocks`).
 * [ ] Register → 2FA → watchlist → alert → Telegram link → alert delivered, on the real domain.
 * [ ] Delete-account works and the email can register again.
-* [ ] No buy/sell or brokerage features anywhere (watch and analyse only).
+* [ ] No real trading anywhere: the only orders are paper-trading orders with virtual money,
+      and every paper surface (web `/paper`, the order ticket, bot messages) says "Simulation ·
+      virtual money". No deposits, no prizes, no payments, no broker connection.
+* [ ] Paper trading (v1.2.0) tried with `PAPER_TRADING_ENABLED=superadmin` first: a buy placed
+      in market hours fills after 15 minutes, the Telegram fill message arrives, `/stats` and
+      the daily report show the paper numbers, the Finnhub calls/minute in `/admin` stay under
+      the limit. Then `on`.
+* [ ] "Forgot password?" (v1.2.0): with a linked test account the link arrives in Telegram
+      and works once; an unknown email gets the same answer; you get the "password reset" alert.
 * [ ] Superadmin (v1.1): `scripts/admin.sh show` names your account, 2FA on, admin password
       set; `/admin` opens with the admin password + a code; a second, normal account gets the
       404 page on `/admin`; logged out, `curl -s -o /dev/null -w '%{http_code}' https://<domain>/admin` → 404.
 * [ ] Your Telegram is linked, so admin alerts and access requests reach you; `/admin` in the
       bot asks for a code and deletes it.
 * [ ] `/request-access` works and the request appears in `/admin/requests` and in Telegram.
-* [ ] Known gaps are acceptable for launch: no email verification or password reset by email yet.
+* [ ] Known gaps are acceptable for launch: no email verification yet, and users without
+      Telegram linked can't reset their password themselves (they ask you for a reset link).

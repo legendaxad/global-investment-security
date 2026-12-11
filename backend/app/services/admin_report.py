@@ -24,7 +24,7 @@ from app.core.config import settings
 from app.models.base import utcnow
 from app.models.features import Alert, Notification, NotificationStatus
 from app.models.user import AuditEvent, AuditLog, User
-from app.services import admin_status
+from app.services import admin_status, paper
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +112,9 @@ async def collect(db: AsyncSession, redis: Redis, now: datetime | None = None) -
         "host": admin_status.host(),
         "redis_percent": redis_["percent"],
         "provider_peaks_24h": await provider_peaks(redis),
+        # Right now (the limiter's last 60 s), next to the peak: the Finnhub budget at a glance.
+        "provider_calls_now": {p["name"]: p["calls_last_minute"] for p in (await admin_status.providers(redis))["items"]},
+        "paper": {"mode": settings.PAPER_TRADING_ENABLED, **(await paper.admin_stats(db, now))},
         "provider_limits": {name: getattr(settings, s) for name, s in admin_status.PROVIDER_LIMITS.items()},
         "certificate_days_left": (app["certificate"] or {}).get("days_left"),
         "backup_age_hours": (app["backup"] or {}).get("age_hours"),
@@ -131,6 +134,21 @@ def _gb(value: object) -> str:
     return f"{value / 1073741824:.1f} GB" if isinstance(value, (int, float)) else "?"
 
 
+def _paper_line(p: dict[str, Any] | None) -> str:
+    if not p:
+        return "\U0001f9ea <b>Paper trading</b> unknown"
+    if p.get("mode") == "off" and not p.get("portfolios"):
+        return "\U0001f9ea <b>Paper trading</b> off"
+    line = (f"\U0001f9ea <b>Paper trading</b> ({html.escape(str(p.get('mode')))}) portfolios {p['portfolios']} · "
+            f"orders {p['orders_24h']} · fills {p['fills_24h']} · rejects {p['rejects_24h']} (24 h) · "
+            f"pending {p['pending']}")
+    if p.get("expired_24h"):
+        line += f" · expired {p['expired_24h']}"
+    if p.get("resets_24h"):
+        line += f" · resets {p['resets_24h']}"
+    return line
+
+
 def render(data: dict[str, Any], title: str = "Stats") -> str:
     u, a, tg, sec, host = data["users"], data["alerts"], data["telegram"], data["security"], data["host"]
     lines = [
@@ -143,6 +161,7 @@ def render(data: dict[str, Any], title: str = "Stats") -> str:
         f"\U0001f514 <b>Alerts</b> {a['active']} active · created {a['created_24h']} · fired {a['fired_24h']} (24 h)",
         f"✉️ <b>Telegram</b> links {tg['linked_24h']} · sent {tg['notifications_sent_24h']} · "
         f"failed {tg['notifications_failed_24h']} (24 h)",
+        _paper_line(data.get("paper")),
         f"\U0001f6e1 <b>Security</b> failed logins {sec['failed_logins_24h']} (24 h)"
         + (f" · sign-up cap hit {sec['signup_cap_hits_24h']}×" if sec["signup_cap_hits_24h"] else ""),
         "",
@@ -160,6 +179,12 @@ def render(data: dict[str, Any], title: str = "Stats") -> str:
         for name, value in data["provider_peaks_24h"].items()
     )
     lines.append(f"\U0001f4c8 provider calls/min, 24 h peak: {peaks}")
+    current = " · ".join(
+        f"{html.escape(name)} {value}/{data['provider_limits'].get(name, '?')}"
+        for name, value in data.get("provider_calls_now", {}).items()
+    )
+    if current:
+        lines.append(f"\U0001f4c9 provider calls in the last minute: {current}")
     cert = data["certificate_days_left"]
     lines.append(f"\U0001f512 certificate: {cert} days left" if cert is not None else "\U0001f512 certificate: unknown")
     if data["backup_known"]:

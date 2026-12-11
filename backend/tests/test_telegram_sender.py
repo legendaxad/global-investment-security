@@ -275,8 +275,10 @@ def test_worker_schedules_delivery_every_10_seconds() -> None:
     names = {job.name for job in WorkerSettings.cron_jobs}
     assert names == {
         "cron:check_alerts", "cron:send_telegram_notifications", "cron:purge_old_records",
-        "cron:send_admin_messages", "cron:admin_watch", "cron:daily_report",
+        "cron:send_admin_messages", "cron:admin_watch", "cron:daily_report", "cron:fill_paper_orders",
     }
+    fill = next(job for job in WorkerSettings.cron_jobs if job.name == "cron:fill_paper_orders")
+    assert fill.second == {30} and fill.minute == set(range(60))  # every minute, 30 s after check_alerts
     assert WorkerSettings.health_check_interval == 60  # the container health check reads it
 
 

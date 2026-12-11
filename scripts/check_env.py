@@ -146,6 +146,26 @@ def check(env: dict[str, str], *, local: bool = False) -> tuple[list[str], list[
     if get("ADMIN_BOT_UNLOCK").lower() not in ("", "totp", "password"):
         errors.append("ADMIN_BOT_UNLOCK must be totp or password (empty means totp)")
 
+    # --- Paper trading (v1.2.0, virtual money only) and forgot password ---
+    paper = get("PAPER_TRADING_ENABLED").lower()
+    if paper not in ("", "off", "superadmin", "on"):
+        errors.append("PAPER_TRADING_ENABLED must be off, superadmin or on (empty means off)")
+    elif paper == "on":
+        warnings.append(
+            "PAPER_TRADING_ENABLED=on opens the simulator to every user: try it with superadmin first "
+            "(docs/DEPLOY.md \"Upgrading to v1.2.0\")"
+        )
+    for name, low, high in (
+        ("PAPER_FILL_DELAY_MINUTES", 0, 240),
+        ("PAPER_SLIPPAGE_BPS", 0, 500),
+        ("FORGOT_PASSWORD_MINUTES", 5, 60),
+        ("FORGOT_PASSWORD_PER_IP_PER_HOUR", 1, 1000),
+        ("FORGOT_PASSWORD_PER_EMAIL_PER_HOUR", 1, 100),
+    ):
+        value = get(name)
+        if value and not (value.isdigit() and low <= int(value) <= high):
+            errors.append(f"{name} must be a whole number from {low} to {high}")
+
     # --- Database and Redis ---
     for name in ("POSTGRES_PASSWORD", "REDIS_PASSWORD"):
         if value := need(name):

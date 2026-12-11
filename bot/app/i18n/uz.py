@@ -5,7 +5,8 @@ MESSAGES: dict[str, str] = {
     "welcome": (
         "👋 <b>Global Investment &amp; Security’ga xush kelibsiz!</b>\n\n"
         "Men AQSh aksiyalarining kechiktirilgan narxlarini, kuzatuv ro‘yxatingizni va narx "
-        "ogohlantirishlaringizni ko‘rsataman. Faqat kuzatish va tahlil uchun: savdo yo‘q.\n\n"
+        "ogohlantirishlaringizni ko‘rsataman. Haqiqiy savdo yo‘q: faqat virtual pul bilan simulyator. "
+        "Depozit yo‘q, sovrin yo‘q, hech qachon haqiqiy pul yo‘q.\n\n"
         "<b>Hisobingizni ulang</b>\n"
         "1. Saytga kiring va Sozlamalar → Telegram bo‘limini oching.\n"
         "2. “Telegramni ulash” tugmasini bosib havolani oching yoki menga <code>/link KOD</code> yuboring.\n\n"
@@ -20,6 +21,11 @@ MESSAGES: dict[str, str] = {
         "/remove MSFT – ro‘yxatdan olib tashlash\n"
         "/alert AAPL &gt; 200 – narx ogohlantirishi (shuningdek &lt; 180, +5%, -5%)\n"
         "/alerts – faol ogohlantirishlar\n"
+        "/paper – virtual portfel (simulyatsiya)\n"
+        "/buy AAPL 10 | /sell AAPL 5 – virtual buyruq\n"
+        "/orders – virtual buyruqlaringiz · /cancel ID\n"
+        "/reset – simulyatsiyani qaytadan boshlash\n"
+        "/forgot – parolni tiklash havolasi\n"
         "/lang en|uz|ko|ru – til\n"
 
         "/notify_off | /notify_on – e’lonlarni o‘chirish / yoqish\n"
@@ -172,4 +178,59 @@ MESSAGES: dict[str, str] = {
     "btn_revoke_sessions": "🚪 Sessiyalarni yakunlash",
     "btn_reset_link": "🔑 Tiklash havolasi",
     "btn_confirm": "✅ Tasdiqlash",
+    # --- paper trading (virtual money only) and /forgot, v1.2.0 ---
+    'paper_banner': '🧪 <b>Simulyatsiya · virtual pul</b>',
+    'paper_summary': 'Kapital <b>{equity}</b> · foyda/zarar {pnl} ({pct})\nPul {cash} · mavjud {available}',
+    'paper_positions': '<b>Pozitsiyalar</b>',
+    'paper_position': '<b>{symbol}</b> {qty} @ {avg} · hozir {price} · {pnl} ({pct})',
+    'paper_no_positions': 'Hali pozitsiyalar yo‘q. Sinab ko‘ring: <code>/buy AAPL 10</code>.',
+    'paper_pending_count': '⏳ Kutilayotgan buyruqlar: {count} ta: /orders',
+    'paper_market_open': '🟢 AQSh bozori ochiq, {time} da yopiladi',
+    'paper_market_closed': '🔴 AQSh bozori yopiq, {time} da ochiladi',
+    'paper_help_short': '/buy AAPL 10 · /sell AAPL 5 · /orders · /reset',
+    'paper_confirm_buy': '<b>{qty} ta {symbol}</b> ({name}) sotib olinsinmi?',
+    'paper_confirm_sell': '<b>{qty} ta {symbol}</b> ({name}) sotilsinmi?',
+    'paper_est_quote': 'Kotirovka {quote} · taxminiy narx {price} (sirpanish bilan)',
+    'paper_est_total': 'Summa {amount} · komissiya {fee} · <b>jami {total}</b>',
+    'paper_est_reserve': 'Kutish vaqtida band qilinadi: {reserve}',
+    'paper_fill_rule': '{time} dan keyingi birinchi yangi narxda bajariladi (faqat bozor soatlarida). Virtual pul: hech narsa haqiqatda sotib olinmaydi yoki sotilmaydi.',
+    'paper_side_buy': 'SOTIB OLISH',
+    'paper_side_sell': 'SOTISH',
+    'paper_status_pending': 'kutilmoqda',
+    'paper_status_filled': 'bajarildi',
+    'paper_status_rejected': 'rad etildi',
+    'paper_status_cancelled': 'bekor qilindi',
+    'paper_status_expired': 'muddati tugadi',
+    'paper_fills_after': '{time} dan keyin',
+    'paper_no_orders': 'Hali buyruqlar yo‘q.',
+    'paper_orders_title': '<b>Oxirgi buyruqlaringiz</b>',
+    'paper_cancel_hint': 'Kutilayotgan buyruqni bekor qilish: <code>/cancel ID</code>',
+    'paper_buy_usage': 'Foydalanish: <code>/buy AAPL 10</code> (butun aksiyalar, AQSh aksiyalari). Faqat virtual pul.',
+    'paper_sell_usage': 'Foydalanish: <code>/sell AAPL 5</code> (sizdagi butun aksiyalar). Faqat virtual pul.',
+    'paper_cancel_usage': 'Foydalanish: <code>/cancel ID</code> (/orders dagi raqam)',
+    'paper_cancelled': '🗑 Bekor qilindi: {order}',
+    'paper_reset_confirm': '🧪 Simulyatsiyani yangi virtual pul bilan qaytadan boshlaymizmi? Joriy portfel arxivlanadi, kutilayotgan buyruqlar bekor qilinadi. 30 kunda qolgan qayta boshlashlar: {left}.',
+    'paper_dismissed': 'Bekor qilindi. Hech narsa o‘zgarmadi.',
+    'paper_reset_done': '🧪 Tayyor: yangi virtual portfel. /paper yuboring.',
+    'paper_placed': '⏳ Buyruq qabul qilindi (simulyatsiya): {order}\nBajarilganda xabar beraman.',
+    'paper_ok': 'Tayyor',
+    'btn_paper_confirm': '✅ Tasdiqlash (simulyatsiya)',
+    'forgot_link': '🔑 <b>Parolni tiklash</b>\nYangi parol o‘rnatish uchun bu havolani {minutes} daqiqa ichida oching (bir marta ishlaydi):\n{link}\n\n<i>Havolani hech kimga bermang. Siz so‘ramagan bo‘lsangiz, e’tibor bermang.</i>',
+    'cmd_paper': 'Virtual portfel (simulyatsiya)',
+    'cmd_forgot': 'Parolni tiklash havolasi',
+    'err_paper_disabled': 'Virtual savdo hali mavjud emas.',
+    'err_paper_us_only': 'Virtual savdo faqat AQSh aksiyalari (NYSE, NASDAQ) uchun.',
+    'err_paper_bad_qty': 'Faqat butun aksiyalar, 1 dan 1 000 000 gacha.',
+    'err_paper_no_quote': 'Hozir narx yo‘q. Bir daqiqadan keyin urinib ko‘ring.',
+    'err_paper_daily_limit': 'Bugungi buyruqlar chegarasiga yetdingiz. Ertaga urinib ko‘ring.',
+    'err_paper_pending_limit': 'Kutilayotgan buyruqlar juda ko‘p. Bajarilishini kuting yoki /cancel qiling.',
+    'err_paper_position_limit': 'Turli aksiyalar juda ko‘p. Avval birini soting.',
+    'err_paper_insufficient_cash': 'Bu buyruq uchun virtual pul yetarli emas.',
+    'err_paper_insufficient_shares': 'Sotish uchun aksiyalar yetarli emas (kutilayotgan sotuvlar ham hisoblanadi).',
+    'err_paper_order_not_found': 'Bunday buyruq yo‘q. /orders ni ko‘ring.',
+    'err_paper_order_not_pending': 'Bu buyruq endi kutilmayapti.',
+    'err_paper_reset_limit': 'Oxirgi 30 kundagi barcha qayta boshlashlardan foydalandingiz.',
+    'err_paper_conflict': 'Portfelingiz o‘zgardi. Qaytadan urinib ko‘ring.',
+    'err_confirm_expired': 'Bu tugmaning muddati tugagan. Qaytadan boshlang.',
+    'err_cannot_reset_superadmin': 'Superadmin hisobi uchun emas: server CLI dan foydalaning.',
 }

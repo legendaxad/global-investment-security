@@ -258,6 +258,19 @@ class MarketDataService:
             TypeAdapter(Quote),
         )
 
+    async def peek_quote(self, symbol: str) -> Fetched[Quote] | None:
+        """The cached quote without calling a provider: fresh, else last-known-good (stale), else None."""
+        symbol = normalize_symbol(symbol)
+        adapter = TypeAdapter(Quote)
+        try:
+            if (hit := await self._read(_key("quote", symbol), adapter)) is not None:
+                return Fetched(hit[0], cached=True, stale=False, as_of=hit[1])
+            if (old := await self._read(_lkg_key("quote", symbol), adapter)) is not None:
+                return Fetched(old[0], cached=True, stale=True, as_of=old[1])
+        except SymbolNotFound:
+            return None
+        return None
+
     async def get_profile(self, symbol: str) -> Fetched[CompanyProfile]:
         """Company profile (cached CACHE_TTL_PROFILE); a fresh fetch also updates stocks."""
         symbol = normalize_symbol(symbol)

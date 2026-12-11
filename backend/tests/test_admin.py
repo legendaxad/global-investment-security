@@ -590,7 +590,7 @@ async def test_status_shape(
     resp = await client.get(f"{ADMIN}/status", headers=boss.headers)
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert set(body) == {"generated_at", "level", "services", "database", "redis", "providers", "alerts", "security", "host", "app"}
+    assert set(body) == {"generated_at", "level", "services", "database", "redis", "providers", "alerts", "security", "host", "app", "paper"}
     levels = {s["name"]: s["level"] for s in body["services"]}
     assert levels == {"backend": "ok", "worker": "ok", "bot": "error"}  # bot: 10 min > 3 x 60 s
     assert set(body["database"]["rows"]) == {"users", "watchlists", "alerts", "notifications"}

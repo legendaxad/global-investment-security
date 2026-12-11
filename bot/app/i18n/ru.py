@@ -5,7 +5,7 @@ MESSAGES: dict[str, str] = {
     "welcome": (
         "👋 <b>Добро пожаловать в Global Investment &amp; Security!</b>\n\n"
         "Я показываю цены акций США с задержкой, ваш список наблюдения и ценовые оповещения. "
-        "Только наблюдение и анализ: без торговли.\n\n"
+        "Никакой реальной торговли: только симулятор на виртуальные деньги. Без депозитов, призов и реальных денег.\n\n"
         "<b>Привяжите аккаунт</b>\n"
         "1. Войдите на сайт и откройте Настройки → Telegram.\n"
         "2. Нажмите «Привязать Telegram» и откройте ссылку или отправьте мне <code>/link КОД</code>.\n\n"
@@ -20,6 +20,11 @@ MESSAGES: dict[str, str] = {
         "/remove MSFT – удалить из списка\n"
         "/alert AAPL &gt; 200 – ценовое оповещение (также &lt; 180, +5%, -5%)\n"
         "/alerts – активные оповещения\n"
+        "/paper – виртуальный портфель (симуляция)\n"
+        "/buy AAPL 10 | /sell AAPL 5 – виртуальная заявка\n"
+        "/orders – ваши виртуальные заявки · /cancel ID\n"
+        "/reset – начать симуляцию заново\n"
+        "/forgot – ссылка для сброса пароля\n"
         "/lang en|uz|ko|ru – язык\n"
 
         "/notify_off | /notify_on – отключить / включить объявления\n"
@@ -101,4 +106,59 @@ MESSAGES: dict[str, str] = {
     # --- v1.1.1 ---
     "notify_off_done": "🔕 Объявления отключены. Ценовые оповещения по-прежнему приходят. Включить снова: /notify_on",
     "notify_on_done": "🔔 Объявления включены. Отключить: /notify_off",
+    # --- paper trading (virtual money only) and /forgot, v1.2.0 ---
+    'paper_banner': '🧪 <b>Симуляция · виртуальные деньги</b>',
+    'paper_summary': 'Стоимость <b>{equity}</b> · результат {pnl} ({pct})\nДеньги {cash} · доступно {available}',
+    'paper_positions': '<b>Позиции</b>',
+    'paper_position': '<b>{symbol}</b> {qty} @ {avg} · сейчас {price} · {pnl} ({pct})',
+    'paper_no_positions': 'Позиций пока нет. Попробуйте <code>/buy AAPL 10</code>.',
+    'paper_pending_count': '⏳ Ожидающих заявок: {count}: /orders',
+    'paper_market_open': '🟢 Рынок США открыт, закрытие {time}',
+    'paper_market_closed': '🔴 Рынок США закрыт, открытие {time}',
+    'paper_help_short': '/buy AAPL 10 · /sell AAPL 5 · /orders · /reset',
+    'paper_confirm_buy': 'Купить <b>{qty} {symbol}</b> ({name})?',
+    'paper_confirm_sell': 'Продать <b>{qty} {symbol}</b> ({name})?',
+    'paper_est_quote': 'Котировка {quote} · ожидаемая цена {price} (с проскальзыванием)',
+    'paper_est_total': 'Сумма {amount} · комиссия {fee} · <b>итого {total}</b>',
+    'paper_est_reserve': 'Резерв на время ожидания: {reserve}',
+    'paper_fill_rule': 'Исполнится по первой свежей цене после {time} (только в часы торгов). Виртуальные деньги: ничего реально не покупается и не продаётся.',
+    'paper_side_buy': 'ПОКУПКА',
+    'paper_side_sell': 'ПРОДАЖА',
+    'paper_status_pending': 'ожидает',
+    'paper_status_filled': 'исполнена',
+    'paper_status_rejected': 'отклонена',
+    'paper_status_cancelled': 'отменена',
+    'paper_status_expired': 'истекла',
+    'paper_fills_after': 'после {time}',
+    'paper_no_orders': 'Заявок пока нет.',
+    'paper_orders_title': '<b>Ваши последние заявки</b>',
+    'paper_cancel_hint': 'Отменить ожидающую заявку: <code>/cancel ID</code>',
+    'paper_buy_usage': 'Пример: <code>/buy AAPL 10</code> (целые акции, акции США). Только виртуальные деньги.',
+    'paper_sell_usage': 'Пример: <code>/sell AAPL 5</code> (целые акции, которые у вас есть). Только виртуальные деньги.',
+    'paper_cancel_usage': 'Пример: <code>/cancel ID</code> (номер из /orders)',
+    'paper_cancelled': '🗑 Отменено: {order}',
+    'paper_reset_confirm': '🧪 Начать симуляцию заново с новыми виртуальными деньгами? Текущий портфель уйдёт в архив, ожидающие заявки будут отменены. Осталось сбросов за 30 дней: {left}.',
+    'paper_dismissed': 'Отменено. Ничего не изменилось.',
+    'paper_reset_done': '🧪 Готово: новый виртуальный портфель. Отправьте /paper.',
+    'paper_placed': '⏳ Заявка принята (симуляция): {order}\nНапишу, когда она исполнится.',
+    'paper_ok': 'Готово',
+    'btn_paper_confirm': '✅ Подтвердить (симуляция)',
+    'forgot_link': '🔑 <b>Сброс пароля</b>\nОткройте ссылку в течение {minutes} минут, чтобы задать новый пароль (работает один раз):\n{link}\n\n<i>Никому не передавайте ссылку. Если вы не запрашивали её, просто проигнорируйте сообщение.</i>',
+    'cmd_paper': 'Виртуальный портфель (симуляция)',
+    'cmd_forgot': 'Ссылка для сброса пароля',
+    'err_paper_disabled': 'Учебная торговля пока недоступна.',
+    'err_paper_us_only': 'Учебная торговля доступна только для акций США (NYSE, NASDAQ).',
+    'err_paper_bad_qty': 'Только целые акции, от 1 до 1 000 000.',
+    'err_paper_no_quote': 'Цена сейчас недоступна. Попробуйте через минуту.',
+    'err_paper_daily_limit': 'Достигнут дневной лимит заявок. Попробуйте завтра.',
+    'err_paper_pending_limit': 'Слишком много ожидающих заявок. Дождитесь исполнения или отмените одну (/cancel).',
+    'err_paper_position_limit': 'Слишком много разных акций. Сначала продайте одну.',
+    'err_paper_insufficient_cash': 'Недостаточно виртуальных денег для этой заявки.',
+    'err_paper_insufficient_shares': 'Недостаточно акций для продажи (ожидающие продажи тоже учитываются).',
+    'err_paper_order_not_found': 'Такой заявки нет. Смотрите /orders.',
+    'err_paper_order_not_pending': 'Эта заявка уже не ожидает исполнения.',
+    'err_paper_reset_limit': 'Вы использовали все сбросы за последние 30 дней.',
+    'err_paper_conflict': 'Портфель изменился. Попробуйте ещё раз.',
+    'err_confirm_expired': 'Срок действия кнопки истёк. Начните заново.',
+    'err_cannot_reset_superadmin': 'Не для аккаунта суперадмина: используйте серверный CLI.',
 }

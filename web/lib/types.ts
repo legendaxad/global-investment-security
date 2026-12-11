@@ -19,6 +19,8 @@ export interface User {
   created_at: string;
   /** Present (true) only for the superadmin. */
   is_superadmin?: boolean;
+  /** The virtual-money simulator is enabled for this user (PAPER_TRADING_ENABLED). */
+  paper_trading?: boolean;
 }
 
 export interface Quote {
@@ -166,4 +168,114 @@ export interface LinkCode {
   code: string;
   expires_in: number;
   deep_link: string | null;
+}
+
+/* ---- Paper trading (virtual money only) ---- */
+
+export type PaperSide = "buy" | "sell";
+export type PaperOrderStatus = "pending" | "filled" | "rejected" | "cancelled" | "expired";
+export const PAPER_ORDER_STATUSES: readonly PaperOrderStatus[] = ["pending", "filled", "rejected", "cancelled", "expired"];
+
+export interface PaperPosition {
+  symbol: string;
+  name: string;
+  qty: number;
+  reserved_qty: number;
+  avg_cost: number;
+  cost_basis: number;
+  price: number | null;
+  price_as_of: string | null;
+  price_stale: boolean;
+  market_value: number;
+  unrealized_pnl: number | null;
+  unrealized_pnl_pct: number | null;
+  realized_pnl: number;
+}
+
+export interface PaperOrder {
+  id: number;
+  symbol: string;
+  name: string;
+  side: PaperSide;
+  qty: number;
+  status: PaperOrderStatus;
+  est_price: number;
+  reserved_amount: number;
+  fill_price: number | null;
+  amount: number | null;
+  fee: number | null;
+  realized_pnl: number | null;
+  reject_reason: string | null;
+  client_order_id: string | null;
+  submitted_at: string;
+  fill_after: string;
+  expires_at: string;
+  closed_at: string | null;
+}
+
+export interface PaperMarketStatus {
+  is_open: boolean;
+  closes_at: string | null;
+  next_open: string | null;
+}
+
+export interface PaperRules {
+  starting_cash: number;
+  fill_delay_minutes: number;
+  fee_rate: number;
+  fee_min: number;
+  slippage_bps: number;
+  reserve_buffer: number;
+  max_positions: number;
+  max_pending_orders: number;
+  max_orders_per_day: number;
+  max_qty: number;
+  resets_per_30_days: number;
+  order_expiry_trading_days: number;
+}
+
+export interface PaperPortfolio {
+  id: string;
+  created_at: string;
+  starting_cash: number;
+  cash: number;
+  reserved_cash: number;
+  available_cash: number;
+  positions_value: number;
+  equity: number;
+  realized_pnl: number;
+  unrealized_pnl: number;
+  total_pnl: number;
+  total_pnl_pct: number;
+  positions: PaperPosition[];
+  pending_orders: PaperOrder[];
+  market: PaperMarketStatus;
+  resets_left: number;
+  next_reset_at: string | null;
+  rules: PaperRules;
+  notice: string;
+}
+
+export interface PaperEstimate {
+  symbol: string;
+  name: string;
+  side: PaperSide;
+  qty: number;
+  quote_price: number;
+  price: number;
+  amount: number;
+  fee: number;
+  total: number;
+  reserve: number;
+  quote_as_of: string;
+  quote_stale: boolean;
+  fill_after: string;
+  market_open: boolean;
+  notice: string;
+}
+
+export interface PaperOrdersPage {
+  items: PaperOrder[];
+  next_cursor: number | null;
+  notice: string;
 }

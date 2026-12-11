@@ -53,7 +53,7 @@ services:
     environment:
       DB_POOL_SIZE: "2"
       DB_MAX_OVERFLOW: "2"
-      ARQ_MAX_JOBS: "3"
+      ARQ_MAX_JOBS: "4"  # v1.2.0: + fill_paper_orders
       MALLOC_ARENA_MAX: "2"
     deploy:
       resources:

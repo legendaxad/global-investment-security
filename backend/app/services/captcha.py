@@ -20,7 +20,7 @@ from app.core.errors import AppError
 
 logger = logging.getLogger(__name__)
 
-Action = Literal["register", "access_request"]
+Action = Literal["register", "access_request", "forgot_password"]
 
 CAPTCHA_FAILED = "The security check failed. Please try again."
 CAPTCHA_UNAVAILABLE = "The security check is not available right now. Try again in a minute."

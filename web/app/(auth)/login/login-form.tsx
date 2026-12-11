@@ -65,6 +65,11 @@ export function LoginForm({
         <Field id="password" label={t("password")} error={errors.password?.message}>
           <PasswordInput {...register("password")} {...describedBy("password", errors.password?.message)} autoComplete="current-password" />
         </Field>
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+            {t("forgotLink")}
+          </Link>
+        </p>
         <Button type="submit" className="w-full" loading={isSubmitting}>
           {isSubmitting ? t("loggingIn") : t("loginButton")}
         </Button>

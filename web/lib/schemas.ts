@@ -48,6 +48,9 @@ export function resetTokenFromHash(hash: string): string | null {
   return token && /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
 }
 
+/** /forgot-password: only the email; the answer is the same whether or not it has an account. */
+export const forgotPasswordSchema = z.object({ email });
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "validation.required").max(128, "validation.tooLong"),

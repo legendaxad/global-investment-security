@@ -61,7 +61,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Global Investment & Security API",
         version="0.1.0",
-        description="Watch and analyse stocks. Read-only: no trading or brokerage features.",
+        description="Watch and analyse stocks. No real trading: a virtual-money simulator only (no deposits, no prizes, no real money).",
         lifespan=lifespan,
     )
 

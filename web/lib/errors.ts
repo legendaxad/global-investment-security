@@ -34,6 +34,19 @@ export const ERROR_CODES = [
   "signups_paused",
   "reset_invalid",
   "password_is_email",
+  "paper_disabled",
+  "paper_us_only",
+  "paper_no_quote",
+  "paper_bad_qty",
+  "paper_conflict",
+  "paper_daily_limit",
+  "paper_pending_limit",
+  "paper_position_limit",
+  "paper_insufficient_cash",
+  "paper_insufficient_shares",
+  "paper_order_not_found",
+  "paper_order_not_pending",
+  "paper_reset_limit",
 ] as const;
 
 // Codes that aren't valid message keys as they are.

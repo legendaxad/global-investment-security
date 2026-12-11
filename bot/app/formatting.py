@@ -7,7 +7,7 @@ from html import escape, unescape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.i18n import t
-from app.models import Alert, Condition, Overview, Quote, Watchlist
+from app.models import Alert, Condition, Overview, PaperEstimate, PaperOrder, PaperPortfolio, Quote, Watchlist
 
 DASH = "—"
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -157,6 +157,79 @@ def removed_message(symbol: str, lang: str) -> str:
 
 def linked_message(display_name: str, lang: str) -> str:
     return t(lang, "linked", name=escape(display_name))
+
+
+# --- paper trading (virtual money only) ------------------------------------------------------
+
+
+def fmt_signed_money(value: float | None) -> str:
+    """+$12.50 / -$3.00"""
+    if value is None:
+        return DASH
+    return ("+" if value >= 0 else "") + fmt_money(value)
+
+
+def paper_portfolio_message(p: PaperPortfolio, lang: str, tz: str) -> str:
+    lines = [
+        t(lang, "paper_banner"),
+        "",
+        t(lang, "paper_summary", equity=fmt_money(p.equity), cash=fmt_money(p.cash),
+          available=fmt_money(p.available_cash), pnl=fmt_signed_money(p.total_pnl), pct=fmt_pct(p.total_pnl_pct)),
+    ]
+    if p.positions:
+        lines += ["", t(lang, "paper_positions")]
+        for pos in p.positions:
+            lines.append(t(lang, "paper_position", symbol=escape(pos.symbol), qty=pos.qty, avg=fmt_money(pos.avg_cost),
+                           price=fmt_money(pos.price), pnl=fmt_signed_money(pos.unrealized_pnl),
+                           pct=fmt_pct(pos.unrealized_pnl_pct)))
+    else:
+        lines += ["", t(lang, "paper_no_positions")]
+    if p.pending_orders:
+        lines += ["", t(lang, "paper_pending_count", count=len(p.pending_orders))]
+    market = (t(lang, "paper_market_open", time=fmt_time(p.market.closes_at, tz)) if p.market.is_open
+              else t(lang, "paper_market_closed", time=fmt_time(p.market.next_open, tz)))
+    lines += ["", market, t(lang, "paper_help_short")]
+    return "\n".join(lines)
+
+
+def paper_estimate_message(e: PaperEstimate, lang: str, tz: str) -> str:
+    key = "paper_confirm_buy" if e.side == "buy" else "paper_confirm_sell"
+    lines = [
+        t(lang, "paper_banner"),
+        "",
+        t(lang, key, qty=e.qty, symbol=escape(e.symbol), name=escape(e.name)),
+        t(lang, "paper_est_quote", quote=fmt_money(e.quote_price), price=fmt_money(e.price)),
+        t(lang, "paper_est_total", amount=fmt_money(e.amount), fee=fmt_money(e.fee), total=fmt_money(e.total)),
+    ]
+    if e.side == "buy":
+        lines.append(t(lang, "paper_est_reserve", reserve=fmt_money(e.reserve)))
+    if e.quote_stale:
+        lines.append(t(lang, "stale_note"))
+    lines.append(t(lang, "paper_fill_rule", time=fmt_time(e.fill_after, tz)))
+    return "\n".join(lines)
+
+
+def paper_order_line(o: PaperOrder, lang: str, tz: str) -> str:
+    side = t(lang, f"paper_side_{o.side}")
+    status = t(lang, f"paper_status_{o.status}")
+    text = f"#{o.id} {side} {o.qty} <b>{escape(o.symbol)}</b> · {status}"
+    if o.status == "pending":
+        text += " · " + t(lang, "paper_fills_after", time=fmt_time(o.fill_after, tz))
+    elif o.status == "filled" and o.fill_price is not None:
+        text += f" · {fmt_money(o.fill_price)}"
+        if o.realized_pnl is not None:
+            text += f" ({fmt_signed_money(o.realized_pnl)})"
+    return text
+
+
+def paper_orders_message(orders: list[PaperOrder], lang: str, tz: str) -> str:
+    if not orders:
+        return t(lang, "paper_banner") + "\n\n" + t(lang, "paper_no_orders")
+    lines = [t(lang, "paper_banner"), "", t(lang, "paper_orders_title")]
+    lines += [paper_order_line(o, lang, tz) for o in orders]
+    if any(o.status == "pending" for o in orders):
+        lines += ["", t(lang, "paper_cancel_hint")]
+    return "\n".join(lines)
 
 
 def plain(html_text: str) -> str:
