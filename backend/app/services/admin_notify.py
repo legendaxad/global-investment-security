@@ -13,6 +13,7 @@ Email is not sent anywhere yet (no SMTP). A future email sender would be another
 function reading the same outbox entries.
 """
 
+import html
 import json
 import logging
 from typing import Any
@@ -87,3 +88,62 @@ async def deliver(
         logger.warning("admin message not delivered: %s %s", outcome.result, outcome.reason)
         break
     return sent
+
+
+# --- instant event messages (v1.1.1) ---------------------------------------------------------
+# Each type can be turned off in the settings (ADMIN_NOTIFY_*). Repeats are rate limited with
+# alert_once, so a burst of the same event is one message. Everything shown is HTML-escaped.
+
+
+def _mask_ip(ip: str | None) -> str:
+    return html.escape(ip) if ip else "unknown"
+
+
+async def new_signup(redis: Redis, *, display_name: str, email: str, language: str, invited: bool) -> None:
+    """A new account was created."""
+    if not settings.ADMIN_NOTIFY_SIGNUPS:
+        return
+    how = " (invite)" if invited else ""
+    await alert_once(
+        redis, f"signup:{email}",
+        f"\U0001f464 <b>New sign-up</b>{how}\n{html.escape(display_name)} · {html.escape(email)} · {html.escape(language)}",
+        cooldown=settings.ADMIN_SIGNUP_ALERT_COOLDOWN_SECONDS,
+    )
+
+
+async def admin_login(redis: Redis, *, channel: str, ip: str | None) -> None:
+    """/admin was unlocked (website: admin password + code; Telegram: code or password)."""
+    if not settings.ADMIN_NOTIFY_ADMIN_LOGINS:
+        return
+    where = "on the website" if channel == "web" else "in Telegram"
+    source = f" from IP {_mask_ip(ip)}" if channel == "web" else ""
+    await alert_once(
+        redis, f"admin_login:{channel}:{ip or '-'}",
+        f"\U0001f511 <b>Admin unlocked</b> {where}{source}.\nIf this wasn't you, lock it and change your passwords.",
+        cooldown=600,
+    )
+
+
+async def failed_logins(redis: Redis, *, scope: str, subject: str, count: int, ip: str | None) -> None:
+    """FAILED_LOGIN_ALERT_THRESHOLD or more failed logins for one account (scope=account) or IP."""
+    if not settings.ADMIN_NOTIFY_FAILED_LOGINS:
+        return
+    minutes = settings.LOGIN_WINDOW_SECONDS // 60
+    if scope == "account":
+        text = (f"⚠️ <b>{count} failed logins</b> for {html.escape(subject)} in {minutes} min"
+                f" (last from IP {_mask_ip(ip)}).")
+    else:
+        text = f"⚠️ <b>{count} failed logins</b> from IP {_mask_ip(subject)} in {minutes} min."
+    await alert_once(redis, f"failed_logins:{scope}:{subject}", text, cooldown=settings.LOGIN_WINDOW_SECONDS)
+
+
+async def signup_cap(redis: Redis, *, cap: int) -> bool:
+    """The global sign-up cap was reached: new sign-ups get 429 until the hour is over."""
+    if not settings.ADMIN_NOTIFY_SIGNUP_CAP:
+        return False
+    return await alert_once(
+        redis, "signup_cap",
+        f"\U0001f6a7 <b>Sign-up cap reached</b>: {cap} new accounts in the last hour. New sign-ups are paused "
+        "until the hour is over. If this is a bot wave, consider REGISTRATION_MODE=invite.",
+        cooldown=3600,
+    )

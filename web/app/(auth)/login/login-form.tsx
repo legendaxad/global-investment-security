@@ -12,7 +12,18 @@ import { request } from "@/lib/api";
 import { loginSchema } from "@/lib/schemas";
 import { zodResolver } from "@/lib/zod-resolver";
 
-export function LoginForm({ next, registered, sessionEnded }: { next: string; registered: boolean; sessionEnded: boolean }) {
+export function LoginForm({
+  next,
+  registered,
+  sessionEnded,
+  reset = false,
+}: {
+  next: string;
+  registered: boolean;
+  sessionEnded: boolean;
+  /** Back from /reset-password with a new password. */
+  reset?: boolean;
+}) {
   const t = useTranslations("auth");
   const router = useRouter();
   const [error, setError] = useState<unknown>(null);
@@ -43,7 +54,8 @@ export function LoginForm({ next, registered, sessionEnded }: { next: string; re
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("loginSubtitle")}</p>
       <div className="mt-4 space-y-3">
         {registered && <Notice kind="success">{t("registered")}</Notice>}
-        {sessionEnded && !registered && <Notice>{t("sessionEnded")}</Notice>}
+        {reset && <Notice kind="success">{t("resetDone")}</Notice>}
+        {sessionEnded && !registered && !reset && <Notice>{t("sessionEnded")}</Notice>}
         {error !== null && <ErrorBox error={error} />}
       </div>
       <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4">

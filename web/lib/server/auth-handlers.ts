@@ -212,3 +212,14 @@ export async function setLocale(request: NextRequest): Promise<NextResponse> {
 export function hasSession(request: NextRequest): boolean {
   return Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 }
+
+/** /reset-password: token (from the admin's link) + new password. No session, CSRF-checked. */
+export async function passwordReset(request: NextRequest): Promise<NextResponse> {
+  const body = await guardedBody(request);
+  if (typeof body !== "string") return body;
+  try {
+    return await passThrough(await callBackend({ method: "POST", path: "auth/password-reset", body, incoming: request.headers }));
+  } catch {
+    return unavailable();
+  }
+}

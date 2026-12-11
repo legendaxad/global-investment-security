@@ -33,6 +33,13 @@ os.environ.update(
         "TELEGRAM_BOT_USERNAME": "gis_test_bot",
         "TELEGRAM_API_BASE": "https://api.telegram.org",
         "BOT_API_SECRET": "test-bot-secret-that-is-at-least-32-chars",
+        # Many tests register several users from one IP: the v1.1.1 sign-up limits and the new
+        # admin messages are tested on their own (test_signup_protection.py) with monkeypatch.
+        "SIGNUPS_PER_IP_PER_HOUR": "10000",
+        "SIGNUPS_GLOBAL_PER_HOUR": "10000",
+        "ADMIN_NOTIFY_SIGNUPS": "false",
+        "ADMIN_NOTIFY_ADMIN_LOGINS": "false",
+        "ADMIN_NOTIFY_FAILED_LOGINS": "false",
     }
 )
 

@@ -97,6 +97,8 @@ services:
       CONTACT_EMAIL: ${CONTACT_EMAIL:?}
       SENTRY_DSN: ${SENTRY_DSN_WEB:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      # Public Turnstile site key (the secret key stays with the backend, via env_file).
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     networks:
       edge: {}
       app:

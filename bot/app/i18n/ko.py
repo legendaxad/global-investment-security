@@ -21,6 +21,8 @@ MESSAGES: dict[str, str] = {
         "/alert AAPL &gt; 200 – 가격 알림 (&lt; 180, +5%, -5%도 가능)\n"
         "/alerts – 활성 알림\n"
         "/lang en|uz|ko|ru – 언어\n"
+
+        "/notify_off | /notify_on – 공지 끄기 / 켜기\n"
         "/unlink – 이 텔레그램 계정 연결 해제\n"
         "/link 코드 – 계정 연결"
     ),
@@ -96,4 +98,7 @@ MESSAGES: dict[str, str] = {
     "cmd_lang": "언어 변경",
     "cmd_help": "전체 명령어",
     "cmd_unlink": "텔레그램 연결 해제",
+    # --- v1.1.1 ---
+    "notify_off_done": "🔕 공지를 껐습니다. 가격 알림은 계속 받습니다. 다시 켜기: /notify_on",
+    "notify_on_done": "🔔 공지를 켰습니다. 끄기: /notify_off",
 }

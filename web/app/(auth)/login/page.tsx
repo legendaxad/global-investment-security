@@ -13,5 +13,5 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export default async function LoginPage({ searchParams }: { searchParams: SP }) {
   const params = await searchParams;
   const raw = typeof params.next === "string" ? params.next : null;
-  return <LoginForm next={safeNext(raw)} registered={params.registered === "1"} sessionEnded={raw !== null} />;
+  return <LoginForm next={safeNext(raw)} registered={params.registered === "1"} sessionEnded={raw !== null} reset={params.reset === "1"} />;
 }

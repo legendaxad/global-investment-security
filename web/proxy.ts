@@ -38,7 +38,8 @@ export function proxy(request: NextRequest): NextResponse | Promise<NextResponse
 function respond(request: NextRequest, notFound: boolean): NextResponse {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const secure = process.env["COOKIE_SECURE"] === "true";
-  const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development", secure });
+  const turnstile = Boolean(process.env["TURNSTILE_SITE_KEY"]);
+  const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development", secure, turnstile });
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

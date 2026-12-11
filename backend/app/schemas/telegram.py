@@ -34,6 +34,13 @@ class LinkedUserOut(BaseModel):
     display_name: str
     language: Language
     timezone: str
+    announcements_enabled: bool = True
+
+
+class AnnouncementsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
 
 
 class LanguageUpdate(BaseModel):

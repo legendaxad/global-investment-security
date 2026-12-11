@@ -133,7 +133,15 @@
     "closedTitle": "가입이 마감되었습니다",
     "closedText": "지금은 새 계정을 받지 않습니다. 이미 계정이 있다면 로그인할 수 있습니다.",
     "requestAccess": "이용 신청",
-    "noInvite": "초대 코드가 없나요?"
+    "noInvite": "초대 코드가 없나요?",
+    "captchaLoadFailed": "보안 확인을 불러오지 못했습니다. 연결을 확인하거나 이 페이지의 차단 기능을 끄고 새로고침하세요.",
+    "resetTitle": "새 비밀번호 설정",
+    "resetSubtitle": "계정의 새 비밀번호를 정하세요. 모든 기기에서 로그아웃됩니다.",
+    "resetButton": "새 비밀번호 저장",
+    "resetting": "저장 중…",
+    "resetDone": "비밀번호가 변경되었습니다. 로그인해 주세요.",
+    "resetMissing": "관리자가 보낸 링크가 필요합니다. 전체 링크를 다시 여세요.",
+    "newPassword": "새 비밀번호"
   },
   "validation": {
     "required": "필수 항목입니다.",
@@ -190,7 +198,12 @@
     "invite_not_unused": "이 초대는 이미 사용되었거나 취소되었거나 만료되었습니다.",
     "request_decided": "이 신청은 이미 처리되었습니다.",
     "cannot_disable_self": "자신의 계정은 비활성화할 수 없습니다.",
-    "twofa_required": "먼저 2단계 인증을 켜세요."
+    "twofa_required": "먼저 2단계 인증을 켜세요.",
+    "captcha_failed": "보안 확인에 실패했습니다. 다시 완료해 주세요.",
+    "captcha_unavailable": "지금은 보안 확인을 사용할 수 없습니다. 몇 분 후에 다시 시도해 주세요.",
+    "signups_paused": "요청이 많아 잠시 가입을 중단했습니다. 나중에 다시 시도해 주세요.",
+    "reset_invalid": "이 재설정 링크는 유효하지 않거나 이미 사용되었거나 만료되었습니다. 관리자에게 새 링크를 요청하세요.",
+    "password_is_email": "비밀번호는 이메일 주소와 같을 수 없습니다."
   },
   "dashboard": {
     "title": "대시보드",
@@ -322,7 +335,8 @@
       "telegram": "Telegram",
       "push": "푸시",
       "email": "이메일"
-    }
+    },
+    "announcement": "공지"
   },
   "alertText": {
     "title": "가격 알림",
@@ -396,7 +410,11 @@
     "deleteWhat3": "이메일과 이름이 삭제됩니다. 보안 로그는 익명으로 최대 1년간 보관됩니다.",
     "deleteConfirmCheck": "되돌릴 수 없다는 것을 이해합니다.",
     "deleteConfirmRequired": "확인하려면 체크하세요.",
-    "deleteForever": "영구 삭제"
+    "deleteForever": "영구 삭제",
+    "announcementsTitle": "공지",
+    "announcementsText": "팀에서 보내는 가끔의 메시지(새 기능, 점검)를 텔레그램으로 받습니다.",
+    "announcementsOn": "공지 받기",
+    "announcementsSaved": "저장되었습니다."
   },
   "legal": {
     "privacy": "개인정보",

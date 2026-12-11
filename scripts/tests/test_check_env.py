@@ -96,8 +96,37 @@ def test_stack_size_and_registration_mode() -> None:
     for mode in ("invite", "closed", "Invite"):
         errors, warnings = check_env.check({**GOOD, "REGISTRATION_MODE": mode})
         assert errors == [] and warnings == []
-    errors, warnings = check_env.check({**GOOD, "REGISTRATION_MODE": "open"})
+    errors, warnings = check_env.check({**GOOD, "REGISTRATION_MODE": "open", **TURNSTILE})
     assert errors == [] and any("REGISTRATION_MODE=open" in w for w in warnings)
+
+
+TURNSTILE = {"TURNSTILE_SITE_KEY": "0x4AAAAAAA" + "s" * 12, "TURNSTILE_SECRET_KEY": "0x4AAAAAAA" + "k" * 25}
+
+
+def test_open_registration_needs_turnstile() -> None:
+    errors, _ = check_env.check({**GOOD, "REGISTRATION_MODE": "open"})
+    assert any("TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are required" in e for e in errors)
+    errors, _ = check_env.check({**GOOD, "REGISTRATION_MODE": "open", "TURNSTILE_SECRET_KEY": TURNSTILE["TURNSTILE_SECRET_KEY"]})
+    assert any("are required" in e for e in errors)
+    # Invite mode may use Turnstile too (on /request-access), but both keys or neither.
+    assert errors_for(**TURNSTILE) == []
+    assert any("set together" in e for e in errors_for(TURNSTILE_SECRET_KEY=TURNSTILE["TURNSTILE_SECRET_KEY"]))
+
+
+def test_turnstile_keys_are_checked_without_printing_them() -> None:
+    bad = check_env.check({**GOOD, **TURNSTILE, "TURNSTILE_SECRET_KEY": "x y"})[0]
+    assert any("TURNSTILE_SECRET_KEY does not look like" in e for e in bad)
+    test_keys = {"TURNSTILE_SITE_KEY": "1x00000000000000000000AA", "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA"}
+    errors = check_env.check({**GOOD, "REGISTRATION_MODE": "open", **test_keys})[0]
+    assert sum("Cloudflare's test keys" in e for e in errors) == 2
+    assert not any("1x000" in e for e in errors)
+
+
+def test_signup_and_report_numbers() -> None:
+    assert errors_for(SIGNUPS_PER_IP_PER_HOUR="5", SIGNUPS_GLOBAL_PER_HOUR="50", ADMIN_DAILY_REPORT_HOUR="0") == []
+    assert any("SIGNUPS_PER_IP_PER_HOUR" in e for e in errors_for(SIGNUPS_PER_IP_PER_HOUR="0"))
+    assert any("ADMIN_DAILY_REPORT_HOUR" in e for e in errors_for(ADMIN_DAILY_REPORT_HOUR="24"))
+    assert any("BROADCASTS_PER_DAY" in e for e in errors_for(BROADCASTS_PER_DAY="many"))
 
 
 def test_messages_never_contain_values() -> None:

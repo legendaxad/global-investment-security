@@ -1,4 +1,4 @@
-"""/lang <code> and /unlink (with a confirm button)."""
+"""/lang <code>, /notify_off and /notify_on (announcements), and /unlink (with a confirm button)."""
 
 from aiogram import Router
 from aiogram.filters import Command, CommandObject
@@ -23,6 +23,23 @@ async def set_language(message: Message, command: CommandObject, api: BackendCli
     await message.answer(t(lang, "lang_set"))
 
 
+async def notify_off(message: Message, api: BackendClient) -> None:
+    await _announcements(message, api, enabled=False)
+
+
+async def notify_on(message: Message, api: BackendClient) -> None:
+    await _announcements(message, api, enabled=True)
+
+
+async def _announcements(message: Message, api: BackendClient, *, enabled: bool) -> None:
+    """Announcements from the site (the superadmin's /broadcast). Price alerts are not affected."""
+    user = message.from_user
+    assert user is not None
+    result = await api.set_announcements(user.id, enabled)
+    lang, _ = lang_tz(result, user)
+    await message.answer(t(lang, "notify_on_done" if enabled else "notify_off_done"))
+
+
 async def unlink(message: Message, api: BackendClient) -> None:
     assert message.from_user is not None
     lang = await best_effort_lang(api, message.from_user)
@@ -44,6 +61,8 @@ async def on_unlink(callback: CallbackQuery, callback_data: UnlinkCb, api: Backe
 def build_router() -> Router:
     router = private_router("settings")
     router.message.register(set_language, Command("lang"))
+    router.message.register(notify_off, Command("notify_off"))
+    router.message.register(notify_on, Command("notify_on"))
     router.message.register(unlink, Command("unlink"))
     router.callback_query.register(on_unlink, UnlinkCb.filter())
     return router

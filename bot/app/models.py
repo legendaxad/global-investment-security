@@ -62,6 +62,7 @@ class LinkedUser(BaseModel):
     display_name: str
     language: str
     timezone: str
+    announcements_enabled: bool = True
 
 
 class AddedStock(BaseModel):
@@ -101,3 +102,69 @@ class AccessRequestView(BaseModel):
 class ApprovedRequest(BaseModel):
     request: AccessRequestView
     invite: AdminInvite
+
+
+# --- the superadmin's dashboard (v1.1.1). No password hashes, secrets or Telegram ids. --------
+
+
+class AdminUser(BaseModel):
+    id: str
+    email: str
+    display_name: str
+    created_at: datetime
+    last_login_at: datetime | None = None
+    is_2fa_enabled: bool
+    telegram_linked: bool
+    role: str
+    is_active: bool
+
+
+class AdminUserDetail(AdminUser):
+    language: str
+    timezone: str
+    announcements_enabled: bool
+    active_sessions: int
+    alerts: int
+    watchlists: int
+
+
+class UsersPage(BaseModel):
+    items: list[AdminUser]
+    total: int
+    page: int
+    pages: int
+
+
+AdminAction = Literal["disable", "enable", "revoke", "reset", "broadcast"]
+
+
+class Prepared(BaseModel):
+    token: str
+    action: AdminAction
+    expires_in: int
+    email: str | None = None
+    display_name: str | None = None
+    is_active: bool | None = None
+    recipients: int | None = None
+    text: str | None = None
+
+
+class Confirmed(BaseModel):
+    action: AdminAction
+    user: AdminUserDetail | None = None
+    sessions_revoked: int | None = None
+    link: str | None = None
+    expires_at: datetime | None = None
+    recipients: int | None = None
+
+
+class AuditItem(BaseModel):
+    id: int
+    event: str
+    created_at: datetime
+    email: str | None = None
+    ip: str | None = None
+
+
+class Stats(BaseModel):
+    text: str

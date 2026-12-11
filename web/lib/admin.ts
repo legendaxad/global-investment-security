@@ -11,6 +11,8 @@ export interface AdminSession {
   expires_at: string | null;
   locked_seconds: number;
   session_minutes: number;
+  /** "open": the Invites tab is hidden (invites still work). */
+  registration_mode?: "open" | "invite" | "closed";
 }
 
 export type InviteStatus = "unused" | "used" | "expired" | "revoked";

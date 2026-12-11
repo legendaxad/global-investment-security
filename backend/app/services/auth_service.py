@@ -25,7 +25,7 @@ from app.core.security import (
 from app.models.base import as_utc, utcnow
 from app.models.user import AuditEvent, Session, User
 from app.schemas.auth import LoginRequest, MfaRequiredResponse, RegisterRequest, TokenResponse
-from app.services import invites
+from app.services import admin_notify, captcha, invites
 from app.services.audit import write_audit
 
 INVALID_CREDENTIALS = "Invalid email or password"
@@ -34,6 +34,9 @@ TOO_MANY_ATTEMPTS = "Too many failed login attempts. Try again later."
 EMAIL_TAKEN = "This email cannot be used to register"
 REGISTRATION_CLOSED = "Registration is closed"
 INVITE_INVALID = "A valid invite code is required to register"
+SIGNUPS_PAUSED = "Sign-ups are paused for a moment. Please try again later."
+TOO_MANY_SIGNUPS = "Too many sign-up attempts. Try again later."
+SIGNUP_GLOBAL_KEY = "signup:global"
 
 
 @dataclass(frozen=True)
@@ -54,16 +57,41 @@ def _login_keys(ip: str | None, email: str) -> tuple[str, str]:
     return f"login:ip_email:{ip_part}:{email}", f"login:ip:{ip_part}"
 
 
-async def register(db: AsyncSession, data: RegisterRequest, client: ClientInfo) -> User:
+async def _signup_limits(db: AsyncSession, redis: Redis, client: ClientInfo) -> None:
+    """Per-IP attempts (SIGNUPS_PER_IP_PER_HOUR) and the global cap (SIGNUPS_GLOBAL_PER_HOUR).
+
+    The global cap counts accounts created in the current hour. Reaching it answers 429
+    signups_paused to everyone, writes one audit row and alerts the superadmin (once an hour).
+    """
+    ip_key = f"signup:ip:{client.ip or 'unknown'}"
+    if await rate_limit.hit(redis, ip_key, 3600) > settings.SIGNUPS_PER_IP_PER_HOUR:
+        _, retry = await rate_limit.get_count(redis, ip_key)
+        raise AuthError(429, TOO_MANY_SIGNUPS, {"Retry-After": str(max(retry, 1))}, code="rate_limited")
+    count, retry = await rate_limit.get_count(redis, SIGNUP_GLOBAL_KEY)
+    if count >= settings.SIGNUPS_GLOBAL_PER_HOUR:
+        if await redis.set("signup:cap_audited", "1", nx=True, ex=max(retry, 60)):
+            await write_audit(db, AuditEvent.signup_cap_reached, ip=client.ip, user_agent=client.user_agent,
+                              details={"cap": settings.SIGNUPS_GLOBAL_PER_HOUR})
+            await db.commit()
+        await admin_notify.signup_cap(redis, cap=settings.SIGNUPS_GLOBAL_PER_HOUR)
+        raise AuthError(429, SIGNUPS_PAUSED, {"Retry-After": str(max(retry, 60))}, code="signups_paused")
+
+
+async def register(db: AsyncSession, redis: Redis, data: RegisterRequest, client: ClientInfo) -> User:
     """Create a new user, or raise AuthError(409) if the email is already used.
 
-    REGISTRATION_MODE closed: always 403. invite: 403 unless data.invite_code is a usable
-    invite; it is checked BEFORE the email, so people without an invite can't probe which
-    emails have accounts, and used up in the same transaction that creates the user.
+    Order: REGISTRATION_MODE closed (403), the CAPTCHA (when Turnstile is configured), the
+    per-IP and global sign-up limits (429), then the invite. invite mode: 403 unless
+    data.invite_code is a usable invite; it is checked BEFORE the email, so people without an
+    invite can't probe which emails have accounts, and used up in the same transaction that
+    creates the user. A new account is counted for the global cap and reported to the
+    superadmin (ADMIN_NOTIFY_SIGNUPS).
     """
     mode = settings.registration_mode
     if mode == "closed":
         raise AuthError(403, REGISTRATION_CLOSED, code="registration_closed")
+    await captcha.verify(data.captcha_token, "register", client.ip)
+    await _signup_limits(db, redis, client)
     invite = None
     if mode == "invite":
         invite = await invites.find_usable(db, data.invite_code)
@@ -102,6 +130,9 @@ async def register(db: AsyncSession, data: RegisterRequest, client: ClientInfo) 
     )
     await db.commit()
     await db.refresh(user)
+    await rate_limit.hit(redis, SIGNUP_GLOBAL_KEY, 3600)
+    await admin_notify.new_signup(redis, display_name=user.display_name, email=user.email,
+                                  language=user.language.value, invited=invite is not None)
     return user
 
 
@@ -161,8 +192,17 @@ async def login(
     usable = user is not None and user.is_active and user.deleted_at is None
 
     if not (password_ok and usable):
-        for key in (ip_email_key, ip_key):
-            await rate_limit.hit(redis, key, settings.LOGIN_WINDOW_SECONDS)
+        await rate_limit.hit(redis, ip_email_key, settings.LOGIN_WINDOW_SECONDS)
+        ip_failures = await rate_limit.hit(redis, ip_key, settings.LOGIN_WINDOW_SECONDS)
+        threshold = settings.FAILED_LOGIN_ALERT_THRESHOLD
+        if ip_failures >= threshold and client.ip:
+            await admin_notify.failed_logins(redis, scope="ip", subject=client.ip, count=ip_failures, ip=client.ip)
+        if user is not None:
+            # Per account, from any IP: only counted for alerting (the limits above block).
+            account_failures = await rate_limit.hit(redis, f"login:account:{user.id}", settings.LOGIN_WINDOW_SECONDS)
+            if account_failures >= threshold:
+                await admin_notify.failed_logins(redis, scope="account", subject=user.email,
+                                                 count=account_failures, ip=client.ip)
         reason = "unknown_email" if user is None else ("bad_password" if not password_ok else "inactive")
         await write_audit(
             db,

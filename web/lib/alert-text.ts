@@ -60,3 +60,10 @@ export function alertText(
   };
   return `${t(data.condition, values)} ${t("disclaimer")}`;
 }
+
+/** The text of an admin announcement (/broadcast), or null when `data` isn't one. */
+export function announcementText(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  return d.type === "announcement" && typeof d.text === "string" && d.text.trim() ? d.text : null;
+}

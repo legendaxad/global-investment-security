@@ -32,6 +32,14 @@ buy/sell, order or brokerage features, and there never will be.
   (disable, end sessions) and the audit log, and sees a live status dashboard at `/admin`,
   behind a separate admin password + 2FA. The same from Telegram (`/admin`, then a code),
   plus alerts when something needs attention. Everyone else gets a 404 there.
+- **Open sign-up, safely (v1.1.1):** Cloudflare Turnstile on sign-up and access requests
+  (checked server-side), 5 sign-ups per IP and 50 site-wide per hour, with an alert when the
+  cap is hit.
+- **Bot dashboard (v1.1.1):** the superadmin gets instant Telegram messages (new sign-ups,
+  admin logins, repeated failed logins, the sign-up cap) and a daily report at 09:00 KST, and
+  after `/admin` can use `/stats`, `/users`, `/user <email>` (Disable, Enable, Revoke
+  sessions, Reset link; each confirmed and audited), `/audit` and `/broadcast <text>`. Users
+  can turn announcements off with `/notify_off` or in Settings.
 - **Security:** BFF with httpOnly cookies, CSRF Origin check, nonce CSP, per-IP and
   per-account rate limits, audit log, encrypted 2FA secrets. See [SECURITY.md](docs/SECURITY.md).
 - Watch and analyse only. **No trading features.**
@@ -227,7 +235,8 @@ alembic downgrade -1
 | ------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | GET    | `/health`                                                              | Liveness                                                                    |
 | GET    | `/api/v1/auth/registration`                                            | `{"mode": "open" \| "invite" \| "closed"}` for the sign-up page            |
-| POST   | `/api/v1/auth/register`                                                | 201 + user; 409 for a duplicate email; 422 for invalid input; 403 when closed or without a valid `invite_code` |
+| POST   | `/api/v1/auth/register`                                                | 201 + user; 409 for a duplicate email; 422 for invalid input; 403 when closed or without a valid `invite_code`; 400 `captcha_failed` / 503 `captcha_unavailable` when Turnstile is on (`captcha_token`); 429 per IP or `signups_paused` |
+| POST   | `/api/v1/auth/password-reset`                                          | `{token, password}` from a reset link the superadmin made in the bot; 204, ends all sessions; 400 `reset_invalid` |
 | POST   | `/api/v1/auth/login`                                                   | Access JWT (15 min) + opaque refresh token (30 days); 429 when rate limited |
 | POST   | `/api/v1/auth/refresh`                                                 | Rotates the refresh token; reusing an old one revokes all sessions          |
 | POST   | `/api/v1/auth/logout`                                                  | Revokes the session, 204                                                    |
@@ -237,7 +246,7 @@ alembic downgrade -1
 | GET    | `/api/v1/stocks/{symbol}/quote`                                        | Quote + `cached`, `stale`, `as_of`                                          |
 | GET    | `/api/v1/stocks/{symbol}/candles?range=1M\|3M\|6M\|1Y\|2Y&interval=1d` | Daily candles, oldest first                                                 |
 | GET    | `/api/v1/market/overview`                                              | SPY, QQQ, DIA as index proxies                                              |
-| POST   | `/api/v1/access-requests`                                              | Public "request access" form: always 202 `{"status": "received"}`; 3/hour per IP |
+| POST   | `/api/v1/access-requests`                                              | Public "request access" form: always 202 `{"status": "received"}`; 3/hour per IP; `captcha_token` when Turnstile is on |
 | *      | `/api/v1/admin/*`                                                      | Superadmin only (session, status, invites, requests, users, audit); a plain 404 for everyone else. Not in the OpenAPI schema. See docs/SECURITY.md "Superadmin" |
 
 Market endpoints need a logged-in user, allow 120 requests/min per user, and every response
@@ -325,7 +334,8 @@ phone ──Telegram── bot container ──HTTP (Docker network)──> back
   code and a `https://t.me/<bot>?start=<code>` deep link. Opening it (or sending `/link CODE`)
   links the account. `DELETE /api/v1/auth/telegram` unlinks.
 - Commands: `/price AAPL`, `/market`, `/watchlist`, `/add MSFT`, `/remove MSFT`,
-  `/alert AAPL > 200` (also `< 180`, `+5%`, `-5%`), `/alerts`, `/lang uz`, `/unlink`, `/help`.
+  `/alert AAPL > 200` (also `< 180`, `+5%`, `-5%`), `/alerts`, `/lang uz`, `/notify_off`,
+  `/notify_on` (announcements), `/unlink`, `/help`.
   Private chats only.
 - Delivery: the worker job `send_telegram_notifications` (every `NOTIFY_INTERVAL_SECONDS`)
   sends queued alert notifications. 429: waits `retry_after`. 403 (user blocked the bot):
@@ -404,9 +414,10 @@ Production runs `docker-compose.prod.yml` behind Nginx: HTTPS only, the backend 
 stores unreachable from the internet, client IPs passed through a validated chain
 (Nginx → `X-Real-IP` → BFF → `X-Forwarded-For` → backend, trusted only from the web
 container's fixed address). On a 1 GB server, `STACK_SIZE=small` adds
-`docker-compose.small.yml`, which fits the stack in about 350–450 MB (measured). Sign-up is
+`docker-compose.small.yml`, which fits the stack in about 350–500 MB (measured). Sign-up is
 invite-only in production by default (`REGISTRATION_MODE=invite`, codes from `/admin`, the
-bot or `scripts/invite.sh`), because the free market data plans don't allow public use.
+bot or `scripts/invite.sh`). `REGISTRATION_MODE=open` needs the Turnstile keys (DEPLOY.md
+section 15); check the market data plans' terms before using it.
 Superadmin setup: `scripts/admin.sh promote --email …` and `scripts/admin.sh set-password` on
 the server (DEPLOY.md section 13).
 Setup, backups, monitoring and rollback: [docs/DEPLOY.md](docs/DEPLOY.md).

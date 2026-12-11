@@ -27,6 +27,12 @@ const TABS = [
   { href: "/admin/audit", key: "tabAudit" },
 ] as const;
 
+/** With REGISTRATION_MODE=open nobody needs an invite, so the tab is hidden (the page and the
+ * invites themselves still work: a link with ?invite= is still accepted and marked as used). */
+export function visibleTabs(mode: string | undefined, pathname: string) {
+  return TABS.filter(({ href }) => href !== "/admin/invites" || mode !== "open" || pathname === href);
+}
+
 const LockedContext = createContext<() => void>(() => {});
 
 /**
@@ -126,7 +132,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <LockedContext.Provider value={onLocked}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <nav aria-label={t("sections")} className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 pb-1">
-          {TABS.map(({ href, key }) => {
+          {visibleTabs(state.registration_mode, pathname).map(({ href, key }) => {
             const active = pathname === href;
             return (
               <Link

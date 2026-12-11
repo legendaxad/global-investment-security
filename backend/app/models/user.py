@@ -71,6 +71,12 @@ class AuditEvent(enum.StrEnum):
     admin_sessions_revoked = "admin_sessions_revoked"
     admin_request_approved = "admin_request_approved"
     admin_request_rejected = "admin_request_rejected"
+    # v1.1.1
+    signup_cap_reached = "signup_cap_reached"
+    admin_reset_link_created = "admin_reset_link_created"
+    password_reset = "password_reset"
+    admin_broadcast = "admin_broadcast"
+    announcements_changed = "announcements_changed"
 
 
 class UserRole(enum.StrEnum):
@@ -118,6 +124,10 @@ class User(TimestampMixin, Base):
         pg_enum(UserRole, "user_role"), default=UserRole.user, server_default=UserRole.user.value, nullable=False
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Announcements from the superadmin (/broadcast) on Telegram. Off: /notify_off or Settings.
+    announcements_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
 
 
 class Session(CreatedAtMixin, Base):
@@ -238,3 +248,24 @@ class AccessRequest(CreatedAtMixin, Base):
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     invite_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("invite_codes.id", ondelete="SET NULL"))
     decision_note: Mapped[str | None] = mapped_column(String(200))
+
+
+class PasswordResetToken(CreatedAtMixin, Base):
+    """A one-time password reset link, made by the superadmin and handed to the user by hand.
+
+    Only the SHA-256 hash of the token is stored. Using it sets a new password and ends every
+    session; making a new one for the same user cancels the older ones.
+    """
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )

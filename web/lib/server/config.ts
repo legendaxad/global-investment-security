@@ -32,3 +32,9 @@ export function refreshMaxAgeSeconds(): number {
   const days = Number(env("REFRESH_TOKEN_DAYS") ?? "30");
   return Math.max(1, Number.isFinite(days) ? days : 30) * 86_400;
 }
+
+/** Cloudflare Turnstile site key (public, shown in the page). Empty = no CAPTCHA widget. */
+export function turnstileSiteKey(): string | null {
+  const key = env("TURNSTILE_SITE_KEY");
+  return key && /^[0-9A-Za-z_-]{10,100}$/.test(key) ? key : null;
+}

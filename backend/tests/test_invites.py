@@ -43,7 +43,11 @@ def test_default_mode_is_invite_in_production_open_elsewhere() -> None:
     assert Settings(ENV="test").registration_mode == "open"
     prod = {"ENV": "production", "JWT_SECRET": "x" * 40, "TOTP_ENCRYPTION_KEY": "A" * 43 + "="}
     assert Settings(**prod).registration_mode == "invite"
-    assert Settings(**prod, REGISTRATION_MODE="Open").registration_mode == "open"
+    # Open sign-up in production needs the Turnstile secret (v1.1.1).
+    with pytest.raises(ValueError, match="TURNSTILE_SECRET_KEY"):
+        Settings(**prod, REGISTRATION_MODE="Open")
+    opened = Settings(**prod, REGISTRATION_MODE="Open", TURNSTILE_SECRET_KEY="0x4AAAAAAA-test-secret")
+    assert opened.registration_mode == "open"
     with pytest.raises(ValueError):
         Settings(REGISTRATION_MODE="public")
 

@@ -109,3 +109,25 @@ def notification_text(message: str, data: dict[str, Any] | None, language: str |
     except (ValidationError, KeyError, ValueError, TypeError):
         logger.warning("notification data could not be rendered; sending the stored text")
         return message
+
+
+# --- announcements (/broadcast, v1.1.1) -----------------------------------------------------
+# data = {"type": "announcement", "v": 1, "text": "..."}: the superadmin's text as written (one
+# language), with a translated title and how to turn announcements off.
+
+ANNOUNCEMENT: dict[str, dict[str, str]] = {
+    "en": {"title": "Announcement", "footer": "Turn announcements off: /notify_off"},
+    "uz": {"title": "E’lon", "footer": "E’lonlarni o‘chirish: /notify_off"},
+    "ko": {"title": "공지", "footer": "공지 끄기: /notify_off"},
+    "ru": {"title": "Объявление", "footer": "Отключить объявления: /notify_off"},
+}
+
+
+def is_announcement(data: dict[str, Any] | None) -> bool:
+    return isinstance(data, dict) and data.get("type") == "announcement"
+
+
+def announcement_parts(data: dict[str, Any], language: str | None) -> tuple[str, str, str]:
+    """(title, text, footer) in `language`."""
+    t = ANNOUNCEMENT.get(language or "", ANNOUNCEMENT[DEFAULT_LANGUAGE])
+    return t["title"], str(data.get("text", "")), t["footer"]

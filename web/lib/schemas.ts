@@ -34,6 +34,20 @@ export const inviteRegisterSchema = registerSchema.refine((v) => (v.invite_code 
   message: "validation.required",
 });
 
+/** /reset-password: the token comes from the link (#token=...), only the password is typed. */
+export const passwordResetSchema = z
+  .object({
+    password: z.string().min(10, "validation.passwordMin").max(128, "validation.tooLong"),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "validation.passwordsDiffer" });
+
+/** The token part of a reset link's fragment, or null when it doesn't look like one. */
+export function resetTokenFromHash(hash: string): string | null {
+  const token = new URLSearchParams(hash.replace(/^#/, "")).get("token");
+  return token && /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
+}
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "validation.required").max(128, "validation.tooLong"),

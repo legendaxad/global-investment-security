@@ -3,11 +3,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { PublicHeader } from "@/components/public-header";
+import { registrationMode } from "@/lib/server/registration";
 import { hasSessionCookie } from "@/lib/server/session";
 
 export default async function LandingPage() {
   const t = await getTranslations("landing");
   const loggedIn = await hasSessionCookie();
+  // Open sign-up needs no invite, so "request access" is only offered otherwise.
+  const offerAccessRequest = !loggedIn && (await registrationMode()) !== "open";
   const features = [
     { Icon: TrendingUp, title: t("f1Title"), text: t("f1Text") },
     { Icon: BarChart3, title: t("f2Title"), text: t("f2Text") },
@@ -48,9 +51,11 @@ export default async function LandingPage() {
                 >
                   {t("ctaLogin")}
                 </Link>
-                <Link href="/request-access" className="inline-flex min-h-11 items-center px-2 font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
-                  {t("ctaRequestAccess")}
-                </Link>
+                {offerAccessRequest && (
+                  <Link href="/request-access" className="inline-flex min-h-11 items-center px-2 font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">
+                    {t("ctaRequestAccess")}
+                  </Link>
+                )}
               </>
             )}
           </div>
