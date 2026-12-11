@@ -129,6 +129,18 @@ def test_signup_and_report_numbers() -> None:
     assert any("BROADCASTS_PER_DAY" in e for e in errors_for(BROADCASTS_PER_DAY="many"))
 
 
+def test_paper_trading_and_forgot_password_settings() -> None:
+    for mode in ("", "off", "superadmin", "OFF"):
+        errors, warnings = check_env.check({**GOOD, "PAPER_TRADING_ENABLED": mode})
+        assert errors == [] and not any("PAPER_TRADING_ENABLED" in w for w in warnings)
+    errors, warnings = check_env.check({**GOOD, "PAPER_TRADING_ENABLED": "on"})
+    assert errors == [] and any("PAPER_TRADING_ENABLED=on" in w for w in warnings)
+    assert any("PAPER_TRADING_ENABLED must be" in e for e in errors_for(PAPER_TRADING_ENABLED="yes"))
+    assert errors_for(PAPER_FILL_DELAY_MINUTES="15", FORGOT_PASSWORD_MINUTES="15", FORGOT_PASSWORD_PER_IP_PER_HOUR="5") == []
+    assert any("FORGOT_PASSWORD_MINUTES" in e for e in errors_for(FORGOT_PASSWORD_MINUTES="600"))
+    assert any("PAPER_SLIPPAGE_BPS" in e for e in errors_for(PAPER_SLIPPAGE_BPS="-5"))
+
+
 def test_messages_never_contain_values() -> None:
     secret = "super-secret-VALUE-that-must-not-leak"
     errors, warnings = check_env.check({**GOOD, "JWT_SECRET": "short-" + secret[:5], "BOT_API_SECRET": secret})

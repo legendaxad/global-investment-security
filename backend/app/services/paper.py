@@ -703,13 +703,15 @@ def _fill(db: AsyncSession, portfolio: PaperPortfolio, order: PaperOrder, positi
     return position
 
 
-async def _expire(session_factory: async_sessionmaker[AsyncSession], now: datetime, summary: FillSummary) -> None:
+async def _expire(session_factory: async_sessionmaker[AsyncSession], now: datetime, summary: FillSummary,
+                  only: uuid.UUID | None = None) -> None:
     """Pending orders past expires_at: expired, reservation released, user notified."""
     async with session_factory() as db:
         ids = list(
             await db.scalars(
                 select(PaperOrder.portfolio_id)
-                .where(PaperOrder.status == PaperOrderStatus.pending, PaperOrder.expires_at <= now)
+                .where(PaperOrder.status == PaperOrderStatus.pending, PaperOrder.expires_at <= now,
+                       *([PaperOrder.portfolio_id == only] if only else []))
                 .distinct()
                 .limit(settings.PAPER_FILL_BATCH_SIZE)
             )
@@ -739,13 +741,16 @@ async def _expire(session_factory: async_sessionmaker[AsyncSession], now: dateti
 
 async def fill_paper_orders(
     session_factory: async_sessionmaker[AsyncSession], fetch: QuoteFetcher, *, now: datetime | None = None,
+    portfolio_id: uuid.UUID | None = None,
 ) -> FillSummary:
-    """Fill due pending orders at the first fresh quote at or after their fill_after."""
+    """Fill due pending orders at the first fresh quote at or after their fill_after.
+
+    `portfolio_id` limits the run to one portfolio (the development fill script uses it)."""
     started = time.monotonic()
     now = now or utcnow()
     cal = calendar()
     summary = FillSummary(market_open=cal.is_open(now))
-    await _expire(session_factory, now, summary)
+    await _expire(session_factory, now, summary, portfolio_id)
     if not summary.market_open:
         summary.duration_ms = int((time.monotonic() - started) * 1000)
         return summary
@@ -755,7 +760,8 @@ async def fill_paper_orders(
             await db.execute(
                 select(PaperOrder.id, PaperOrder.portfolio_id, Stock.symbol)
                 .join(Stock, Stock.id == PaperOrder.stock_id)
-                .where(PaperOrder.status == PaperOrderStatus.pending, PaperOrder.fill_after <= now)
+                .where(PaperOrder.status == PaperOrderStatus.pending, PaperOrder.fill_after <= now,
+                       *([PaperOrder.portfolio_id == portfolio_id] if portfolio_id else []))
                 .order_by(PaperOrder.id)
                 .limit(settings.PAPER_FILL_BATCH_SIZE)
             )
@@ -776,13 +782,13 @@ async def fill_paper_orders(
     for row in due:
         by_portfolio[row.portfolio_id].append((row.id, row.symbol))
 
-    for portfolio_id, orders in by_portfolio.items():
+    for pid, orders in by_portfolio.items():
         if not any(symbol in quotes for _, symbol in orders):
             summary.waiting += len(orders)
             continue
         try:
             async with session_factory() as db, db.begin():
-                portfolio = await db.get(PaperPortfolio, portfolio_id, with_for_update=True, populate_existing=True)
+                portfolio = await db.get(PaperPortfolio, pid, with_for_update=True, populate_existing=True)
                 if portfolio is None or portfolio.status is not PaperPortfolioStatus.active:
                     continue
                 for order_id, symbol in orders:
@@ -806,7 +812,7 @@ async def fill_paper_orders(
                     else:
                         summary.rejected += 1
         except Exception:  # one bad portfolio must not stop the others
-            logger.exception("fill_paper_orders: portfolio %s failed", portfolio_id)
+            logger.exception("fill_paper_orders: portfolio %s failed", pid)
     summary.duration_ms = int((time.monotonic() - started) * 1000)
     return summary
 

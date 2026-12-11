@@ -42,7 +42,16 @@ buy/sell, order or brokerage features, and there never will be.
   can turn announcements off with `/notify_off` or in Settings.
 - **Security:** BFF with httpOnly cookies, CSRF Origin check, nonce CSP, per-IP and
   per-account rate limits, audit log, encrypted 2FA secrets. See [SECURITY.md](docs/SECURITY.md).
-- Watch and analyse only. **No trading features.**
+- **Paper trading (v1.2.0):** practise with $100,000 of virtual money: market orders for
+  whole US shares, filled 15 minutes later during NYSE hours at the cached quote with a 0.1 %
+  fee (min $1) and 5 bps slippage; positions, average cost, realized/unrealized P&L, an order
+  history and 3 resets per 30 days. On the website (`/paper`, an order ticket on each stock
+  page) and in the bot (`/paper`, `/buy AAPL 10`, `/sell`, `/orders`, `/cancel`, `/reset`),
+  behind `PAPER_TRADING_ENABLED` (off / superadmin / on).
+- **Forgot password (v1.2.0):** "Forgot password?" on `/login` (and `/forgot` in the bot)
+  sends a one-time, 15-minute reset link to the account's linked Telegram chat. The page
+  answers the same whether or not the email has an account.
+- **No real trading. Virtual-money simulator only. No deposits, no prizes, no real money, ever.**
 
 ## Architecture
 
@@ -375,7 +384,8 @@ phone ──Telegram── bot container ──HTTP (Docker network)──> back
 ## Website (web/, Week 5)
 
 Next.js 16 (App Router, TypeScript strict, Tailwind 4), served on **http://localhost:3000**.
-Watch and analyse only: there are no buy/sell, order or brokerage features anywhere.
+No real trading: the only orders are paper-trading orders with virtual money (no deposits,
+no prizes, no real money, ever), and nothing is ever sent to a broker or an exchange.
 
 ```bash
 docker compose up -d --build      # web on :3000 (depends on a healthy backend)

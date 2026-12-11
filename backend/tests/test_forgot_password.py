@@ -19,7 +19,7 @@ from app.models import AuditEvent, AuditLog, PasswordResetToken, Session, User
 from app.models.base import utcnow
 from app.services import admin_notify, forgot_password
 from app.services.telegram_sender import SendOutcome, SendResult
-from tests.conftest import PASSWORD, login_user, register_user
+from tests.conftest import login_user, register_user
 
 AUTH = "/api/v1/auth"
 BOT_SECRET = "test-bot-secret-that-is-at-least-32-chars"

@@ -761,3 +761,48 @@ async def test_bot_respects_the_mode(
     monkeypatch.setattr(settings, "PAPER_TRADING_ENABLED", "superadmin")
     resp = await client.get("/api/v1/internal/telegram/paper/portfolio", headers=bot(111))
     assert resp.status_code == 404 and resp.json()["code"] == "paper_disabled"
+
+
+# ============================================================================ development fill script
+
+
+async def test_fill_can_be_limited_to_one_portfolio(
+    session_factory: async_sessionmaker[AsyncSession], db: AsyncSession, alice: User, client: AsyncClient
+) -> None:
+    await auth_for(client, "bob@example.com")
+    bob = await user_by_email(db, "bob@example.com")
+    await place(db, alice, qty=1, price=100)
+    await place(db, bob, qty=1, price=100)
+    await db.refresh(alice)
+    mine = await paper.ensure_portfolio(db, inspect(alice).identity[0])
+    summary = await paper.fill_paper_orders(
+        session_factory, fetcher({"AAPL": 100}, ts=NOW + timedelta(minutes=16)), now=NOW + timedelta(minutes=16),
+        portfolio_id=mine.id,
+    )
+    assert summary.due == 1 and summary.filled == 1
+    db.expire_all()
+    statuses = sorted(o.status.value for o in await db.scalars(select(PaperOrder)))
+    assert statuses == ["filled", "pending"]
+
+
+async def test_paper_fill_script(session_factory: async_sessionmaker[AsyncSession], db: AsyncSession, alice: User,
+                                 monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from app.core import database
+    from app.scripts import paper_fill
+
+    monkeypatch.setattr(database, "SessionLocal", session_factory)
+    order = await place(db, alice, qty=2, price=100)
+
+    monkeypatch.setattr(settings, "ENV", "production")
+    assert paper_fill.main(["--email", "alice@example.com", "--price", "123.45"]) == 2
+    monkeypatch.setattr(settings, "ENV", "test")
+
+    assert await paper_fill._run("nobody@example.com", Decimal("1")) == 1
+    assert await paper_fill._run("ALICE@example.com", Decimal("123.45")) == 0
+    assert "filled=1" in capsys.readouterr().out
+    db.expire_all()
+    row = await db.get(PaperOrder, order.id)
+    assert row is not None and row.status is PaperOrderStatus.filled and row.fill_price == Decimal("123.5117")
+    await assert_invariant(db, alice)
+    assert await paper_fill._run("alice@example.com", Decimal("1")) == 0
+    assert "no pending orders" in capsys.readouterr().out

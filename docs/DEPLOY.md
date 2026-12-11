@@ -103,7 +103,7 @@ somewhat more on the VM's slower cores, still well under the baseline. Watch "CP
 | Postgres | tuned for 1 GB | `shared_buffers=64MB`, `max_connections=30`, `work_mem=2MB`, no parallel workers, no JIT, 4 TimescaleDB background workers (default 16), telemetry off |
 | Redis | `maxmemory 200mb` | `maxmemory 64mb` (still `noeviction`) |
 | Backend | 2 uvicorn workers, pool 5+10 | **1** uvicorn worker, pool 3+2 connections, `MALLOC_ARENA_MAX=2` |
-| Worker | pool 5+10, 10 jobs at once | pool 2+2, **3** jobs at once (its 6 cron jobs are short and mostly not due; they queue) |
+| Worker | pool 5+10, 10 jobs at once | pool 2+2, **4** jobs at once (its 7 cron jobs are short and mostly not due; they queue) |
 | Web | Node default heap | `NODE_OPTIONS=--max-old-space-size=160`, health check every 30 s |
 | Limits | ~3 GB in total | 1.2 GB in total (a ceiling per container, not a reservation) |
 
@@ -837,3 +837,49 @@ morning at 09:00 KST.
 table and column). If you also run `alembic downgrade`, PostgreSQL keeps the five new
 `audit_event` values (they can't be removed), which is harmless. Set `REGISTRATION_MODE=invite`
 before rolling back: v1.1.0 has no CAPTCHA.
+
+## 17. Upgrading from v1.1.1 to v1.2.0
+
+v1.2.0 adds paper trading (a simulator with **virtual money only: no real trading, no
+deposits, no prizes, no real money, ever**) and a self-service "Forgot password?" that sends
+the reset link to the user's linked Telegram chat.
+
+**The migration** (`b8d4f2a6c913`) only adds things: four tables (`paper_portfolios`,
+`paper_orders`, `paper_positions`, `paper_cash_ledger`), four enum types and two
+`audit_event` values (`paper_reset`, `forgot_password_requested`). It is quick and doesn't
+lock existing tables. Take a backup first anyway.
+
+1. **Backup**, on the server as `deploy`:
+
+   ```bash
+   cd /opt/gis && scripts/backup.sh && tail -3 /var/log/gis/backup.log; cat state/backup.json
+   ```
+
+   It must end without an error, with today's time in `state/backup.json`.
+2. **Settings:** add to `.env.prod` (see `.env.prod.example`): `PAPER_TRADING_ENABLED=superadmin`
+   and, optionally, `FORGOT_PASSWORD_MINUTES=15`, `FORGOT_PASSWORD_PER_IP_PER_HOUR=5`,
+   `FORGOT_PASSWORD_PER_EMAIL_PER_HOUR=3`. Then `python3 scripts/check_env.py .env.prod`.
+3. **Deploy** from the Mac: `scripts/deploy.sh v1.2.0`. It copies the new
+   `docker-compose.small.yml` (the worker runs 4 jobs at once, for the new `fill_paper_orders`
+   job), runs the migration, and restarts everything.
+4. **Check as the superadmin** (only you see paper trading now): `/paper` shows $100,000;
+   on a stock page place a small buy during NYSE hours (9:30–16:00 New York, which is
+   23:30–06:00 KST, 22:30–05:00 in US summer time); it shows as pending and fills 15 minutes
+   later, and the fill message arrives in Telegram. `/stats` in the bot and `/admin` show the
+   paper numbers and the provider calls per minute (Finnhub must stay under 50). Try
+   "Forgot password?" on `/login` with a test account that has Telegram linked.
+5. **Open it to everyone:** set `PAPER_TRADING_ENABLED=on` in `.env.prod`, then
+   `scripts/dc.sh up -d backend worker bot` (they read `.env.prod`; the website asks the backend,
+   so it needs no restart).
+
+**Every year:** the NYSE holiday and early-close lists (`PAPER_HOLIDAYS`, `PAPER_EARLY_CLOSES`
+in `backend/app/core/config.py`) cover 2026–2028. Add the next year from
+nyse.com/markets/hours-calendars before it starts (in code, or as a comma-separated list in
+`.env.prod`, which replaces the whole default list). On a missing holiday, orders would wait
+for a quote that doesn't come and fill at the next session's first fresh price.
+
+**Turning it off:** `PAPER_TRADING_ENABLED=off` and `scripts/dc.sh up -d backend worker bot`.
+Portfolios stay in the database, the fill job stops, the pages and bot commands answer "not
+available". **Rolling back** to v1.1.1 works without reversing the migration (v1.1.1 ignores
+the new tables). If you also run `alembic downgrade a7c3e9d2b4f1` (after a backup), the paper
+tables are dropped; PostgreSQL keeps the two new `audit_event` values, which is harmless.

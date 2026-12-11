@@ -168,7 +168,7 @@ describe("order ticket", () => {
   });
 
   it("rejects a bad quantity without calling the backend", async () => {
-    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(PORTFOLIO)));
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify(PORTFOLIO)));
     vi.stubGlobal("fetch", fetchMock);
     wrap(<PaperTicket symbol="AAPL" />);
     fireEvent.change(screen.getByLabelText(en.paper.quantity), { target: { value: "1.5" } });
