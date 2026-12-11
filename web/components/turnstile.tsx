@@ -52,7 +52,7 @@ export function loadTurnstile(): Promise<TurnstileApi> {
 interface Props {
   siteKey: string;
   /** Checked by the backend: a token solved for one form doesn't work on the other. */
-  action: "register" | "access_request";
+  action: "register" | "access_request" | "forgot_password";
   onToken: (token: string | null) => void;
 }
 

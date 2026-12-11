@@ -190,6 +190,7 @@ class StatusResponse(BaseModel):
     security: dict[str, Any]
     host: dict[str, Any]
     app: dict[str, Any]
+    paper: dict[str, Any] | None = None  # v1.2.0
 
 
 # --- bot (internal) --------------------------------------------------------------------------

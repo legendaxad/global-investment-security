@@ -22,7 +22,7 @@ test("search apple → AAPL → chart → add to watchlist → listed on /watchl
   await expect(page.getByRole("radio", { name: "3M" })).toHaveAttribute("aria-checked", "true");
   await expect(chart.locator("canvas").first()).toBeVisible();
   await expect(page.getByText("Market cap")).toBeVisible();
-  // Watch-only: nothing that looks like trading.
+  // No real trading: only the paper ticket's "Get estimate" (virtual money), never buy/sell/order buttons.
   await expect(page.getByRole("button", { name: /\b(buy|sell|order|trade)\b/i })).toHaveCount(0);
   await page.screenshot({ path: "screenshots/stock.png", fullPage: true });
 

@@ -5,7 +5,7 @@ import { intlLocale } from "@/lib/locales";
 import { hasSessionCookie } from "@/lib/server/session";
 
 /** Date the legal texts last changed (shown on both pages). */
-export const LEGAL_UPDATED = "2026-12-08";
+export const LEGAL_UPDATED = "2026-12-12";
 
 interface Section {
   h: string;

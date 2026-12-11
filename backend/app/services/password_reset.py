@@ -7,7 +7,6 @@ A link works once, for PASSWORD_RESET_HOURS; making a new one cancels the older 
 sets the new password and ends every session of that account (2FA stays as it was).
 """
 
-import hashlib
 import secrets
 import uuid
 from datetime import datetime, timedelta
@@ -22,19 +21,13 @@ from app.core.errors import AppError
 from app.core.security import hash_password
 from app.models.base import as_utc, utcnow
 from app.models.user import AuditEvent, AuditLog, PasswordResetToken, Session, User, UserRole
+from app.services import admin_notify
 from app.services.audit import write_audit
 from app.services.auth_service import ClientInfo
+from app.services.reset_tokens import hash_token, reset_link  # noqa: F401 (also used by callers)
 
 RESET_INVALID = "This reset link is not valid. It may have expired or already been used."
 ATTEMPTS_PER_IP_PER_HOUR = 10
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def reset_link(token: str, site_url: str | None = None) -> str:
-    return f"{(site_url or settings.SITE_URL).rstrip('/')}/reset-password#token={token}"
 
 
 async def create_link(
@@ -83,9 +76,12 @@ async def complete(db: AsyncSession, redis: Redis, token: str, new_password: str
     user.password_hash = hash_password(new_password)
     row.used_at = now
     revoked = await _end_sessions(db, user.id)
+    self_service = row.created_by_user_id is None
     await write_audit(db, AuditEvent.password_reset, user_id=user.id, ip=client.ip, user_agent=client.user_agent,
-                      details={"sessions_revoked": revoked, "token_id": str(row.id)})
+                      details={"sessions_revoked": revoked, "token_id": str(row.id),
+                               "via": "forgot_password" if self_service else "admin_link"})
     await db.commit()
+    await admin_notify.password_reset_done(redis, email=user.email, self_service=self_service, ip=client.ip)
 
 
 async def _end_sessions(db: AsyncSession, user_id: uuid.UUID) -> int:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Response, status
 
 from app.api.deps import Client, DbSession, RedisClient
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     MfaRequiredResponse,
     PasswordResetRequest,
@@ -14,7 +15,12 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.core.config import settings
-from app.services import auth_service, password_reset
+from app.services import auth_service, captcha, password_reset
+from app.services import forgot_password as forgot_password_service
+
+FORGOT_PASSWORD_ACCEPTED = (
+    "If an account with this email has Telegram linked, a reset link is on its way to that Telegram chat."
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -55,6 +61,18 @@ async def logout(data: RefreshRequest, db: DbSession, client: Client) -> Respons
     """Revoke the session behind this refresh token."""
     await auth_service.logout(db, data.refresh_token, client)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    data: ForgotPasswordRequest, db: DbSession, redis: RedisClient, client: Client
+) -> dict[str, str]:
+    """Send a one-time reset link to the account's linked Telegram chat, if there is one.
+
+    The answer is the same whether or not the account exists or has Telegram linked."""
+    await captcha.verify(data.captcha_token, "forgot_password", client.ip)
+    await forgot_password_service.request_link(db, redis, str(data.email), client)
+    return {"detail": FORGOT_PASSWORD_ACCEPTED}
 
 
 @router.post("/password-reset", status_code=status.HTTP_204_NO_CONTENT)

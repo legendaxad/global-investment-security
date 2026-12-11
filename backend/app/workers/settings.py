@@ -1,7 +1,8 @@
 """arq worker: check_alerts every ALERT_CHECK_SECONDS; send_telegram_notifications and
 send_admin_messages every NOTIFY_INTERVAL_SECONDS; admin_watch (Telegram alerts to the
 superadmin, provider peaks) every minute; daily_report (checks every hour, sends once a day at
-ADMIN_DAILY_REPORT_HOUR in ADMIN_REPORT_TIMEZONE); purge_old_records daily.
+ADMIN_DAILY_REPORT_HOUR in ADMIN_REPORT_TIMEZONE); purge_old_records daily; fill_paper_orders
+(paper trading, v1.2.0) every PAPER_FILL_SECONDS, 30 s after check_alerts.
 
 Run:  arq app.workers.settings.WorkerSettings
 """
@@ -17,7 +18,7 @@ from app.core import stats
 from app.core.config import settings
 from app.core.observability import init_sentry, setup_logging
 from app.models.base import utcnow
-from app.services import admin_notify, admin_report, admin_status
+from app.services import admin_notify, admin_report, admin_status, forgot_password, paper
 from app.services.alerts import market_quote_fetcher, run_check_alerts
 from app.services.telegram_sender import build_sender, run_send_telegram
 
@@ -34,6 +35,14 @@ def schedule(every_seconds: int) -> dict[str, set[int]]:
     if rest or 60 % minutes:
         raise ValueError("an interval of 60 seconds or more must be 60, 120, 180, 240, 300, 600, ...")
     return {"minute": set(range(0, 60, minutes)), "second": {0}}
+
+
+def offset_schedule(every_seconds: int, offset: int = 30) -> dict[str, set[int]]:
+    """Like schedule(), but at `offset` seconds past the minute (away from check_alerts at :00)."""
+    fields = schedule(every_seconds)
+    if "minute" in fields:
+        return {"minute": fields["minute"], "second": {offset}}
+    return {"second": {(second + offset) % 60 for second in fields["second"]}}
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -93,7 +102,19 @@ async def send_telegram_notifications(ctx: dict[str, Any]) -> str:
 async def send_admin_messages(ctx: dict[str, Any]) -> str:
     """Cron job: deliver queued messages to the superadmin's Telegram (app.services.admin_notify)."""
     sent = await admin_notify.deliver(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
-    return f"admin messages sent={sent}"
+    # The same job delivers "Forgot password?" links to the user's own linked chat (v1.2.0).
+    links = await forgot_password.deliver(ctx["session_factory"], ctx["app_redis"], ctx["telegram_sender"])
+    return f"admin messages sent={sent} reset links sent={links}"
+
+
+async def fill_paper_orders(ctx: dict[str, Any]) -> str:
+    """Cron job: fill due paper (virtual money) orders from the shared quote cache."""
+    redis: Redis = ctx["app_redis"]
+    session_factory = ctx["session_factory"]
+    summary = await paper.run_fill_paper_orders(session_factory, redis, market_quote_fetcher(redis, session_factory))
+    result = str(summary) if summary else "skipped (off, or a run is in progress)"
+    await stats.set_status(redis, "fill_paper_orders", {"at": utcnow().isoformat(), "summary": result}, ttl=86400)
+    return result
 
 
 async def admin_watch(ctx: dict[str, Any]) -> str:
@@ -146,6 +167,14 @@ class WorkerSettings:
             max_tries=1,
         ),
         cron(admin_watch, **schedule(60), unique=True, timeout=60, max_tries=1),
+        # Paper trading fills: 30 s after check_alerts, so the two don't ask the provider at once.
+        cron(
+            fill_paper_orders,
+            **offset_schedule(settings.PAPER_FILL_SECONDS),
+            unique=True,
+            timeout=max(settings.PAPER_FILL_SECONDS * 5, 300),
+            max_tries=1,
+        ),
         # Every hour at :00:30 (the job itself checks the hour in ADMIN_REPORT_TIMEZONE, so a
         # server in UTC and daylight saving both work). run_at_startup: a restart during the
         # report hour still sends it (at most once a day: a Redis key per local date).
@@ -156,7 +185,7 @@ class WorkerSettings:
     # Health: the worker refreshes this Redis key every minute; `arq --check` (the container
     # health check) fails once it is missing, i.e. the worker stopped polling.
     health_check_interval = 60
-    max_jobs = settings.ARQ_MAX_JOBS  # 3 is enough: the cron jobs are short and wait their turn
+    max_jobs = settings.ARQ_MAX_JOBS  # 4 is enough (small profile): the cron jobs are short and wait their turn
     on_startup = startup
     on_shutdown = shutdown
     keep_result = 3600

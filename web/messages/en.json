@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Global Investment & Security",
-    "description": "Watch and analyse US stocks with delayed market data, watchlists and price alerts. Watch-only: no trading."
+    "description": "Watch and analyse US stocks with delayed market data, watchlists and price alerts, and practise with a virtual-money simulator. No real trading."
   },
   "common": {
     "appName": "Global Investment & Security",
@@ -46,7 +46,7 @@
     "goHome": "Go to the home page",
     "somethingWrong": "Something went wrong",
     "chartBy": "Charts by",
-    "watchOnly": "Watch and analyse only. No trading."
+    "watchOnly": "No real trading. Virtual-money simulator only."
   },
   "nav": {
     "main": "Main navigation",
@@ -69,17 +69,18 @@
     "themeLight": "Light theme",
     "themeDark": "Dark theme",
     "switchTheme": "Theme: {current}. Switch theme",
-    "admin": "Admin"
+    "admin": "Admin",
+    "paper": "Paper trading"
   },
   "landing": {
-    "eyebrow": "Watch and analyse. Never trade.",
+    "eyebrow": "Watch, analyse and practise. Never real trading.",
     "title": "Follow the US market calmly and securely",
     "subtitle": "Search NASDAQ and NYSE stocks, study charts and key metrics, keep watchlists and get price alerts on Telegram, in English, O‘zbekcha, 한국어 and Русский.",
     "ctaRegister": "Create a free account",
     "ctaLogin": "Log in",
     "ctaDashboard": "Open your dashboard",
     "principleTitle": "Our principle",
-    "principleText": "This platform is for watching and analysing only. There are no buy or sell buttons, no orders and no brokerage features. Market data is delayed and everything here is educational information, not financial advice.",
+    "principleText": "No real trading. Virtual-money simulator only. No deposits, no prizes, no real money, ever. Market data is delayed and everything here is educational information, not financial advice.",
     "featuresTitle": "What you can do",
     "f1Title": "Market overview",
     "f1Text": "S&P 500, Nasdaq-100 and Dow Jones at a glance, plus your own watchlists.",
@@ -94,8 +95,8 @@
     "s2Text": "Sessions live in httpOnly cookies on our server. Nothing sensitive is stored in local storage.",
     "s3Title": "Strict browser protections",
     "s3Text": "Content Security Policy, CSRF checks and anti-framing headers on every page.",
-    "s4Title": "No trading, no payment details",
-    "s4Text": "We never ask for brokerage access or card numbers, because we don’t need them.",
+    "s4Title": "No real money, no payment details",
+    "s4Text": "The paper-trading simulator uses virtual money only. We never ask for brokerage access, deposits or card numbers, because we don’t need them.",
     "ctaRequestAccess": "Request access"
   },
   "auth": {
@@ -111,7 +112,7 @@
     "noAccount": "No account yet?",
     "registerLink": "Sign up",
     "registerTitle": "Create your account",
-    "registerSubtitle": "Free. Watch and analyse only.",
+    "registerSubtitle": "Free. No real trading, virtual money only.",
     "registerButton": "Create account",
     "registering": "Creating account…",
     "haveAccount": "Already have an account?",
@@ -140,8 +141,16 @@
     "resetButton": "Save new password",
     "resetting": "Saving…",
     "resetDone": "Your password was changed. Please log in.",
-    "resetMissing": "This page needs the link the admin sent you. Open the full link again.",
-    "newPassword": "New password"
+    "resetMissing": "This page needs the full reset link you received. Open the link again.",
+    "newPassword": "New password",
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your account email. If the account exists and has Telegram linked, we send a one-time reset link to your Telegram chat.",
+    "forgotButton": "Send reset link",
+    "forgotSending": "Sending…",
+    "forgotDone": "If an account with this email exists and has Telegram linked, a reset link is on its way to your Telegram chat. It works once and expires in 15 minutes.",
+    "forgotNoTelegram": "No Telegram linked? Ask the site admin for a reset link.",
+    "backToLogin": "Back to log in"
   },
   "validation": {
     "required": "This field is required.",
@@ -203,7 +212,20 @@
     "captcha_unavailable": "The security check is unavailable right now. Please try again in a few minutes.",
     "signups_paused": "Sign-ups are paused for a short while because of high demand. Please try again later.",
     "reset_invalid": "This reset link is invalid, already used or has expired. Ask the admin for a new one.",
-    "password_is_email": "Your password must not be your email address."
+    "password_is_email": "Your password must not be your email address.",
+    "paper_disabled": "Paper trading isn’t available yet.",
+    "paper_us_only": "Paper trading supports US stocks only.",
+    "paper_no_quote": "No current price for this stock. Try again in a minute.",
+    "paper_bad_qty": "Enter a whole number of shares.",
+    "paper_conflict": "Your portfolio changed. Reload and try again.",
+    "paper_daily_limit": "You reached today’s limit of simulated orders.",
+    "paper_pending_limit": "Too many pending orders. Wait for fills or cancel some.",
+    "paper_position_limit": "You hold the maximum number of different stocks.",
+    "paper_insufficient_cash": "Not enough virtual cash for this order (fee and price buffer included).",
+    "paper_insufficient_shares": "You don’t hold enough free shares to sell.",
+    "paper_order_not_found": "Order not found.",
+    "paper_order_not_pending": "This order is no longer pending.",
+    "paper_reset_limit": "No portfolio resets left in this 30-day period."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -258,7 +280,7 @@
     "createListFirst": "Create a watchlist first.",
     "createList": "Create watchlist",
     "createAlert": "Create alert",
-    "watchOnlyNote": "Watch only: this platform has no trading.",
+    "watchOnlyNote": "No real trading: paper orders use virtual money only.",
     "backToSearch": "Back to search",
     "defaultListName": "My watchlist",
     "newListName": "New watchlist name",
@@ -422,7 +444,7 @@
     "lastUpdated": "Last updated: {date}",
     "contact": "Questions: <email></email>",
     "privacyTitle": "Privacy policy",
-    "privacyIntro": "Global Investment & Security is a watch-and-analyse service for US stocks. We collect only what we need to run your account, and we never sell your data.",
+    "privacyIntro": "Global Investment & Security is a service for watching and analysing US stocks, with a virtual-money simulator. We collect only what we need to run your account, and we never sell your data.",
     "privacySections": {
       "s1": {
         "h": "What we store",
@@ -443,14 +465,18 @@
       "s5": {
         "h": "Your choices",
         "p": "You can change your profile, turn 2FA on or off, unlink Telegram, and delete your account in Settings at any time. Deleting removes your personal data at once; anonymised security logs remain until they expire. Backups are overwritten within 5 weeks."
+      },
+      "s6": {
+        "h": "Paper trading and password resets",
+        "p": "If you use the simulator we store your virtual portfolio, orders, positions and cash history; an archived portfolio is kept until you delete your account. If you ask for a password reset, we record the request (time, IP address, browser name) and, only if your account has Telegram linked, send a one-time link to that Telegram chat. We never say whether an email has an account."
       }
     },
     "termsTitle": "Terms of use",
     "termsIntro": "By using this service you agree to these terms.",
     "termsSections": {
       "s1": {
-        "h": "Watch and analyse only",
-        "p": "This service shows market data, charts, watchlists and price alerts. It does not offer trading, brokerage or order placement, and it never holds money or securities."
+        "h": "No real trading",
+        "p": "This service shows market data, charts, watchlists and price alerts, and offers a paper-trading simulator with virtual money only. It does not offer real trading, brokerage or order routing. There are no deposits, no prizes and no real money, ever, and it never holds money or securities."
       },
       "s2": {
         "h": "Not financial advice",
@@ -471,6 +497,10 @@
       "s6": {
         "h": "Changes",
         "p": "We may change these terms or the service. Material changes will be announced on the site. You can stop using the service and delete your account at any time."
+      },
+      "s7": {
+        "h": "Paper-trading simulator",
+        "p": "Virtual cash and simulated positions have no value and cannot be deposited, withdrawn, exchanged or won. Simulated fills use delayed prices plus a fee and slippage, and differ from how a real market would fill. Simulated results do not predict real results. We may limit, reset or change the simulator at any time."
       }
     }
   },
@@ -613,5 +643,114 @@
     "to": "To",
     "noEvents": "No events match.",
     "loadMore": "Load more"
+  },
+  "paper": {
+    "title": "Paper trading",
+    "subtitle": "Practise with $100,000 of virtual money. Nothing here is real: no deposits, no prizes, no real orders.",
+    "banner": "Simulation · virtual money",
+    "bannerText": "Paper trading uses virtual money only. No real trade is ever made.",
+    "cash": "Cash",
+    "available": "Available",
+    "reserved": "Reserved for pending orders",
+    "equity": "Equity",
+    "positionsValue": "Positions value",
+    "totalPnl": "Total P&L",
+    "realizedPnl": "Realized P&L",
+    "unrealizedPnl": "Unrealized P&L",
+    "startingCash": "Starting cash",
+    "positions": "Positions",
+    "noPositions": "No positions yet. Open a stock page to place a simulated order.",
+    "pendingOrders": "Pending orders",
+    "noPending": "No pending orders.",
+    "qty": "Shares",
+    "avgCost": "Avg cost",
+    "lastPrice": "Last price",
+    "marketValue": "Value",
+    "side": "Side",
+    "status": "Status",
+    "submitted": "Submitted",
+    "fillsAfter": "Fills after",
+    "expires": "Expires",
+    "closedAt": "Closed",
+    "fillPrice": "Fill price",
+    "amount": "Amount",
+    "fee": "Fee",
+    "realized": "Realized",
+    "cancel": "Cancel order",
+    "cancelling": "Cancelling…",
+    "cancelled": "Order cancelled. The reserved cash or shares are free again.",
+    "sides": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "statuses": {
+      "pending": "Pending",
+      "filled": "Filled",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    },
+    "reasons": {
+      "insufficient_cash": "not enough virtual cash at fill time",
+      "insufficient_shares": "not enough shares",
+      "position_limit": "too many different stocks",
+      "reset": "portfolio was reset",
+      "other": "could not be filled"
+    },
+    "marketOpen": "Market open · closes {time}",
+    "marketClosed": "Market closed · opens {time}",
+    "priceStale": "price may be out of date",
+    "reset": "Reset portfolio",
+    "resetText": "Start again with {cash} of virtual money. Pending orders are cancelled and the current portfolio is archived. {count, plural, =0 {No resets left in this 30-day period.} one {# reset left in 30 days.} other {# resets left in 30 days.}}",
+    "resetConfirm": "Yes, reset my paper portfolio",
+    "resetting": "Resetting…",
+    "resetDone": "Your paper portfolio was reset.",
+    "allOrders": "All orders",
+    "ordersTitle": "Paper orders",
+    "ordersSubtitle": "Every simulated order, newest first.",
+    "filterStatus": "Status",
+    "allStatuses": "All",
+    "loadMore": "Load more",
+    "noOrders": "No orders yet.",
+    "backToPortfolio": "Paper portfolio",
+    "ticketTitle": "Paper trade",
+    "ticketText": "Market order, whole shares, US stocks. Filled with virtual money after {delay} minutes during NYSE hours.",
+    "buy": "Buy",
+    "sell": "Sell",
+    "quantity": "Shares",
+    "preview": "Get estimate",
+    "estimating": "Estimating…",
+    "quotePrice": "Current price",
+    "execPrice": "Est. price with slippage",
+    "estAmount": "Est. amount",
+    "estFee": "Fee ({rate}%, min {min})",
+    "estTotalBuy": "Est. total cost",
+    "estTotalSell": "Est. proceeds",
+    "estReserve": "Cash reserved until fill",
+    "estFillAfter": "Fills after",
+    "staleQuote": "The price may be out of date; the fill uses the first fresh price after the delay.",
+    "confirmTitle": "Simulation · virtual money",
+    "confirmText": "Place a simulated {side} order for {qty} {symbol}? No real money is used and no real trade is made.",
+    "place": "Place simulated order",
+    "placing": "Placing…",
+    "placed": "Simulated order placed. It fills after {time} at the first fresh price.",
+    "back": "Change order",
+    "openPortfolio": "Open paper portfolio"
+  },
+  "paperText": {
+    "title": "Paper trade · simulation",
+    "buy": "Bought",
+    "sell": "Sold",
+    "filled": "{action} {qty} {symbol} at {price} (virtual). Amount {amount}, fee {fee}.",
+    "pnl": " Realized P&L {pnl}.",
+    "rejected": "Your {side} order for {qty} {symbol} was rejected: {reason}.",
+    "expired": "Your {side} order for {qty} {symbol} expired: no fresh price within the time limit.",
+    "side_buy": "buy",
+    "side_sell": "sell",
+    "insufficient_cash": "not enough virtual cash at fill time",
+    "insufficient_shares": "not enough shares",
+    "position_limit": "too many different stocks",
+    "other": "it could not be filled",
+    "footer": "Virtual money only. No real trade was made."
   }
 }

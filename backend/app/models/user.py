@@ -77,6 +77,9 @@ class AuditEvent(enum.StrEnum):
     password_reset = "password_reset"
     admin_broadcast = "admin_broadcast"
     announcements_changed = "announcements_changed"
+    # v1.2.0
+    paper_reset = "paper_reset"
+    forgot_password_requested = "forgot_password_requested"
 
 
 class UserRole(enum.StrEnum):

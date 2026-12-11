@@ -188,6 +188,18 @@ async def providers(redis: Redis) -> dict[str, Any]:
             "level": worst([r["level"] for r in rows if r["configured"]] or ["unknown"])}
 
 
+# --- paper trading (v1.2.0) ------------------------------------------------------------------
+
+
+async def paper_info(db: AsyncSession, redis: Redis, now: datetime) -> dict[str, Any]:
+    """Mode, the last 24 h and the fill job's last run. Informational: never raises the level."""
+    from app.services import paper
+
+    last = await stats.get_status(redis, "fill_paper_orders")
+    return {"mode": settings.PAPER_TRADING_ENABLED, **(await paper.admin_stats(db, now)),
+            "last_run": last, "level": "unknown" if settings.PAPER_TRADING_ENABLED == "off" else "ok"}
+
+
 # --- alerts --------------------------------------------------------------------------------
 
 
@@ -344,6 +356,7 @@ async def collect(db: AsyncSession, redis: Redis, now: datetime | None = None) -
         "security": await security(db, redis, now),
         "host": host(),
         "app": app_info(now),
+        "paper": await paper_info(db, redis, now),
     }
     levels: list[Level] = [s["level"] for s in snapshot["services"]]
     levels += [snapshot[k]["level"] for k in ("database", "redis", "providers", "alerts", "security", "host", "app")]

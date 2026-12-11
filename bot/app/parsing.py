@@ -85,3 +85,31 @@ def parse_link_code(text: str | None) -> str | None:
 def parse_language(text: str | None) -> str | None:
     code = (text or "").strip().lower()
     return code if code in LANGUAGES else None
+
+
+MAX_QTY = 1_000_000
+
+
+@dataclass(frozen=True)
+class TradeRequest:
+    symbol: str
+    qty: int
+
+
+def parse_trade(text: str | None) -> TradeRequest | None:
+    """'AAPL 10' / 'aapl 1,000' -> TradeRequest; whole shares from 1 to MAX_QTY, else None."""
+    parts = (text or "").split()
+    if len(parts) != 2:
+        return None
+    symbol = parse_symbol(parts[0])
+    raw = parts[1].replace(",", "")
+    if symbol is None or not raw.isdigit():
+        return None
+    qty = int(raw)
+    return TradeRequest(symbol, qty) if 1 <= qty <= MAX_QTY else None
+
+
+def parse_order_id(text: str | None) -> int | None:
+    """'/cancel 42' or '#42' -> 42."""
+    raw = (text or "").strip().lstrip("#")
+    return int(raw) if raw.isdigit() and 0 < int(raw) < 2**63 else None

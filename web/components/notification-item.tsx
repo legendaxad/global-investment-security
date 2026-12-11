@@ -1,11 +1,12 @@
 "use client";
 
-import { BellRing, Megaphone } from "lucide-react";
+import { BellRing, FlaskConical, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { alertText, announcementText } from "@/lib/alert-text";
 import { formatDateTime } from "@/lib/format";
+import { isPaperNotification, paperText } from "@/lib/paper-text";
 import type { Notification } from "@/lib/types";
 
 import { cx } from "./ui";
@@ -14,12 +15,18 @@ import { cx } from "./ui";
 export function NotificationItem({ n, timeZone, action }: { n: Notification; timeZone: string; action?: ReactNode }) {
   const t = useTranslations("notifications");
   const ta = useTranslations("alertText");
+  const tp = useTranslations("paperText");
   const locale = useLocale();
   const expired = n.status === "expired";
   const unread = !n.read_at && !expired;
   const announcement = announcementText(n.data);
-  const text = announcement ?? alertText(n, (key, values) => ta(key as never, values as never), locale);
-  const Icon = announcement ? Megaphone : BellRing;
+  const paper = isPaperNotification(n.data);
+  const text =
+    announcement ??
+    (paper
+      ? paperText(n, (key, values) => tp(key as never, values as never), locale)
+      : alertText(n, (key, values) => ta(key as never, values as never), locale));
+  const Icon = announcement ? Megaphone : paper ? FlaskConical : BellRing;
   return (
     <li
       className={cx(

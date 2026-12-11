@@ -22,6 +22,18 @@ class UnlinkCb(CallbackData, prefix="ul"):
     confirm: bool
 
 
+class PaperCb(CallbackData, prefix="pp"):
+    action: str  # "ok" | "no"
+    token: str  # the server-side confirmation token (16 characters); the backend checks it
+
+
+def paper_confirm_keyboard(token: str, lang: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t(lang, "btn_paper_confirm"), callback_data=PaperCb(action="ok", token=token))
+    kb.button(text=t(lang, "btn_cancel"), callback_data=PaperCb(action="no", token=token))
+    return kb.as_markup()
+
+
 def watchlist_keyboard(watchlist: Watchlist, lang: str) -> InlineKeyboardMarkup | None:
     if not watchlist.items:
         return None

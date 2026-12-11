@@ -223,3 +223,14 @@ export async function passwordReset(request: NextRequest): Promise<NextResponse>
     return unavailable();
   }
 }
+
+/** "Forgot password?": the backend always answers 202 with the same text (no account enumeration). */
+export async function forgotPassword(request: NextRequest): Promise<NextResponse> {
+  const body = await guardedBody(request);
+  if (typeof body !== "string") return body;
+  try {
+    return await passThrough(await callBackend({ method: "POST", path: "auth/forgot-password", body, incoming: request.headers }));
+  } catch {
+    return unavailable();
+  }
+}

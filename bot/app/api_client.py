@@ -28,8 +28,13 @@ from app.models import (
     AuditItem,
     Condition,
     Confirmed,
+    ForgotLink,
     LinkedUser,
     Overview,
+    PaperConfirmed,
+    PaperOrder,
+    PaperPortfolio,
+    PaperPrepared,
     Prepared,
     Quote,
     Stats,
@@ -55,6 +60,22 @@ KNOWN_CODES = {
     "alert_limit",
     "alert_not_found",
     "invalid_threshold",
+    # paper trading (v1.2.0)
+    "paper_disabled",
+    "paper_us_only",
+    "paper_bad_qty",
+    "paper_no_quote",
+    "paper_daily_limit",
+    "paper_pending_limit",
+    "paper_position_limit",
+    "paper_insufficient_cash",
+    "paper_insufficient_shares",
+    "paper_order_not_found",
+    "paper_order_not_pending",
+    "paper_reset_limit",
+    "paper_conflict",
+    "confirm_expired",
+    "cannot_reset_superadmin",
 }
 
 
@@ -272,6 +293,44 @@ class BackendClient:
             "DELETE", f"/alerts/{urlquote(alert_id, safe='')}", endpoint="alert_delete", telegram_id=telegram_id
         )
 
+    # --- paper trading (virtual money only) --------------------------------------------------
+
+    async def paper_portfolio(self, telegram_id: int) -> ApiResult[PaperPortfolio]:
+        return await self._get(PaperPortfolio, "GET", "/paper/portfolio", endpoint="paper_portfolio",
+                               telegram_id=telegram_id)
+
+    async def paper_prepare_order(self, telegram_id: int, symbol: str, side: str, qty: int) -> ApiResult[PaperPrepared]:
+        return await self._get(PaperPrepared, "POST", "/paper/orders/prepare", endpoint="paper_prepare_order",
+                               telegram_id=telegram_id, json={"symbol": symbol, "side": side, "qty": qty})
+
+    async def paper_prepare_reset(self, telegram_id: int) -> ApiResult[PaperPrepared]:
+        return await self._get(PaperPrepared, "POST", "/paper/reset/prepare", endpoint="paper_prepare_reset",
+                               telegram_id=telegram_id)
+
+    async def paper_confirm(self, telegram_id: int, token: str) -> ApiResult[PaperConfirmed]:
+        return await self._get(PaperConfirmed, "POST", f"/paper/confirm/{urlquote(token, safe='')}",
+                               endpoint="paper_confirm", telegram_id=telegram_id)
+
+    async def paper_cancel_confirm(self, telegram_id: int, token: str) -> ApiResult[None]:
+        return await self._send("POST", f"/paper/confirm/{urlquote(token, safe='')}/cancel",
+                                endpoint="paper_cancel_confirm", telegram_id=telegram_id)
+
+    async def paper_orders(self, telegram_id: int, status: str | None = None, limit: int = 10) -> ApiResult[list[PaperOrder]]:
+        params: dict[str, Any] = {"limit": limit}
+        if status:
+            params["status"] = status
+        result = await self._get(_OrdersBody, "GET", "/paper/orders", endpoint="paper_orders", telegram_id=telegram_id,
+                                 params=params)
+        return ApiResult(result.data.items, result.prefs)
+
+    async def paper_cancel_order(self, telegram_id: int, order_id: int) -> ApiResult[PaperOrder]:
+        return await self._get(PaperOrder, "DELETE", f"/paper/orders/{int(order_id)}", endpoint="paper_cancel_order",
+                               telegram_id=telegram_id)
+
+    # --- forgot password: the link for the linked account itself ------------------------------
+
+    async def forgot(self, telegram_id: int) -> ApiResult[ForgotLink]:
+        return await self._get(ForgotLink, "POST", "/forgot", endpoint="forgot", telegram_id=telegram_id)
 
     # --- heartbeat (the /admin status page shows the bot alive) ------------------------------
 
@@ -357,6 +416,10 @@ class BackendClient:
         result = await self._get(_AuditBody, "GET", "/admin/audit", endpoint="admin_audit", telegram_id=telegram_id,
                                  params={"limit": limit})
         return ApiResult(result.data.items, result.prefs)
+
+
+class _OrdersBody(BaseModel):
+    items: list[PaperOrder]
 
 
 class _AuditBody(BaseModel):

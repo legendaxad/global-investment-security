@@ -23,7 +23,7 @@ from app.middlewares import LogUpdatesMiddleware
 
 logger = logging.getLogger("app")
 
-MENU = ("price", "market", "watchlist", "add", "remove", "alert", "alerts", "lang", "help", "unlink")
+MENU = ("price", "market", "watchlist", "add", "remove", "alert", "alerts", "paper", "lang", "help", "forgot", "unlink")
 
 
 async def backend_heartbeat_loop(api: BackendClient, mode: str, every: float = 60) -> None:

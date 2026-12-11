@@ -11,6 +11,16 @@ from app.models.features import (
     WatchlistItem,
 )
 from app.models.market import CandleInterval, Exchange, PriceCandle, Stock
+from app.models.paper import (
+    PaperCashLedger,
+    PaperLedgerKind,
+    PaperOrder,
+    PaperOrderSide,
+    PaperOrderStatus,
+    PaperPortfolio,
+    PaperPortfolioStatus,
+    PaperPosition,
+)
 from app.models.user import (
     AccessRequest,
     AccessRequestStatus,
@@ -40,6 +50,14 @@ __all__ = [
     "InviteCode",
     "Language",
     "Notification",
+    "PaperCashLedger",
+    "PaperLedgerKind",
+    "PaperOrder",
+    "PaperOrderSide",
+    "PaperOrderStatus",
+    "PaperPortfolio",
+    "PaperPortfolioStatus",
+    "PaperPosition",
     "PasswordResetToken",
     "NotificationChannel",
     "NotificationStatus",

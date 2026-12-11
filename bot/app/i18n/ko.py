@@ -5,7 +5,7 @@ MESSAGES: dict[str, str] = {
     "welcome": (
         "👋 <b>Global Investment &amp; Security에 오신 것을 환영합니다!</b>\n\n"
         "미국 주식의 지연 시세, 관심 종목, 가격 알림을 보여 드립니다. "
-        "조회와 분석 전용이며 매매 기능은 없습니다.\n\n"
+        "실제 거래는 없습니다. 가상 머니 시뮬레이터만 제공합니다. 입금, 상품, 실제 돈은 절대 없습니다.\n\n"
         "<b>계정 연결</b>\n"
         "1. 웹사이트에 로그인한 뒤 설정 → 텔레그램을 여세요.\n"
         "2. “텔레그램 연결”을 눌러 링크를 열거나 <code>/link 코드</code>를 보내 주세요.\n\n"
@@ -20,6 +20,11 @@ MESSAGES: dict[str, str] = {
         "/remove MSFT – 관심 종목에서 삭제\n"
         "/alert AAPL &gt; 200 – 가격 알림 (&lt; 180, +5%, -5%도 가능)\n"
         "/alerts – 활성 알림\n"
+        "/paper – 가상 포트폴리오 (시뮬레이션)\n"
+        "/buy AAPL 10 | /sell AAPL 5 – 가상 주문\n"
+        "/orders – 가상 주문 내역 · /cancel ID\n"
+        "/reset – 시뮬레이션 다시 시작\n"
+        "/forgot – 비밀번호 재설정 링크\n"
         "/lang en|uz|ko|ru – 언어\n"
 
         "/notify_off | /notify_on – 공지 끄기 / 켜기\n"
@@ -101,4 +106,59 @@ MESSAGES: dict[str, str] = {
     # --- v1.1.1 ---
     "notify_off_done": "🔕 공지를 껐습니다. 가격 알림은 계속 받습니다. 다시 켜기: /notify_on",
     "notify_on_done": "🔔 공지를 켰습니다. 끄기: /notify_off",
+    # --- paper trading (virtual money only) and /forgot, v1.2.0 ---
+    'paper_banner': '🧪 <b>시뮬레이션 · 가상 머니</b>',
+    'paper_summary': '평가액 <b>{equity}</b> · 손익 {pnl} ({pct})\n현금 {cash} · 사용 가능 {available}',
+    'paper_positions': '<b>보유 종목</b>',
+    'paper_position': '<b>{symbol}</b> {qty}주 @ {avg} · 현재 {price} · {pnl} ({pct})',
+    'paper_no_positions': '아직 보유 종목이 없습니다. <code>/buy AAPL 10</code> 을 해 보세요.',
+    'paper_pending_count': '⏳ 대기 중인 주문 {count}건: /orders',
+    'paper_market_open': '🟢 미국 시장 개장 중, {time} 마감',
+    'paper_market_closed': '🔴 미국 시장 휴장, {time} 개장',
+    'paper_help_short': '/buy AAPL 10 · /sell AAPL 5 · /orders · /reset',
+    'paper_confirm_buy': '<b>{symbol} {qty}주</b> ({name}) 매수할까요?',
+    'paper_confirm_sell': '<b>{symbol} {qty}주</b> ({name}) 매도할까요?',
+    'paper_est_quote': '시세 {quote} · 예상 체결가 {price} (슬리피지 포함)',
+    'paper_est_total': '금액 {amount} · 수수료 {fee} · <b>합계 {total}</b>',
+    'paper_est_reserve': '대기 중 묶이는 금액: {reserve}',
+    'paper_fill_rule': '{time} 이후 첫 최신 가격으로 체결됩니다 (장중에만). 가상 머니이며 실제로 사고팔지 않습니다.',
+    'paper_side_buy': '매수',
+    'paper_side_sell': '매도',
+    'paper_status_pending': '대기',
+    'paper_status_filled': '체결',
+    'paper_status_rejected': '거부',
+    'paper_status_cancelled': '취소',
+    'paper_status_expired': '만료',
+    'paper_fills_after': '{time} 이후',
+    'paper_no_orders': '아직 주문이 없습니다.',
+    'paper_orders_title': '<b>최근 주문</b>',
+    'paper_cancel_hint': '대기 주문 취소: <code>/cancel ID</code>',
+    'paper_buy_usage': '사용법: <code>/buy AAPL 10</code> (정수 주식, 미국 주식). 가상 머니 전용.',
+    'paper_sell_usage': '사용법: <code>/sell AAPL 5</code> (보유한 정수 주식). 가상 머니 전용.',
+    'paper_cancel_usage': '사용법: <code>/cancel ID</code> (/orders 의 번호)',
+    'paper_cancelled': '🗑 취소됨: {order}',
+    'paper_reset_confirm': '🧪 새 가상 현금으로 시뮬레이션을 다시 시작할까요? 현재 포트폴리오는 보관되고 대기 주문은 취소됩니다. 30일 내 남은 초기화 횟수: {left}.',
+    'paper_dismissed': '취소했습니다. 변경된 것은 없습니다.',
+    'paper_reset_done': '🧪 완료: 새 가상 포트폴리오입니다. /paper 를 보내 보세요.',
+    'paper_placed': '⏳ 주문 접수 (시뮬레이션): {order}\n체결되면 알려 드립니다.',
+    'paper_ok': '완료',
+    'btn_paper_confirm': '✅ 확인 (시뮬레이션)',
+    'forgot_link': '🔑 <b>비밀번호 재설정</b>\n{minutes}분 안에 이 링크를 열어 새 비밀번호를 설정하세요 (한 번만 사용 가능):\n{link}\n\n<i>이 링크를 공유하지 마세요. 요청하지 않았다면 무시하세요.</i>',
+    'cmd_paper': '가상 포트폴리오 (시뮬레이션)',
+    'cmd_forgot': '비밀번호 재설정 링크',
+    'err_paper_disabled': '모의 거래는 아직 이용할 수 없습니다.',
+    'err_paper_us_only': '모의 거래는 미국 상장 주식(NYSE, NASDAQ)만 지원합니다.',
+    'err_paper_bad_qty': '정수 주식만 가능합니다 (1 ~ 1,000,000).',
+    'err_paper_no_quote': '지금은 가격을 가져올 수 없습니다. 잠시 후 다시 시도하세요.',
+    'err_paper_daily_limit': '오늘의 주문 한도에 도달했습니다. 내일 다시 시도하세요.',
+    'err_paper_pending_limit': '대기 주문이 너무 많습니다. 체결을 기다리거나 /cancel 하세요.',
+    'err_paper_position_limit': '보유 종목 수가 너무 많습니다. 먼저 하나를 매도하세요.',
+    'err_paper_insufficient_cash': '이 주문에 필요한 가상 현금이 부족합니다.',
+    'err_paper_insufficient_shares': '매도할 주식이 부족합니다 (대기 중인 매도 포함).',
+    'err_paper_order_not_found': '해당 주문이 없습니다. /orders 를 확인하세요.',
+    'err_paper_order_not_pending': '이 주문은 더 이상 대기 중이 아닙니다.',
+    'err_paper_reset_limit': '최근 30일 동안의 초기화 횟수를 모두 사용했습니다.',
+    'err_paper_conflict': '포트폴리오가 변경되었습니다. 다시 시도하세요.',
+    'err_confirm_expired': '이 버튼은 만료되었습니다. 다시 시작하세요.',
+    'err_cannot_reset_superadmin': '슈퍼관리자 계정에는 사용할 수 없습니다. 서버 CLI를 사용하세요.',
 }

@@ -18,6 +18,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.config import settings
 from app.models.user import Language
 
 Password = Annotated[str, Field(min_length=10, max_length=128)]
@@ -48,6 +49,15 @@ class RegisterRequest(BaseModel):
         if self.password.strip().lower() == str(self.email).lower():
             raise ValueError("Password must not be the same as the email address")
         return self
+
+
+class ForgotPasswordRequest(BaseModel):
+    """POST /auth/forgot-password: the account's email (and the Turnstile token when enabled)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    captcha_token: CaptchaToken | None = None
 
 
 class PasswordResetRequest(BaseModel):
@@ -165,6 +175,8 @@ class UserOut(BaseModel):
     # Only present (true) for the superadmin, so the site can show the Admin link; a normal
     # account's profile doesn't mention roles at all.
     is_superadmin: bool = False
+    # Whether the paper trading simulator is open to this account (PAPER_TRADING_ENABLED).
+    paper_trading: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -178,6 +190,7 @@ class UserOut(BaseModel):
             } | {
                 "telegram_linked": value.telegram_id is not None,
                 "is_superadmin": getattr(value, "role", None) == "superadmin",
+                "paper_trading": settings.paper_enabled_for(str(getattr(value, "role", "") or "")),
             }
         return value
 
