@@ -752,5 +752,21 @@
     "position_limit": "too many different stocks",
     "other": "it could not be filled",
     "footer": "Virtual money only. No real trade was made."
+  },
+  "pulse": {
+    "heatmap": "Market heatmap",
+    "heatmapHint": "About 30 of the largest US stocks, grouped by sector. Bigger tiles are bigger companies; colour shows today's move.",
+    "tileLabel": "{name} ({symbol}): {pct} today",
+    "legend": "Colour scale: daily % change",
+    "movers": "Top movers",
+    "moversHint": "Biggest moves today among the stocks on the heatmap.",
+    "gainers": "Gainers",
+    "losers": "Losers",
+    "noMovers": "Nothing to show yet.",
+    "marketNews": "Market news",
+    "companyNews": "Latest news",
+    "noNews": "No news right now.",
+    "newsNote": "Headlines from other publishers via Finnhub. Not financial advice.",
+    "opensInNewTab": "opens in a new tab"
   }
 }

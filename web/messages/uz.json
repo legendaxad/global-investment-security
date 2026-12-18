@@ -752,5 +752,21 @@
     "position_limit": "turli aksiyalar soni juda ko‘p",
     "other": "bajarib bo‘lmadi",
     "footer": "Faqat virtual pul. Haqiqiy savdo amalga oshirilmadi."
+  },
+  "pulse": {
+    "heatmap": "Bozor issiqlik xaritasi",
+    "heatmapHint": "AQShning eng yirik 30 ga yaqin aksiyasi sektorlar bo‘yicha. Katta katak katta kompaniya; rang bugungi o‘zgarishni ko‘rsatadi.",
+    "tileLabel": "{name} ({symbol}): bugun {pct}",
+    "legend": "Rang shkalasi: kunlik o‘zgarish, %",
+    "movers": "Kun yetakchilari",
+    "moversHint": "Xaritadagi aksiyalar orasida bugungi eng katta o‘zgarishlar.",
+    "gainers": "O‘sganlar",
+    "losers": "Tushganlar",
+    "noMovers": "Hozircha ko‘rsatadigan narsa yo‘q.",
+    "marketNews": "Bozor yangiliklari",
+    "companyNews": "So‘nggi yangiliklar",
+    "noNews": "Hozircha yangilik yo‘q.",
+    "newsNote": "Boshqa nashrlarning sarlavhalari, Finnhub orqali. Moliyaviy maslahat emas.",
+    "opensInNewTab": "yangi oynada ochiladi"
   }
 }

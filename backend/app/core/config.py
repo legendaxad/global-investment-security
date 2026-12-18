@@ -86,6 +86,8 @@ class Settings(BaseSettings):
     CACHE_TTL_METRICS: int = 43200
     CACHE_TTL_CANDLES: int = 3600
     CACHE_TTL_OVERVIEW: int = 60
+    CACHE_TTL_HEATMAP: int = 180  # ~30 quotes per refresh: keep Finnhub use near 10 calls/min
+    CACHE_TTL_NEWS: int = 900
     CACHE_TTL_NOT_FOUND: int = 300
     CACHE_TTL_LAST_KNOWN_GOOD: int = 86400
 

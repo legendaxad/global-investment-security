@@ -90,3 +90,18 @@ export function direction(value: Num): Direction {
   if (value === null || value === undefined || !Number.isFinite(value) || value === 0) return "flat";
   return value > 0 ? "up" : "down";
 }
+
+/** "5 minutes ago", "3 hours ago", "2 days ago" (older than a week: the date). */
+export function formatRelative(iso: string | null | undefined, locale: string, now: Date = new Date(), timeZone?: string | null): string {
+  if (!iso) return DASH;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return DASH;
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs >= 7 * 86400) return formatDate(iso, locale, timeZone);
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: "auto" });
+  if (abs < 60) return rtf.format(0, "minute");
+  if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), "hour");
+  return rtf.format(Math.round(seconds / 86400), "day");
+}

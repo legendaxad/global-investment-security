@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
+import { MarketHeatmap, NewsCard, TopMovers } from "@/components/market-pulse";
 import { NotificationItem } from "@/components/notification-item";
 import { QuoteList } from "@/components/quote-table";
 import { Card, CardTitle, EmptyState, ErrorBox, LoadingRows, PageTitle, Skeleton } from "@/components/ui";
@@ -22,8 +23,11 @@ export function DashboardView() {
       <PageTitle>{me ? t("greeting", { name: me.display_name }) : t("title")}</PageTitle>
       <div className="grid gap-5 lg:grid-cols-3">
         <MarketOverview />
+        <MarketHeatmap className="lg:col-span-2" />
+        <TopMovers />
         <DefaultWatchlist />
         <LatestNotifications />
+        <NewsCard className="lg:col-span-3" limit={8} />
       </div>
     </>
   );

@@ -27,11 +27,12 @@ from app.core import stats
 from app.core.config import Settings, settings
 from app.models.base import as_utc, utcnow
 from app.models.market import Exchange, Stock
-from app.providers.base import CompanyProfile, KeyMetrics, Quote, SymbolMatch
+from app.providers.base import CompanyProfile, KeyMetrics, NewsItem, Quote, SymbolMatch
 from app.providers.errors import ProviderError, ProviderNotConfigured, ProviderRateLimited, SymbolNotFound
 from app.providers.registry import Providers
 from app.services import candles as candle_store
 from app.services.candles import CandleSeries
+from app.services.heatmap_universe import HEATMAP_STOCKS, MOVERS_COUNT
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,9 @@ OVERVIEW_SYMBOLS: tuple[tuple[str, str], ...] = (
     ("DIA", "Dow Jones (DIA)"),
 )
 PROFILE_REFRESH_AFTER = timedelta(hours=24)
+MARKET_NEWS_LIMIT = 20
+COMPANY_NEWS_LIMIT = 10
+COMPANY_NEWS_DAYS = 7
 LOCK_TTL_MS = 15_000
 LOCK_WAIT_SECONDS = 8.0
 
@@ -92,6 +96,35 @@ class OverviewItem(BaseModel):
     label: str
     quote: Quote | None = None
     stale: bool = False
+
+
+class HeatmapItem(BaseModel):
+    """One heatmap tile. market_cap (USD) sizes the tile; quote is None if it failed."""
+
+    symbol: str
+    name: str
+    sector: str
+    market_cap: float
+    quote: Quote | None = None
+    stale: bool = False
+
+
+class Heatmap(BaseModel):
+    """The tiles, plus the biggest gainers and losers among them (by % change)."""
+
+    items: list[HeatmapItem]
+    gainers: list[HeatmapItem]
+    losers: list[HeatmapItem]
+
+
+def pick_movers(items: list[HeatmapItem], count: int = MOVERS_COUNT) -> tuple[list[HeatmapItem], list[HeatmapItem]]:
+    """Top `count` gainers (largest % rise first) and losers (largest % fall first).
+    A stock that did not move the right way is never listed as a gainer or loser."""
+    priced = [i for i in items if i.quote is not None and i.quote.change_pct is not None]
+    by_pct = sorted(priced, key=lambda i: (i.quote.change_pct, i.symbol))  # type: ignore[union-attr]
+    gainers = [i for i in reversed(by_pct) if i.quote.change_pct > 0][:count]  # type: ignore[union-attr,operator]
+    losers = [i for i in by_pct if i.quote.change_pct < 0][:count]  # type: ignore[union-attr,operator]
+    return gainers, losers
 
 
 class _KeyLocks:
@@ -438,6 +471,77 @@ class MarketDataService:
             TypeAdapter(list[OverviewItem]),
             cache_if=lambda items: all(i.quote is not None and not i.stale for i in items),
         )
+
+    async def get_heatmap(self) -> Fetched[Heatmap]:
+        """Quotes for the HEATMAP_STOCKS, sized by market cap, plus top movers.
+
+        Cached CACHE_TTL_HEATMAP as a whole (each quote is also cached on its own). A quote
+        that fails leaves a grey tile; only if every quote fails is it an error.
+        """
+
+        async def fetch() -> Heatmap:
+            caps = await self._market_caps([s.symbol for s in HEATMAP_STOCKS])
+            results = await asyncio.gather(
+                *(self.get_quote(s.symbol) for s in HEATMAP_STOCKS), return_exceptions=True
+            )
+            items: list[HeatmapItem] = []
+            errors: list[BaseException] = []
+            for stock, res in zip(HEATMAP_STOCKS, results, strict=True):
+                item = HeatmapItem(
+                    symbol=stock.symbol,
+                    name=stock.name,
+                    sector=stock.sector,
+                    market_cap=caps.get(stock.symbol) or stock.approx_cap_b * 1e9,
+                )
+                if isinstance(res, BaseException):
+                    if not isinstance(res, (ProviderError, SymbolNotFound)):
+                        raise res
+                    errors.append(res)
+                else:
+                    item.quote, item.stale = res.value, res.stale
+                items.append(item)
+            if len(errors) == len(HEATMAP_STOCKS):
+                raise errors[0]
+            gainers, losers = pick_movers(items)
+            return Heatmap(items=items, gainers=gainers, losers=losers)
+
+        return await self._cached(
+            "heatmap",
+            "us",
+            self.cfg.CACHE_TTL_HEATMAP,
+            fetch,
+            TypeAdapter(Heatmap),
+            cache_if=lambda h: all(i.quote is not None and not i.stale for i in h.items),
+        )
+
+    async def _market_caps(self, symbols: list[str]) -> dict[str, float]:
+        """Market caps we already know from company profiles (stocks.market_cap)."""
+        rows = await self.db.execute(
+            select(Stock.symbol, Stock.market_cap).where(
+                Stock.symbol.in_(symbols), Stock.is_active.is_(True), Stock.market_cap.is_not(None)
+            )
+        )
+        return {sym: float(cap) for sym, cap in rows.all() if cap and cap > 0}
+
+    async def get_market_news(self) -> Fetched[list[NewsItem]]:
+        """Latest general market headlines (cached CACHE_TTL_NEWS)."""
+
+        async def fetch() -> list[NewsItem]:
+            return (await self.providers.require_news().get_market_news())[:MARKET_NEWS_LIMIT]
+
+        return await self._cached("news", "general", self.cfg.CACHE_TTL_NEWS, fetch, TypeAdapter(list[NewsItem]))
+
+    async def get_company_news(self, symbol: str) -> Fetched[list[NewsItem]]:
+        """Headlines about one company from the last COMPANY_NEWS_DAYS days (cached CACHE_TTL_NEWS)."""
+        symbol = normalize_symbol(symbol)
+
+        async def fetch() -> list[NewsItem]:
+            end = utcnow().date()
+            start = end - timedelta(days=COMPANY_NEWS_DAYS)
+            news = await self.providers.require_news().get_company_news(symbol, start, end)
+            return news[:COMPANY_NEWS_LIMIT]
+
+        return await self._cached("news", symbol, self.cfg.CACHE_TTL_NEWS, fetch, TypeAdapter(list[NewsItem]))
 
     # ---------------------------------------------------------------- DB side effects
 

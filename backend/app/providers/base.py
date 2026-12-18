@@ -73,6 +73,18 @@ class Candle(BaseModel):
     volume: int
 
 
+class NewsItem(BaseModel):
+    """One news headline. url is always http(s); related is the symbol(s) Finnhub tags it with."""
+
+    id: int
+    headline: str
+    summary: str | None = None
+    source: str | None = None
+    url: str
+    published_at: datetime
+    related: str | None = None
+
+
 class ListedSymbol(BaseModel):
     """A row from an exchange symbol list."""
 
@@ -105,6 +117,15 @@ class QuoteProvider(MarketDataProvider, Protocol):
     async def get_profile(self, symbol: str) -> CompanyProfile: ...
 
     async def get_metrics(self, symbol: str) -> KeyMetrics: ...
+
+
+@runtime_checkable
+class NewsProvider(MarketDataProvider, Protocol):
+    """General market news and per-company news."""
+
+    async def get_market_news(self) -> list[NewsItem]: ...
+
+    async def get_company_news(self, symbol: str, start: date, end: date) -> list[NewsItem]: ...
 
 
 @runtime_checkable

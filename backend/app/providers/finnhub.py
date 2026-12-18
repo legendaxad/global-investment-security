@@ -1,4 +1,4 @@
-"""Finnhub client (free plan): quote, search, profile2, metrics and the US symbol list.
+"""Finnhub client (free plan): quote, search, profile2, metrics, news and the US symbol list.
 
 /stock/candle is premium on the free plan, so candles come from Massive instead.
 """
@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 
 from app.core.provider_limiter import ProviderLimiter
-from app.providers.base import CompanyProfile, KeyMetrics, ListedSymbol, Quote, SymbolMatch
+from app.providers.base import CompanyProfile, KeyMetrics, ListedSymbol, NewsItem, Quote, SymbolMatch
 from app.providers.errors import ProviderError, SymbolNotFound
 from app.providers.http import ProviderHttp
 
@@ -95,8 +95,41 @@ def parse_metrics(data: dict[str, Any]) -> KeyMetrics:
     )
 
 
+MAX_HEADLINE = 300
+MAX_SUMMARY = 600
+
+
+def parse_news(data: Any) -> list[NewsItem]:
+    """Normalise /news and /company-news, newest first. Items without an http(s) URL,
+    a headline or a timestamp are dropped; duplicates (same id) are kept once."""
+    if not isinstance(data, list):
+        raise ProviderError(NAME, "unexpected news format")
+    items: dict[int, NewsItem] = {}
+    for raw in data:
+        if not isinstance(raw, dict):
+            continue
+        url = raw.get("url")
+        headline = (raw.get("headline") or "").strip()
+        ts, news_id = raw.get("datetime"), raw.get("id")
+        if not (isinstance(url, str) and url.startswith(("https://", "http://"))) or not headline:
+            continue
+        if not isinstance(ts, (int, float)) or isinstance(ts, bool) or ts <= 0 or not isinstance(news_id, int):
+            continue
+        summary = (raw.get("summary") or "").strip()
+        items[news_id] = NewsItem(
+            id=news_id,
+            headline=headline[:MAX_HEADLINE],
+            summary=summary[:MAX_SUMMARY] or None,
+            source=(raw.get("source") or "").strip()[:100] or None,
+            url=url[:1000],
+            published_at=datetime.fromtimestamp(ts, UTC),
+            related=(raw.get("related") or "").strip()[:100] or None,
+        )
+    return sorted(items.values(), key=lambda n: n.published_at, reverse=True)
+
+
 class FinnhubProvider:
-    """Async Finnhub client. Implements QuoteProvider and SymbolListProvider."""
+    """Async Finnhub client. Implements QuoteProvider, NewsProvider and SymbolListProvider."""
 
     name = NAME
 
@@ -156,6 +189,17 @@ class FinnhubProvider:
     async def get_metrics(self, symbol: str) -> KeyMetrics:
         data = await self.http.get_json("/stock/metric", {"symbol": symbol, "metric": "all"}, symbol=symbol)
         return parse_metrics(_as_dict(data))
+
+    async def get_market_news(self) -> list[NewsItem]:
+        return parse_news(await self.http.get_json("/news", {"category": "general"}))
+
+    async def get_company_news(self, symbol: str, start: date, end: date) -> list[NewsItem]:
+        data = await self.http.get_json(
+            "/company-news",
+            {"symbol": symbol, "from": start.isoformat(), "to": end.isoformat()},
+            symbol=symbol,
+        )
+        return parse_news(data)
 
     async def list_symbols(self, exchange: str) -> list[ListedSymbol]:
         data = await self.http.get_json("/stock/symbol", {"exchange": exchange})

@@ -752,5 +752,21 @@
     "position_limit": "보유 종목 수가 너무 많습니다",
     "other": "체결할 수 없었습니다",
     "footer": "가상 머니 전용입니다. 실제 거래는 이루어지지 않았습니다."
+  },
+  "pulse": {
+    "heatmap": "시장 히트맵",
+    "heatmapHint": "미국 대형주 약 30개를 섹터별로 묶었습니다. 타일이 클수록 큰 기업이며, 색은 오늘의 등락을 나타냅니다.",
+    "tileLabel": "{name} ({symbol}): 오늘 {pct}",
+    "legend": "색상 기준: 일간 등락률",
+    "movers": "오늘의 급등락",
+    "moversHint": "히트맵 종목 중 오늘 가장 크게 움직인 종목입니다.",
+    "gainers": "상승",
+    "losers": "하락",
+    "noMovers": "아직 표시할 종목이 없습니다.",
+    "marketNews": "시장 뉴스",
+    "companyNews": "최신 뉴스",
+    "noNews": "지금은 뉴스가 없습니다.",
+    "newsNote": "Finnhub를 통해 제공되는 다른 매체의 헤드라인입니다. 투자 조언이 아닙니다.",
+    "opensInNewTab": "새 탭에서 열림"
   }
 }

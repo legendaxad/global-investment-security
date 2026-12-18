@@ -7,7 +7,7 @@ from redis.asyncio import Redis
 from app.core.config import Settings, settings
 from app.core.provider_limiter import ProviderLimiter
 from app.providers import finnhub, massive
-from app.providers.base import CandleProvider, QuoteProvider, SymbolListProvider
+from app.providers.base import CandleProvider, NewsProvider, QuoteProvider, SymbolListProvider
 from app.providers.errors import ProviderNotConfigured
 from app.providers.finnhub import FinnhubProvider
 from app.providers.http import get_http_client
@@ -22,6 +22,7 @@ class Providers:
     symbols: SymbolListProvider | None
     candles: CandleProvider | None
     limiter: ProviderLimiter
+    news: NewsProvider | None = None
 
     def require_quotes(self) -> QuoteProvider:
         if self.quotes is None:
@@ -32,6 +33,11 @@ class Providers:
         if self.symbols is None:
             raise ProviderNotConfigured(finnhub.NAME)
         return self.symbols
+
+    def require_news(self) -> NewsProvider:
+        if self.news is None:
+            raise ProviderNotConfigured(finnhub.NAME)
+        return self.news
 
     def require_candles(self) -> CandleProvider:
         if self.candles is None:
@@ -69,4 +75,4 @@ def build_providers(redis: Redis, *, max_wait: float | None = None, cfg: Setting
             limiter,
             **opts,
         )
-    return Providers(quotes=fh, symbols=fh, candles=ms, limiter=limiter)
+    return Providers(quotes=fh, symbols=fh, candles=ms, limiter=limiter, news=fh)

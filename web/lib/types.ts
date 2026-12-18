@@ -113,6 +113,40 @@ export interface Overview {
   as_of: string;
 }
 
+export interface HeatmapItem {
+  symbol: string;
+  name: string;
+  sector: string;
+  market_cap: number;
+  quote: Quote | null;
+  stale?: boolean;
+}
+
+export interface Heatmap {
+  items: HeatmapItem[];
+  gainers: HeatmapItem[];
+  losers: HeatmapItem[];
+  stale: boolean;
+  as_of: string;
+}
+
+export interface NewsItem {
+  id: number;
+  headline: string;
+  summary: string | null;
+  source: string | null;
+  url: string;
+  published_at: string;
+  related: string | null;
+}
+
+export interface NewsResponse {
+  symbol: string | null;
+  items: NewsItem[];
+  stale: boolean;
+  as_of: string;
+}
+
 export interface Watchlist {
   id: string;
   name: string;

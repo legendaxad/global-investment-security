@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import MarketData, Symbol, market_rate_limit
 from app.schemas.market import (
     CandlesResponse,
+    HeatmapResponse,
+    NewsResponse,
     OverviewResponse,
     QuoteResponse,
     SearchResponse,
@@ -67,6 +69,24 @@ async def stock_candles(
         stale=result.stale,
         as_of=result.as_of,
     )
+
+
+@stocks_router.get("/{symbol}/news", response_model=NewsResponse)
+async def stock_news(symbol: Symbol, service: MarketData) -> NewsResponse:
+    """Headlines about this company from the last 7 days, newest first."""
+    return NewsResponse.from_fetched(await service.get_company_news(symbol), symbol)
+
+
+@market_router.get("/heatmap", response_model=HeatmapResponse)
+async def market_heatmap(service: MarketData) -> HeatmapResponse:
+    """About 30 of the largest US stocks with today's move, and the top gainers and losers among them."""
+    return HeatmapResponse.from_fetched(await service.get_heatmap())
+
+
+@market_router.get("/news", response_model=NewsResponse)
+async def market_news(service: MarketData) -> NewsResponse:
+    """Latest general market headlines."""
+    return NewsResponse.from_fetched(await service.get_market_news())
 
 
 @market_router.get("/overview", response_model=OverviewResponse)

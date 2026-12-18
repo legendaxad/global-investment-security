@@ -5,8 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.providers.base import Candle, CompanyProfile, KeyMetrics, Quote, SymbolMatch
-from app.services.market_data import DISCLAIMER, Fetched, OverviewItem
+from app.providers.base import Candle, CompanyProfile, KeyMetrics, NewsItem, Quote, SymbolMatch
+from app.services.market_data import DISCLAIMER, Fetched, Heatmap, HeatmapItem, OverviewItem
 
 
 class MarketResponse(BaseModel):
@@ -55,3 +55,28 @@ class OverviewResponse(Freshness, MarketResponse):
     @classmethod
     def from_fetched(cls, fetched: "Fetched[list[OverviewItem]]") -> "OverviewResponse":
         return cls(items=fetched.value, cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of)
+
+
+class HeatmapResponse(Freshness, MarketResponse):
+    items: list[HeatmapItem]
+    gainers: list[HeatmapItem]
+    losers: list[HeatmapItem]
+
+    @classmethod
+    def from_fetched(cls, fetched: "Fetched[Heatmap]") -> "HeatmapResponse":
+        h = fetched.value
+        return cls(
+            items=h.items, gainers=h.gainers, losers=h.losers,
+            cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of,
+        )
+
+
+class NewsResponse(Freshness, MarketResponse):
+    """Headlines link to the publisher. symbol is None for general market news."""
+
+    symbol: str | None = None
+    items: list[NewsItem]
+
+    @classmethod
+    def from_fetched(cls, fetched: "Fetched[list[NewsItem]]", symbol: str | None = None) -> "NewsResponse":
+        return cls(symbol=symbol, items=fetched.value, cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of)

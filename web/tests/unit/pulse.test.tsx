@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+/** Dashboard heatmap, top movers and news. */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { heatColor, layoutHeatmap, NewsCard, TopMovers } from "@/components/market-pulse";
+import { formatRelative } from "@/lib/format";
+import { allowedBackendPath } from "@/lib/server/allowlist";
+import { squarify } from "@/lib/treemap";
+import type { HeatmapItem } from "@/lib/types";
+import en from "@/messages/en.json";
+
+import { json } from "./helpers";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function wrap(ui: React.ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        {ui}
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function item(symbol: string, sector: string, cap: number, pct: number | null = 1): HeatmapItem {
+  return {
+    symbol, name: symbol, sector, market_cap: cap,
+    quote: pct === null ? null : { symbol, price: 100, change: pct, change_pct: pct, high: null, low: null, open: null, prev_close: null, ts: null, source: "t" },
+  };
+}
+
+describe("squarify", () => {
+  it("fills the box with areas proportional to the values", () => {
+    const values = [6, 6, 4, 3, 2, 2, 1];
+    const rects = squarify(values, (v) => v, { x: 0, y: 0, w: 600, h: 400 });
+    expect(rects).toHaveLength(values.length);
+    const total = rects.reduce((a, r) => a + r.w * r.h, 0);
+    expect(total).toBeCloseTo(600 * 400, 6);
+    for (const r of rects) {
+      expect(r.w * r.h).toBeCloseTo((r.item / 24) * 600 * 400, 6);
+      expect(r.x).toBeGreaterThanOrEqual(-1e-9);
+      expect(r.y).toBeGreaterThanOrEqual(-1e-9);
+      expect(r.x + r.w).toBeLessThanOrEqual(600 + 1e-9);
+      expect(r.y + r.h).toBeLessThanOrEqual(400 + 1e-9);
+    }
+  });
+
+  it("skips zero, negative and non-finite values and handles an empty box", () => {
+    expect(squarify([0, -1, Number.NaN, 5], (v) => v, { x: 0, y: 0, w: 10, h: 10 }).map((r) => r.item)).toEqual([5]);
+    expect(squarify([1, 2], (v) => v, { x: 0, y: 0, w: 0, h: 10 })).toEqual([]);
+  });
+});
+
+describe("heatmap", () => {
+  it("lays out every stock inside its sector", () => {
+    const items = [item("A", "Tech", 30), item("B", "Tech", 10), item("C", "Energy", 20)];
+    const { sectors, tiles } = layoutHeatmap(items, 800, 450);
+    expect(sectors.map((s) => s.name).sort()).toEqual(["Energy", "Tech"]);
+    expect(tiles.map((t) => t.item.symbol).sort()).toEqual(["A", "B", "C"]);
+    const tech = sectors.find((s) => s.name === "Tech")!.rect;
+    for (const t of tiles.filter((t) => t.item.sector === "Tech")) {
+      expect(t.rect.x).toBeGreaterThanOrEqual(tech.x - 1e-9);
+      expect(t.rect.y).toBeGreaterThanOrEqual(tech.y - 1e-9);
+    }
+  });
+
+  it("colours: grey when unknown or flat, green up, red down, capped at 3 %", () => {
+    expect(heatColor(null)).toBe("hsl(215 12% 62%)");
+    expect(heatColor(0)).toBe("hsl(215 14% 42%)");
+    expect(heatColor(1)).toMatch(/^hsl\(146 /);
+    expect(heatColor(-1)).toMatch(/^hsl\(0 /);
+    expect(heatColor(3)).toBe(heatColor(9));
+  });
+
+  it("the browser may reach the new read-only endpoints, and only with GET", () => {
+    expect(allowedBackendPath("GET", ["market", "heatmap"])).toBe("market/heatmap");
+    expect(allowedBackendPath("GET", ["market", "news"])).toBe("market/news");
+    expect(allowedBackendPath("GET", ["stocks", "BRK.B", "news"])).toBe("stocks/BRK.B/news");
+    expect(allowedBackendPath("POST", ["market", "news"])).toBeNull();
+  });
+
+  it("top movers lists gainers and losers from the heatmap response", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json(200, {
+      items: [], gainers: [item("NVDA", "Tech", 1, 4.2)], losers: [item("TSLA", "Consumer", 1, -2.5)], stale: false, as_of: "2026-12-18T00:00:00Z",
+    })));
+    wrap(<TopMovers />);
+    await waitFor(() => expect(screen.getByTestId("gainers").textContent).toContain("NVDA"));
+    expect(screen.getByTestId("losers").textContent).toContain("TSLA");
+    expect(screen.getByTestId("gainers").textContent).toContain("+4.20%");
+  });
+});
+
+describe("news", () => {
+  it("renders headlines as external links and drops non-http URLs", async () => {
+    const fetchMock = vi.fn(async () => json(200, {
+      symbol: "AAPL", stale: false, as_of: "2026-12-18T00:00:00Z",
+      items: [
+        { id: 1, headline: "Apple ships a thing", summary: "More", source: "Reuters", url: "https://example.com/a", published_at: "2026-12-18T00:00:00Z", related: "AAPL" },
+        { id: 2, headline: "Evil", summary: null, source: null, url: "javascript:alert(1)", published_at: "2026-12-18T00:00:00Z", related: null },
+      ],
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<NewsCard symbol="AAPL" />);
+    const link = await screen.findByRole("link", { name: /Apple ships a thing/ });
+    expect(link.getAttribute("href")).toBe("https://example.com/a");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(screen.queryByText("Evil")).toBeNull();
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toContain("stocks/AAPL/news");
+  });
+
+  it("formatRelative: minutes, hours, days, then a date", () => {
+    const now = new Date("2026-12-18T12:00:00Z");
+    expect(formatRelative("2026-12-18T11:55:00Z", "en", now)).toBe("5 minutes ago");
+    expect(formatRelative("2026-12-18T09:00:00Z", "en", now)).toBe("3 hours ago");
+    expect(formatRelative("2026-12-16T12:00:00Z", "en", now)).toBe("2 days ago");
+    expect(formatRelative("2026-12-01T12:00:00Z", "en", now)).toBe("Dec 1, 2026");
+    expect(formatRelative(null, "en", now)).toBe("—");
+  });
+});
