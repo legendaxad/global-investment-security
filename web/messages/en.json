@@ -284,7 +284,14 @@
     "backToSearch": "Back to search",
     "defaultListName": "My watchlist",
     "newListName": "New watchlist name",
-    "createAndAdd": "Create and add"
+    "createAndAdd": "Create and add",
+    "indicators": "Indicators",
+    "sma20": "MA 20",
+    "sma50": "MA 50",
+    "rsi": "RSI 14",
+    "sma20Hint": "Average closing price of the last 20 trading days",
+    "sma50Hint": "Average closing price of the last 50 trading days",
+    "rsiHint": "Relative Strength Index (0–100) in a panel below. Above 70 is often called overbought, below 30 oversold."
   },
   "watchlists": {
     "title": "Watchlists",

@@ -11,7 +11,7 @@ import { AlertForm } from "@/components/alert-form";
 import { NewsCard } from "@/components/market-pulse";
 import { PaperTicket } from "@/components/paper-ticket";
 import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
-import { StockChart } from "@/components/stock-chart";
+import { INDICATORS, indicatorColor, StockChart, type Indicator } from "@/components/stock-chart";
 import { Card, CardTitle, EmptyState, ErrorBox, Skeleton, cx } from "@/components/ui";
 import { ApiError, api, seg } from "@/lib/api";
 import { IMAGE_HOSTS } from "@/lib/csp";
@@ -199,6 +199,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 function ChartCard({ symbol }: { symbol: string }) {
   const t = useTranslations("stock");
   const [range, setRange] = useState<ChartRange>("1Y");
+  const [indicators, setIndicators] = useState<Indicator[]>([]);
+  const toggle = (ind: Indicator) => setIndicators((cur) => (cur.includes(ind) ? cur.filter((i) => i !== ind) : [...cur, ind]));
   const candles = useQuery({
     queryKey: ["candles", symbol, range],
     queryFn: () => api<CandlesResponse>(`stocks/${seg(symbol)}/candles`, { query: { range } }),
@@ -237,9 +239,31 @@ function ChartCard({ symbol }: { symbol: string }) {
         <EmptyState title={t("noCandles")} />
       ) : (
         <div className={cx(candles.isFetching && "opacity-60 transition-opacity")}>
-          <StockChart candles={candles.data.candles} symbol={symbol} range={range} />
+          <StockChart candles={candles.data.candles} symbol={symbol} range={range} indicators={indicators} />
         </div>
       )}
+      <div role="group" aria-label={t("indicators")} className="mt-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{t("indicators")}:</span>
+        {INDICATORS.map((ind) => (
+          <button
+            key={ind}
+            type="button"
+            aria-pressed={indicators.includes(ind)}
+            onClick={() => toggle(ind)}
+            title={t(`${ind}Hint`)}
+            data-testid={`ind-${ind}`}
+            className={cx(
+              "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium",
+              indicators.includes(ind)
+                ? "border-slate-800 bg-slate-800 text-white dark:border-slate-200 dark:bg-slate-200 dark:text-slate-900"
+                : "border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
+            )}
+          >
+            <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: indicatorColor(ind) }} />
+            {t(ind)}
+          </button>
+        ))}
+      </div>
       <div className="mt-2 space-y-1">
         <StaleNote stale={candles.data?.stale} />
         <Disclaimer />

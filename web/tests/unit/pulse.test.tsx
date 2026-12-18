@@ -126,3 +126,26 @@ describe("news", () => {
     expect(formatRelative(null, "en", now)).toBe("—");
   });
 });
+
+describe("indicators", () => {
+  it("sma waits for a full window", async () => {
+    const { sma } = await import("@/lib/indicators");
+    expect(sma([1, 2, 3, 4, 5], 3)).toEqual([null, null, 2, 3, 4]);
+  });
+
+  it("rsi is 100 for only gains, 0 for only losses, and null before enough data", async () => {
+    const { rsi } = await import("@/lib/indicators");
+    const up = Array.from({ length: 20 }, (_, i) => i + 1);
+    const r = rsi(up, 14);
+    expect(r.slice(0, 14).every((v) => v === null)).toBe(true);
+    expect(r[14]).toBe(100);
+    expect(rsi([...up].reverse(), 14)[19]).toBe(0);
+    expect(rsi([1, 2], 14)).toEqual([null, null]);
+  });
+
+  it("rsi matches a known value (Wilder's example)", async () => {
+    const { rsi } = await import("@/lib/indicators");
+    const closes = [44.34, 44.09, 44.15, 43.61, 44.33, 44.83, 45.1, 45.42, 45.84, 46.08, 45.89, 46.03, 45.61, 46.28, 46.28, 46.0];
+    expect(rsi(closes, 14)[14]).toBeCloseTo(70.46, 1);
+  });
+});

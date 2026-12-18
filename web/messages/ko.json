@@ -284,7 +284,14 @@
     "backToSearch": "검색으로 돌아가기",
     "defaultListName": "내 관심 목록",
     "newListName": "새 관심 목록 이름",
-    "createAndAdd": "만들고 추가"
+    "createAndAdd": "만들고 추가",
+    "indicators": "지표",
+    "sma20": "이평 20",
+    "sma50": "이평 50",
+    "rsi": "RSI 14",
+    "sma20Hint": "최근 20거래일 종가 평균",
+    "sma50Hint": "최근 50거래일 종가 평균",
+    "rsiHint": "아래 패널의 상대강도지수(0–100). 70 이상은 과매수, 30 이하는 과매도로 보는 경우가 많습니다."
   },
   "watchlists": {
     "title": "관심 목록",

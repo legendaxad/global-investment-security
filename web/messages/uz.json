@@ -284,7 +284,14 @@
     "backToSearch": "Qidiruvga qaytish",
     "defaultListName": "Mening ro‘yxatim",
     "newListName": "Yangi ro‘yxat nomi",
-    "createAndAdd": "Yaratish va qo‘shish"
+    "createAndAdd": "Yaratish va qo‘shish",
+    "indicators": "Indikatorlar",
+    "sma20": "O‘rtacha 20",
+    "sma50": "O‘rtacha 50",
+    "rsi": "RSI 14",
+    "sma20Hint": "So‘nggi 20 savdo kunining o‘rtacha yopilish narxi",
+    "sma50Hint": "So‘nggi 50 savdo kunining o‘rtacha yopilish narxi",
+    "rsiHint": "Pastdagi panelda nisbiy kuch indeksi (0–100). 70 dan yuqori — ko‘pincha haddan tashqari xarid, 30 dan past — haddan tashqari sotuv."
   },
   "watchlists": {
     "title": "Kuzatuv ro‘yxatlari",
