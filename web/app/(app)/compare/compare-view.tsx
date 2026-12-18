@@ -97,7 +97,7 @@ export function CompareView() {
                 aria-invalid={inputError ? true : undefined}
                 aria-describedby={inputError ? "compare-symbol-error" : undefined}
                 disabled={symbols.length >= MAX_COMPARE}
-                className="h-10 w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm uppercase dark:border-slate-700 dark:bg-slate-950"
+                className="h-10 w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
               />
               {inputError && (
                 <p id="compare-symbol-error" className="mt-1 text-xs text-red-700 dark:text-red-300">

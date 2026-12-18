@@ -166,7 +166,7 @@ export function StockChart({
         );
         if (isRsi) {
           for (const level of [30, 70]) {
-            line.createPriceLine({ price: level, color: "#94a3b8", lineWidth: 1, lineStyle: lib.LineStyle.Dashed, axisLabelVisible: true, title: "" });
+            line.createPriceLine({ price: level, color: "#94a3b8", lineWidth: 1, lineStyle: lib.LineStyle.Dashed, axisLabelVisible: false, title: "" });
           }
           const pane = ref.chart.panes()[1];
           pane?.setHeight(110);
