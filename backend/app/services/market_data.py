@@ -27,7 +27,7 @@ from app.core import stats
 from app.core.config import Settings, settings
 from app.models.base import as_utc, utcnow
 from app.models.market import Exchange, Stock
-from app.providers.base import CompanyProfile, KeyMetrics, NewsItem, Quote, SymbolMatch
+from app.providers.base import CompanyProfile, EarningsEvent, KeyMetrics, NewsItem, Quote, SymbolMatch
 from app.providers.errors import ProviderError, ProviderNotConfigured, ProviderRateLimited, SymbolNotFound
 from app.providers.registry import Providers
 from app.services import candles as candle_store
@@ -48,6 +48,9 @@ PROFILE_REFRESH_AFTER = timedelta(hours=24)
 MARKET_NEWS_LIMIT = 20
 COMPANY_NEWS_LIMIT = 10
 COMPANY_NEWS_DAYS = 7
+EARNINGS_AHEAD_DAYS = 14
+SYMBOL_EARNINGS_BACK_DAYS = 120
+SYMBOL_EARNINGS_AHEAD_DAYS = 120
 LOCK_TTL_MS = 15_000
 LOCK_WAIT_SECONDS = 8.0
 
@@ -542,6 +545,35 @@ class MarketDataService:
             return news[:COMPANY_NEWS_LIMIT]
 
         return await self._cached("news", symbol, self.cfg.CACHE_TTL_NEWS, fetch, TypeAdapter(list[NewsItem]))
+
+    async def get_earnings_calendar(self) -> Fetched[list[EarningsEvent]]:
+        """Every US earnings date from today to EARNINGS_AHEAD_DAYS ahead: one provider call
+        for all users (cached CACHE_TTL_EARNINGS, keyed by the start date)."""
+        start = utcnow().date()
+        end = start + timedelta(days=EARNINGS_AHEAD_DAYS)
+
+        async def fetch() -> list[EarningsEvent]:
+            return await self.providers.require_news().get_earnings_calendar(start, end)
+
+        return await self._cached(
+            "earnings", f"all:{start.isoformat()}", self.cfg.CACHE_TTL_EARNINGS, fetch, TypeAdapter(list[EarningsEvent])
+        )
+
+    async def get_symbol_earnings(self, symbol: str) -> Fetched[list[EarningsEvent]]:
+        """One company's recent and upcoming earnings (about four months each way)."""
+        symbol = normalize_symbol(symbol)
+        today = utcnow().date()
+
+        async def fetch() -> list[EarningsEvent]:
+            return await self.providers.require_news().get_earnings_calendar(
+                today - timedelta(days=SYMBOL_EARNINGS_BACK_DAYS),
+                today + timedelta(days=SYMBOL_EARNINGS_AHEAD_DAYS),
+                symbol,
+            )
+
+        return await self._cached(
+            "earnings", f"{symbol}:{today.isoformat()}", self.cfg.CACHE_TTL_EARNINGS, fetch, TypeAdapter(list[EarningsEvent])
+        )
 
     # ---------------------------------------------------------------- DB side effects
 

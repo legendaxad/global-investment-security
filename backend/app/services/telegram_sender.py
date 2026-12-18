@@ -37,6 +37,7 @@ from app.models.user import AuditEvent, User
 from app.providers.errors import ProviderRateLimited
 from app.providers.http import get_http_client, redact
 from app.services.alert_messages import announcement_parts, is_announcement, notification_text
+from app.services.earnings_messages import earnings_title, is_earnings, render_earnings
 from app.services.paper_messages import is_paper, render_paper
 from app.services.paper_messages import title as paper_title
 from app.services.alert_messages import title as alert_title
@@ -106,6 +107,12 @@ def render(notification: Notification, language: str | None) -> str:
         title, body, footer = announcement_parts(notification.data or {}, language)
         return (f"\U0001f4e2 <b>{html.escape(title)}</b>\n{html.escape(body, quote=False)}\n\n"
                 f"<i>{html.escape(footer, quote=False)}</i>")
+    if is_earnings(notification.data):
+        try:
+            body = render_earnings(notification.data or {}, language)
+        except (KeyError, ValueError, TypeError):
+            body = notification.message
+        return f"\U0001f4c5 <b>{html.escape(earnings_title(language))}</b>\n{html.escape(body, quote=False)}"
     if is_paper(notification.data):
         try:
             body = render_paper(notification.data or {}, language)

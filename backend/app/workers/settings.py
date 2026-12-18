@@ -138,6 +138,19 @@ async def daily_report(ctx: dict[str, Any]) -> str:
     return f"daily_report: {'queued' if queued else 'not due'}"
 
 
+async def earnings_reminders(ctx: dict[str, Any]) -> str:
+    """Hourly: at 5 PM New York time, queue Telegram reminders for tomorrow's earnings."""
+    from app.providers.registry import build_providers
+    from app.services import earnings
+    from app.services.market_data import MarketDataService
+
+    redis: Redis = ctx["app_redis"]
+    async with ctx["session_factory"]() as db:
+        service = MarketDataService(redis, db, build_providers(redis))
+        summary = await earnings.queue_reminders(db, redis, service)
+    return str(summary)
+
+
 class WorkerSettings:
     """arq settings (read by `arq app.workers.settings.WorkerSettings`)."""
 
@@ -179,6 +192,8 @@ class WorkerSettings:
         # server in UTC and daylight saving both work). run_at_startup: a restart during the
         # report hour still sends it (at most once a day: a Redis key per local date).
         cron(daily_report, minute={0}, second={30}, run_at_startup=True, unique=True, timeout=120, max_tries=1),
+        # Hourly at :05; the job itself only acts at 5 PM New York time on a trading day.
+        cron(earnings_reminders, minute={5}, second={0}, unique=True, timeout=120, max_tries=1),
         # Daily at 03:30 server time (after the 03:00 backup).
         cron(purge_old_records, hour={3}, minute={30}, second={0}, unique=True, timeout=600, max_tries=1),
     ]

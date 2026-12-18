@@ -15,6 +15,7 @@ export interface User {
   telegram_linked: boolean;
   /** Announcements from the site on Telegram (bot: /notify_off, /notify_on). */
   announcements_enabled?: boolean;
+  earnings_reminders?: boolean;
   email_verified_at: string | null;
   created_at: string;
   /** Present (true) only for the superadmin. */
@@ -143,6 +144,33 @@ export interface NewsItem {
 export interface NewsResponse {
   symbol: string | null;
   items: NewsItem[];
+  stale: boolean;
+  as_of: string;
+}
+
+export interface EarningsEvent {
+  symbol: string;
+  date: string;
+  hour: "bmo" | "amc" | "dmh" | null;
+  quarter: number | null;
+  year: number | null;
+  eps_estimate: number | null;
+  eps_actual: number | null;
+  revenue_estimate: number | null;
+  revenue_actual: number | null;
+  name?: string | null;
+}
+
+export interface UpcomingEarnings {
+  items: EarningsEvent[];
+  stale: boolean;
+  as_of: string;
+}
+
+export interface SymbolEarnings {
+  symbol: string;
+  next: EarningsEvent | null;
+  recent: EarningsEvent[];
   stale: boolean;
   as_of: string;
 }

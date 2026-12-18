@@ -173,3 +173,28 @@ describe("compare", () => {
     expect(isProtected("/compare")).toBe(true);
   });
 });
+
+describe("earnings", () => {
+  it("daysUntil counts calendar days", async () => {
+    const { daysUntil } = await import("@/components/earnings");
+    const now = new Date("2026-12-18T23:30:00Z");
+    expect(daysUntil("2026-12-18", now)).toBe(0);
+    expect(daysUntil("2026-12-19", now)).toBe(1);
+    expect(daysUntil("2027-01-01", now)).toBe(14);
+  });
+
+  it("earningsText renders the reminder in-app, safely", async () => {
+    const { earningsText } = await import("@/lib/earnings-text");
+    const { createTranslator } = await import("next-intl");
+    const t = createTranslator({ locale: "en", messages: en, namespace: "earnings" });
+    const text = earningsText({ type: "earnings", date: "2027-01-08", items: [{ symbol: "AAPL", hour: "bmo" }, { symbol: "MSFT", hour: "x" }, null] },
+      (k, v) => t(k as never, v as never), "en");
+    expect(text).toBe("Stocks on your watchlist report earnings on Jan 8, 2027:\nAAPL: Before the open\nMSFT: Time not announced");
+  });
+
+  it("the earnings endpoints are reachable read-only", () => {
+    expect(allowedBackendPath("GET", ["earnings", "upcoming"])).toBe("earnings/upcoming");
+    expect(allowedBackendPath("GET", ["stocks", "AAPL", "earnings"])).toBe("stocks/AAPL/earnings");
+    expect(allowedBackendPath("DELETE", ["earnings", "upcoming"])).toBeNull();
+  });
+});

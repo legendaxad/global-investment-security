@@ -9,7 +9,15 @@ from typing import Any
 import httpx
 
 from app.core.provider_limiter import ProviderLimiter
-from app.providers.base import CompanyProfile, KeyMetrics, ListedSymbol, NewsItem, Quote, SymbolMatch
+from app.providers.base import (
+    CompanyProfile,
+    EarningsEvent,
+    KeyMetrics,
+    ListedSymbol,
+    NewsItem,
+    Quote,
+    SymbolMatch,
+)
 from app.providers.errors import ProviderError, SymbolNotFound
 from app.providers.http import ProviderHttp
 
@@ -128,6 +136,37 @@ def parse_news(data: Any) -> list[NewsItem]:
     return sorted(items.values(), key=lambda n: n.published_at, reverse=True)
 
 
+EARNINGS_HOURS = {"bmo", "amc", "dmh"}
+
+
+def parse_earnings(data: Any) -> list[EarningsEvent]:
+    """Normalise /calendar/earnings, sorted by date then symbol. Bad rows are skipped."""
+    rows = _as_dict(data).get("earningsCalendar") or []
+    events: list[EarningsEvent] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        day, symbol = _parse_date(row.get("date")), (row.get("symbol") or "").strip().upper()
+        if day is None or not symbol or len(symbol) > 16:
+            continue
+        hour = row.get("hour") if row.get("hour") in EARNINGS_HOURS else None
+        quarter, year = row.get("quarter"), row.get("year")
+        events.append(
+            EarningsEvent(
+                symbol=symbol,
+                date=day,
+                hour=hour,
+                quarter=quarter if isinstance(quarter, int) and 1 <= quarter <= 4 else None,
+                year=year if isinstance(year, int) else None,
+                eps_estimate=_num(row.get("epsEstimate")),
+                eps_actual=_num(row.get("epsActual")),
+                revenue_estimate=_num(row.get("revenueEstimate")),
+                revenue_actual=_num(row.get("revenueActual")),
+            )
+        )
+    return sorted(events, key=lambda e: (e.date, e.symbol))
+
+
 class FinnhubProvider:
     """Async Finnhub client. Implements QuoteProvider, NewsProvider and SymbolListProvider."""
 
@@ -200,6 +239,12 @@ class FinnhubProvider:
             symbol=symbol,
         )
         return parse_news(data)
+
+    async def get_earnings_calendar(self, start: date, end: date, symbol: str | None = None) -> list[EarningsEvent]:
+        params = {"from": start.isoformat(), "to": end.isoformat()}
+        if symbol:
+            params["symbol"] = symbol
+        return parse_earnings(await self.http.get_json("/calendar/earnings", params, symbol=symbol))
 
     async def list_symbols(self, exchange: str) -> list[ListedSymbol]:
         data = await self.http.get_json("/stock/symbol", {"exchange": exchange})

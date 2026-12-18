@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { AddToWatchlist } from "@/components/add-to-watchlist";
 import { AlertForm } from "@/components/alert-form";
+import { StockEarnings } from "@/components/earnings";
 import { NewsCard } from "@/components/market-pulse";
 import { PaperTicket } from "@/components/paper-ticket";
 import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
@@ -55,7 +56,10 @@ export function StockView({ symbol }: { symbol: string }) {
         <MetricsCard detail={detail.data} loading={detail.isPending} />
         <ProfileCard detail={detail.data} loading={detail.isPending} />
       </div>
-      <NewsCard symbol={symbol} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <StockEarnings symbol={symbol} />
+        <NewsCard symbol={symbol} limit={6} />
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card aria-labelledby="add-wl">
           <CardTitle id="add-wl">{t("addToWatchlist")}</CardTitle>

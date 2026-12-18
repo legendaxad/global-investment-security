@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.providers.base import Candle, CompanyProfile, KeyMetrics, NewsItem, Quote, SymbolMatch
+from app.providers.base import Candle, CompanyProfile, EarningsEvent, KeyMetrics, NewsItem, Quote, SymbolMatch
 from app.services.market_data import DISCLAIMER, Fetched, Heatmap, HeatmapItem, OverviewItem
 
 
@@ -80,3 +80,11 @@ class NewsResponse(Freshness, MarketResponse):
     @classmethod
     def from_fetched(cls, fetched: "Fetched[list[NewsItem]]", symbol: str | None = None) -> "NewsResponse":
         return cls(symbol=symbol, items=fetched.value, cached=fetched.cached, stale=fetched.stale, as_of=fetched.as_of)
+
+
+class SymbolEarningsResponse(Freshness, MarketResponse):
+    """next: the first event today or later; recent: earlier ones, newest first."""
+
+    symbol: str
+    next: EarningsEvent | None
+    recent: list[EarningsEvent]

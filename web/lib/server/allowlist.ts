@@ -19,6 +19,8 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     ["GET", `stocks/${SEG}/quote`],
     ["GET", `stocks/${SEG}/candles`],
     ["GET", `stocks/${SEG}/news`],
+    ["GET", `stocks/${SEG}/earnings`],
+    ["GET", "earnings/upcoming"],
     ["GET", "market/overview"],
     ["GET", "market/heatmap"],
     ["GET", "market/news"],

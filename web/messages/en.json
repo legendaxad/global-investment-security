@@ -445,7 +445,10 @@
     "announcementsTitle": "Announcements",
     "announcementsText": "Occasional messages from the team (new features, maintenance) in Telegram.",
     "announcementsOn": "Receive announcements",
-    "announcementsSaved": "Saved."
+    "announcementsSaved": "Saved.",
+    "earningsTitle": "Earnings reminders",
+    "earningsText": "A Telegram message the evening before a stock on your watchlists reports earnings.",
+    "earningsOn": "Send me earnings reminders"
   },
   "legal": {
     "privacy": "Privacy",
@@ -794,5 +797,32 @@
     "noData": "No chart data for this range.",
     "chartLabel": "Line chart comparing {symbols} over {range}, as % change",
     "note": "Price change only; dividends are not included."
+  },
+  "earnings": {
+    "title": "Earnings",
+    "upcoming": "Earnings calendar",
+    "upcomingHint": "Stocks on your watchlists that report in the next two weeks.",
+    "none": "None of your watchlist stocks report in the next two weeks.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays": "In {count} days",
+    "bmo": "Before the open",
+    "amc": "After the close",
+    "dmh": "During market hours",
+    "hourUnknown": "Time not announced",
+    "reminderNote": "With Telegram linked, you get a reminder the evening before (change it in Settings).",
+    "next": "Next report",
+    "noNext": "No upcoming date announced yet.",
+    "epsEstimate": "EPS estimate",
+    "recent": "Recent results",
+    "quarter": "Quarter",
+    "eps": "EPS",
+    "revenue": "Revenue",
+    "result": "vs estimate",
+    "est": "est.",
+    "beat": "Beat",
+    "miss": "Missed",
+    "inline": "In line",
+    "reminder": "Stocks on your watchlist report earnings on {date}:"
   }
 }

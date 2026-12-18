@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
+import { EarningsCalendarCard } from "@/components/earnings";
 import { MarketHeatmap, NewsCard, TopMovers } from "@/components/market-pulse";
 import { NotificationItem } from "@/components/notification-item";
 import { QuoteList } from "@/components/quote-table";
@@ -27,7 +28,8 @@ export function DashboardView() {
         <TopMovers />
         <DefaultWatchlist />
         <LatestNotifications />
-        <NewsCard className="lg:col-span-3" limit={8} />
+        <NewsCard className="lg:col-span-2" limit={8} />
+        <EarningsCalendarCard />
       </div>
     </>
   );

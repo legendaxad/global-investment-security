@@ -170,6 +170,7 @@ class UserOut(BaseModel):
     is_2fa_enabled: bool
     telegram_linked: bool = False
     announcements_enabled: bool = True
+    earnings_reminders: bool = True
     email_verified_at: datetime | None
     created_at: datetime
     # Only present (true) for the superadmin, so the site can show the Admin link; a normal
@@ -186,7 +187,7 @@ class UserOut(BaseModel):
             return {
                 field: getattr(value, field)
                 for field in ("id", "email", "display_name", "language", "timezone", "is_2fa_enabled",
-                              "announcements_enabled", "email_verified_at", "created_at")
+                              "announcements_enabled", "earnings_reminders", "email_verified_at", "created_at")
             } | {
                 "telegram_linked": value.telegram_id is not None,
                 "is_superadmin": getattr(value, "role", None) == "superadmin",
@@ -226,6 +227,8 @@ class UserUpdate(BaseModel):
     timezone: Timezone | None = None
     # Announcements from the site on Telegram (the bot's /notify_off and /notify_on).
     announcements_enabled: bool | None = None
+    # Telegram reminders the evening before a watchlist stock reports earnings.
+    earnings_reminders: bool | None = None
 
 
 class DeleteAccountRequest(BaseModel):

@@ -5,10 +5,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import MarketData, Symbol, market_rate_limit
+from app.models.base import utcnow
 from app.schemas.market import (
     CandlesResponse,
     HeatmapResponse,
     NewsResponse,
+    SymbolEarningsResponse,
     OverviewResponse,
     QuoteResponse,
     SearchResponse,
@@ -75,6 +77,19 @@ async def stock_candles(
 async def stock_news(symbol: Symbol, service: MarketData) -> NewsResponse:
     """Headlines about this company from the last 7 days, newest first."""
     return NewsResponse.from_fetched(await service.get_company_news(symbol), symbol)
+
+
+@stocks_router.get("/{symbol}/earnings", response_model=SymbolEarningsResponse)
+async def stock_earnings(symbol: Symbol, service: MarketData) -> SymbolEarningsResponse:
+    """The next earnings date and the last few results (EPS and revenue, estimate vs actual)."""
+    result = await service.get_symbol_earnings(symbol)
+    today = utcnow().date()
+    upcoming = [e for e in result.value if e.date >= today]
+    recent = sorted((e for e in result.value if e.date < today), key=lambda e: e.date, reverse=True)[:4]
+    return SymbolEarningsResponse(
+        symbol=symbol, next=upcoming[0] if upcoming else None, recent=recent,
+        cached=result.cached, stale=result.stale, as_of=result.as_of,
+    )
 
 
 @market_router.get("/heatmap", response_model=HeatmapResponse)

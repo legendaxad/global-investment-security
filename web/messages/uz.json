@@ -445,7 +445,10 @@
     "announcementsTitle": "E’lonlar",
     "announcementsText": "Jamoadan vaqti-vaqti bilan xabarlar (yangi imkoniyatlar, texnik ishlar) Telegramda.",
     "announcementsOn": "E’lonlarni olish",
-    "announcementsSaved": "Saqlandi."
+    "announcementsSaved": "Saqlandi.",
+    "earningsTitle": "Hisobot eslatmalari",
+    "earningsText": "Ro‘yxatingizdagi aksiya hisobot berishidan bir kun oldin kechqurun Telegram xabari.",
+    "earningsOn": "Hisobot eslatmalarini yuborish"
   },
   "legal": {
     "privacy": "Maxfiylik",
@@ -794,5 +797,32 @@
     "noData": "Bu davr uchun grafik ma’lumoti yo‘q.",
     "chartLabel": "{symbols} ning {range} davridagi o‘zgarishi (%) chiziqli grafigi",
     "note": "Faqat narx o‘zgarishi; dividendlar kiritilmagan."
+  },
+  "earnings": {
+    "title": "Hisobotlar",
+    "upcoming": "Hisobotlar taqvimi",
+    "upcomingHint": "Kuzatuv ro‘yxatlaringizdagi, keyingi ikki haftada hisobot beradigan aksiyalar.",
+    "none": "Keyingi ikki haftada ro‘yxatingizdagi aksiyalar hisobot bermaydi.",
+    "today": "Bugun",
+    "tomorrow": "Ertaga",
+    "inDays": "{count} kundan keyin",
+    "bmo": "Savdo ochilishidan oldin",
+    "amc": "Savdo yopilgandan keyin",
+    "dmh": "Savdo vaqtida",
+    "hourUnknown": "Vaqti e’lon qilinmagan",
+    "reminderNote": "Telegram ulangan bo‘lsa, bir kun oldin kechqurun eslatma olasiz (Sozlamalarda o‘zgartiring).",
+    "next": "Keyingi hisobot",
+    "noNext": "Hali sana e’lon qilinmagan.",
+    "epsEstimate": "EPS bashorati",
+    "recent": "So‘nggi natijalar",
+    "quarter": "Chorak",
+    "eps": "EPS",
+    "revenue": "Daromad",
+    "result": "bashoratga nisbatan",
+    "est": "bash.",
+    "beat": "Yuqori",
+    "miss": "Past",
+    "inline": "Mos",
+    "reminder": "Kuzatuv ro‘yxatingizdagi aksiyalar {date} kuni hisobot e’lon qiladi:"
   }
 }

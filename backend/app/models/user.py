@@ -131,6 +131,10 @@ class User(TimestampMixin, Base):
     announcements_enabled: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
     )
+    # A Telegram message the evening before a watchlist stock reports earnings. Off in Settings.
+    earnings_reminders: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true(), nullable=False
+    )
 
 
 class Session(CreatedAtMixin, Base):

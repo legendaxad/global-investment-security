@@ -50,6 +50,36 @@ export function AnnouncementsToggle({ user }: { user: User }) {
   );
 }
 
+/** Telegram reminders the evening before a watchlist stock reports earnings. */
+export function EarningsRemindersToggle({ user }: { user: User }) {
+  const t = useTranslations("settings");
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => api<User>("users/me", { method: "PATCH", body: { earnings_reminders: enabled } }),
+    onSuccess: (me) => queryClient.setQueryData(meKey, me),
+  });
+  const checked = save.isPending ? Boolean(save.variables) : user.earnings_reminders !== false;
+  return (
+    <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+      <p className="text-sm font-medium text-slate-900 dark:text-white">{t("earningsTitle")}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{t("earningsText")}</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={checked}
+          disabled={save.isPending}
+          onChange={(e) => save.mutate(e.target.checked)}
+          data-testid="earnings-toggle"
+        />
+        {t("earningsOn")}
+      </label>
+      {save.isSuccess && <p className="text-xs text-slate-500" role="status">{t("announcementsSaved")}</p>}
+      {save.isError && <ErrorBox error={save.error} />}
+    </div>
+  );
+}
+
 export function TelegramSection({ user }: { user: User }) {
   const t = useTranslations("settings");
   const queryClient = useQueryClient();
@@ -105,6 +135,7 @@ export function TelegramSection({ user }: { user: User }) {
           {t("unlink")}
         </Button>
         <AnnouncementsToggle user={user} />
+        <EarningsRemindersToggle user={user} />
       </div>
     );
   }

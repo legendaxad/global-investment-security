@@ -85,6 +85,21 @@ class NewsItem(BaseModel):
     related: str | None = None
 
 
+class EarningsEvent(BaseModel):
+    """One scheduled (or reported) earnings release. hour: bmo (before open), amc (after close),
+    dmh (during market hours) or None if unknown. Revenue is in USD."""
+
+    symbol: str
+    date: date
+    hour: str | None = None
+    quarter: int | None = None
+    year: int | None = None
+    eps_estimate: float | None = None
+    eps_actual: float | None = None
+    revenue_estimate: float | None = None
+    revenue_actual: float | None = None
+
+
 class ListedSymbol(BaseModel):
     """A row from an exchange symbol list."""
 
@@ -126,6 +141,8 @@ class NewsProvider(MarketDataProvider, Protocol):
     async def get_market_news(self) -> list[NewsItem]: ...
 
     async def get_company_news(self, symbol: str, start: date, end: date) -> list[NewsItem]: ...
+
+    async def get_earnings_calendar(self, start: date, end: date, symbol: str | None = None) -> list[EarningsEvent]: ...
 
 
 @runtime_checkable

@@ -445,7 +445,10 @@
     "announcementsTitle": "공지",
     "announcementsText": "팀에서 보내는 가끔의 메시지(새 기능, 점검)를 텔레그램으로 받습니다.",
     "announcementsOn": "공지 받기",
-    "announcementsSaved": "저장되었습니다."
+    "announcementsSaved": "저장되었습니다.",
+    "earningsTitle": "실적 발표 알림",
+    "earningsText": "관심 목록 종목의 실적 발표 전날 저녁에 텔레그램 메시지를 보냅니다.",
+    "earningsOn": "실적 발표 알림 받기"
   },
   "legal": {
     "privacy": "개인정보",
@@ -794,5 +797,32 @@
     "noData": "이 기간의 차트 데이터가 없습니다.",
     "chartLabel": "{range} 동안 {symbols}의 등락률(%) 비교 선 차트",
     "note": "가격 변동만 반영하며 배당은 포함하지 않습니다."
+  },
+  "earnings": {
+    "title": "실적",
+    "upcoming": "실적 발표 일정",
+    "upcomingHint": "관심 목록 종목 중 앞으로 2주 안에 실적을 발표하는 종목입니다.",
+    "none": "앞으로 2주 안에 실적을 발표하는 관심 종목이 없습니다.",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "inDays": "{count}일 후",
+    "bmo": "장 시작 전",
+    "amc": "장 마감 후",
+    "dmh": "장중",
+    "hourUnknown": "시간 미정",
+    "reminderNote": "텔레그램을 연결하면 전날 저녁에 알림을 받습니다(설정에서 변경).",
+    "next": "다음 발표",
+    "noNext": "아직 발표된 일정이 없습니다.",
+    "epsEstimate": "EPS 예상치",
+    "recent": "최근 실적",
+    "quarter": "분기",
+    "eps": "EPS",
+    "revenue": "매출",
+    "result": "예상 대비",
+    "est": "예상",
+    "beat": "상회",
+    "miss": "하회",
+    "inline": "부합",
+    "reminder": "관심 목록 종목이 {date}에 실적을 발표합니다:"
   }
 }
