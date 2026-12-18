@@ -824,5 +824,18 @@
     "miss": "Missed",
     "inline": "In line",
     "reminder": "Stocks on your watchlist report earnings on {date}:"
+  },
+  "paperInsights": {
+    "title": "Portfolio insights",
+    "allocationLabel": "Allocation by industry and cash",
+    "cash": "Cash",
+    "other": "Other",
+    "best": "Best position",
+    "worst": "Worst position",
+    "largest": "Largest position",
+    "ofPortfolio": "{pct} of the portfolio",
+    "concentrated": "Over a quarter of the portfolio in one stock.",
+    "cashShare": "Cash",
+    "note": "Shares of total equity at the latest (delayed) prices. Virtual money only."
   }
 }

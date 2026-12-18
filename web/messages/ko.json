@@ -824,5 +824,18 @@
     "miss": "하회",
     "inline": "부합",
     "reminder": "관심 목록 종목이 {date}에 실적을 발표합니다:"
+  },
+  "paperInsights": {
+    "title": "포트폴리오 분석",
+    "allocationLabel": "업종별 및 현금 비중",
+    "cash": "현금",
+    "other": "기타",
+    "best": "최고 수익 종목",
+    "worst": "최저 수익 종목",
+    "largest": "최대 보유 종목",
+    "ofPortfolio": "포트폴리오의 {pct}",
+    "concentrated": "한 종목이 포트폴리오의 4분의 1을 넘습니다.",
+    "cashShare": "현금 비중",
+    "note": "최근(지연) 가격 기준 총자산 대비 비중입니다. 가상 자금만 사용합니다."
   }
 }

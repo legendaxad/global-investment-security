@@ -229,6 +229,7 @@ class PositionView:
     unrealized_pnl: Decimal | None
     unrealized_pnl_pct: float | None
     realized_pnl: Decimal
+    industry: str | None = None  # for the sector breakdown on /paper
 
 
 @dataclass
@@ -347,7 +348,7 @@ async def portfolio_view(
         if fetched is None:  # no price at all: value at cost, P&L unknown
             positions.append(PositionView(stock.symbol, stock.name, position.qty, position.reserved_qty,
                                           position.avg_cost, cost, None, None, False, cost, None, None,
-                                          position.realized_pnl))
+                                          position.realized_pnl, stock.industry))
             positions_value += cost
             continue
         price = to_decimal(fetched.value.price)
@@ -358,7 +359,7 @@ async def portfolio_view(
         positions.append(PositionView(
             stock.symbol, stock.name, position.qty, position.reserved_qty, position.avg_cost, cost, price,
             fetched.value.ts or fetched.as_of, fetched.stale, value, pnl,
-            float(pnl / cost * 100) if cost else None, position.realized_pnl,
+            float(pnl / cost * 100) if cost else None, position.realized_pnl, stock.industry,
         ))
 
     pending = (

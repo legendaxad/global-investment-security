@@ -198,3 +198,20 @@ describe("earnings", () => {
     expect(allowedBackendPath("DELETE", ["earnings", "upcoming"])).toBeNull();
   });
 });
+
+describe("paper insights", () => {
+  it("groups by industry with cash, and finds best, worst and largest", async () => {
+    const { computeInsights } = await import("@/components/paper-insights");
+    const pos = (symbol: string, industry: string | null, value: number, pct: number | null) => ({
+      symbol, name: symbol, qty: 1, reserved_qty: 0, avg_cost: 1, cost_basis: 1, price: 1, price_as_of: null, price_stale: false,
+      market_value: value, unrealized_pnl: 0, unrealized_pnl_pct: pct, realized_pnl: 0, industry,
+    });
+    const p = { equity: 100_000, cash: 50_000, positions: [pos("AAPL", "Technology", 30_000, 10), pos("MSFT", "Technology", 10_000, -5), pos("XOM", null, 10_000, 2)] };
+    const ins = computeInsights(p as never);
+    expect(ins.slices.map((s) => [s.kind, s.label, Math.round(s.pct)])).toEqual([["industry", "Technology", 40], ["other", null, 10], ["cash", null, 50]]);
+    expect(ins.best?.symbol).toBe("AAPL");
+    expect(ins.worst?.symbol).toBe("MSFT");
+    expect(ins.largest?.position.symbol).toBe("AAPL");
+    expect(Math.round(ins.largest?.pct ?? 0)).toBe(30);
+  });
+});

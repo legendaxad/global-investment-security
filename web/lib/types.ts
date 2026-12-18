@@ -252,6 +252,7 @@ export interface PaperPosition {
   unrealized_pnl: number | null;
   unrealized_pnl_pct: number | null;
   realized_pnl: number;
+  industry?: string | null;
 }
 
 export interface PaperOrder {

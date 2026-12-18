@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { OrdersTable, PnL, paperPortfolioKey } from "@/components/paper";
+import { PaperInsights } from "@/components/paper-insights";
 import { SimulationBanner } from "@/components/simulation-banner";
 import { Button, Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, PageTitle } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -79,6 +80,7 @@ export function PaperView() {
               <PnL value={p.unrealized_pnl} />
             </Stat>
           </dl>
+          <PaperInsights portfolio={p} />
 
           <Card aria-labelledby="paper-positions">
             <CardTitle id="paper-positions">{t("positions")}</CardTitle>

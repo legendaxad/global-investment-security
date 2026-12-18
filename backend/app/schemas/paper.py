@@ -96,6 +96,7 @@ class PositionOut(BaseModel):
     unrealized_pnl: float | None
     unrealized_pnl_pct: float | None
     realized_pnl: float
+    industry: str | None = None
 
 
 class MarketStatus(BaseModel):

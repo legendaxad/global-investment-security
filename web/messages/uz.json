@@ -824,5 +824,18 @@
     "miss": "Past",
     "inline": "Mos",
     "reminder": "Kuzatuv ro‘yxatingizdagi aksiyalar {date} kuni hisobot e’lon qiladi:"
+  },
+  "paperInsights": {
+    "title": "Portfel tahlili",
+    "allocationLabel": "Sohalar va naqd pul bo‘yicha taqsimot",
+    "cash": "Naqd pul",
+    "other": "Boshqa",
+    "best": "Eng yaxshi pozitsiya",
+    "worst": "Eng yomon pozitsiya",
+    "largest": "Eng katta pozitsiya",
+    "ofPortfolio": "portfelning {pct}",
+    "concentrated": "Portfelning chorakdan ko‘prog‘i bitta aksiyada.",
+    "cashShare": "Naqd pul",
+    "note": "So‘nggi (kechiktirilgan) narxlarda umumiy qiymatdagi ulushlar. Faqat virtual pul."
   }
 }
