@@ -70,7 +70,8 @@
     "themeDark": "Dark theme",
     "switchTheme": "Theme: {current}. Switch theme",
     "admin": "Admin",
-    "paper": "Paper trading"
+    "paper": "Paper trading",
+    "compare": "Compare"
   },
   "landing": {
     "eyebrow": "Watch, analyse and practise. Never real trading.",
@@ -291,7 +292,8 @@
     "rsi": "RSI 14",
     "sma20Hint": "Average closing price of the last 20 trading days",
     "sma50Hint": "Average closing price of the last 50 trading days",
-    "rsiHint": "Relative Strength Index (0–100) in a panel below. Above 70 is often called overbought, below 30 oversold."
+    "rsiHint": "Relative Strength Index (0–100) in a panel below. Above 70 is often called overbought, below 30 oversold.",
+    "compareWith": "Compare with S&P 500"
   },
   "watchlists": {
     "title": "Watchlists",
@@ -775,5 +777,22 @@
     "noNews": "No news right now.",
     "newsNote": "Headlines from other publishers via Finnhub. Not financial advice.",
     "opensInNewTab": "opens in a new tab"
+  },
+  "compare": {
+    "title": "Compare stocks",
+    "intro": "Put up to {max} stocks or ETFs on one chart and see which did better. Each line starts at 0 % at the beginning of the range.",
+    "addLabel": "Symbol to add",
+    "placeholder": "e.g. MSFT",
+    "add": "Add",
+    "range": "Chart range",
+    "invalid": "Enter a symbol such as AAPL.",
+    "duplicate": "{symbol} is already on the chart.",
+    "max": "You can compare up to {max} at a time.",
+    "remove": "Remove {symbol}",
+    "failed": "No data",
+    "empty": "Add a symbol to start, or try one of these:",
+    "noData": "No chart data for this range.",
+    "chartLabel": "Line chart comparing {symbols} over {range}, as % change",
+    "note": "Price change only; dividends are not included."
   }
 }

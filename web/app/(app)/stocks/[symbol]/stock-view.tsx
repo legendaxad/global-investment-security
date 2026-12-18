@@ -43,6 +43,12 @@ export function StockView({ symbol }: { symbol: string }) {
         <ArrowLeft className="size-4" aria-hidden />
         {t("backToSearch")}
       </Link>
+      <Link
+        href={`/compare?symbols=${encodeURIComponent(symbol)},SPY`}
+        className="ml-4 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100"
+      >
+        {t("compareWith")}
+      </Link>
       <QuoteHeader symbol={symbol} detail={detail.data} detailError={detail.isError ? detail.error : null} onRetry={() => void detail.refetch()} />
       <ChartCard symbol={symbol} />
       <div className="grid gap-5 lg:grid-cols-2">

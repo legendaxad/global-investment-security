@@ -4,7 +4,7 @@
  */
 import { safeNext } from "./safe-next";
 
-export const PROTECTED_PREFIXES = ["/dashboard", "/search", "/stocks", "/watchlists", "/alerts", "/notifications", "/settings", "/paper"];
+export const PROTECTED_PREFIXES = ["/dashboard", "/search", "/compare", "/stocks", "/watchlists", "/alerts", "/notifications", "/settings", "/paper"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export function isProtected(pathname: string): boolean {

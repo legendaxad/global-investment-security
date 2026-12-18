@@ -70,7 +70,8 @@
     "themeDark": "Qorong‘i mavzu",
     "switchTheme": "Mavzu: {current}. Mavzuni almashtirish",
     "admin": "Admin",
-    "paper": "Virtual savdo"
+    "paper": "Virtual savdo",
+    "compare": "Taqqoslash"
   },
   "landing": {
     "eyebrow": "Kuzating, tahlil qiling va mashq qiling. Hech qachon haqiqiy savdo yo‘q.",
@@ -291,7 +292,8 @@
     "rsi": "RSI 14",
     "sma20Hint": "So‘nggi 20 savdo kunining o‘rtacha yopilish narxi",
     "sma50Hint": "So‘nggi 50 savdo kunining o‘rtacha yopilish narxi",
-    "rsiHint": "Pastdagi panelda nisbiy kuch indeksi (0–100). 70 dan yuqori — ko‘pincha haddan tashqari xarid, 30 dan past — haddan tashqari sotuv."
+    "rsiHint": "Pastdagi panelda nisbiy kuch indeksi (0–100). 70 dan yuqori — ko‘pincha haddan tashqari xarid, 30 dan past — haddan tashqari sotuv.",
+    "compareWith": "S&P 500 bilan taqqoslash"
   },
   "watchlists": {
     "title": "Kuzatuv ro‘yxatlari",
@@ -775,5 +777,22 @@
     "noNews": "Hozircha yangilik yo‘q.",
     "newsNote": "Boshqa nashrlarning sarlavhalari, Finnhub orqali. Moliyaviy maslahat emas.",
     "opensInNewTab": "yangi oynada ochiladi"
+  },
+  "compare": {
+    "title": "Aksiyalarni taqqoslash",
+    "intro": "{max} tagacha aksiya yoki ETFni bitta grafikka qo‘ying va qaysi biri yaxshiroq o‘sganini ko‘ring. Har bir chiziq davr boshida 0 % dan boshlanadi.",
+    "addLabel": "Qo‘shiladigan belgi",
+    "placeholder": "masalan MSFT",
+    "add": "Qo‘shish",
+    "range": "Grafik davri",
+    "invalid": "AAPL kabi belgi kiriting.",
+    "duplicate": "{symbol} allaqachon grafikda.",
+    "max": "Bir vaqtda {max} tagacha taqqoslash mumkin.",
+    "remove": "{symbol}ni olib tashlash",
+    "failed": "Ma’lumot yo‘q",
+    "empty": "Boshlash uchun belgi qo‘shing yoki quyidagilardan birini tanlang:",
+    "noData": "Bu davr uchun grafik ma’lumoti yo‘q.",
+    "chartLabel": "{symbols} ning {range} davridagi o‘zgarishi (%) chiziqli grafigi",
+    "note": "Faqat narx o‘zgarishi; dividendlar kiritilmagan."
   }
 }

@@ -149,3 +149,27 @@ describe("indicators", () => {
     expect(rsi(closes, 14)[14]).toBeCloseTo(70.46, 1);
   });
 });
+
+describe("compare", () => {
+  it("parseSymbols keeps valid, unique, upper-cased symbols, at most 4", async () => {
+    const { parseSymbols } = await import("@/app/(app)/compare/compare-view");
+    expect(parseSymbols("aapl, msft,,AAPL,bad symbol,brk.b,nvda,tsla")).toEqual(["AAPL", "MSFT", "BRK.B", "NVDA"]);
+    expect(parseSymbols(null)).toEqual([]);
+  });
+
+  it("normalise starts at 0 % and follows the close", async () => {
+    const { normalise } = await import("@/components/compare-chart");
+    const c = (day: string, close: number) => ({ ts: `${day}T00:00:00Z`, open: close, high: close, low: close, close, volume: 1 });
+    expect(normalise([c("2026-01-02", 100), c("2026-01-05", 110), c("2026-01-06", 90)])).toEqual([
+      { time: "2026-01-02", value: 0 },
+      { time: "2026-01-05", value: 10 },
+      { time: "2026-01-06", value: -10 },
+    ]);
+    expect(normalise([])).toEqual([]);
+  });
+
+  it("/compare is behind login", async () => {
+    const { isProtected } = await import("@/lib/auth-gate");
+    expect(isProtected("/compare")).toBe(true);
+  });
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, FlaskConical, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
+import { Bell, ChartLine, FlaskConical, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -18,6 +18,7 @@ import { cx } from "./ui";
 const LINKS = [
   { href: "/dashboard", key: "dashboard", Icon: LayoutDashboard },
   { href: "/search", key: "search", Icon: Search },
+  { href: "/compare", key: "compare", Icon: ChartLine },
   { href: "/watchlists", key: "watchlists", Icon: List },
   { href: "/alerts", key: "alerts", Icon: Siren },
   { href: "/notifications", key: "notifications", Icon: Bell },
