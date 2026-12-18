@@ -67,6 +67,7 @@ async def delete_account(
     user.is_2fa_enabled = False
     user.totp_last_used_step = None
     user.telegram_id = None
+    user.leaderboard_nickname = None
     user.is_active = False
     user.deleted_at = now
     await write_audit(db, AuditEvent.account_deleted, user_id=user_id, ip=client.ip, user_agent=client.user_agent,

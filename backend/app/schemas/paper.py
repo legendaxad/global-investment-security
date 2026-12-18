@@ -185,3 +185,29 @@ class BotConfirmed(BaseModel):
 class BotForgotOut(BaseModel):
     link: str
     minutes: int
+
+
+class LeaderboardEntry(BaseModel):
+    rank: int
+    nickname: str
+    return_pct: float
+    positions: int
+    since: str  # the date the current virtual portfolio started
+
+
+class LeaderboardOut(BaseModel):
+    """Top players, your own row (if you joined) and your nickname. Virtual money only."""
+
+    entries: list[LeaderboardEntry]
+    me: LeaderboardEntry | None
+    nickname: str | None
+    players: int
+    as_of: datetime
+
+
+class LeaderboardJoin(BaseModel):
+    """nickname: join or rename; null: leave the leaderboard."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nickname: str | None = Field(default=None, max_length=40)

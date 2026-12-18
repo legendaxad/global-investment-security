@@ -44,6 +44,8 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     ["POST", "paper/portfolio/reset"],
     ["POST", "paper/orders/preview"],
     ["GET", "paper/orders"],
+    ["GET", "paper/leaderboard"],
+    ["PUT", "paper/leaderboard/profile"],
     ["POST", "paper/orders"],
     ["DELETE", "paper/orders/[0-9]{1,19}"],
     ["POST", "auth/2fa/setup"],

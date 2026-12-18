@@ -226,7 +226,9 @@
     "paper_insufficient_shares": "매도할 수 있는 주식이 부족합니다.",
     "paper_order_not_found": "주문을 찾을 수 없습니다.",
     "paper_order_not_pending": "이 주문은 더 이상 대기 중이 아닙니다.",
-    "paper_reset_limit": "이번 30일 동안 남은 초기화 횟수가 없습니다."
+    "paper_reset_limit": "이번 30일 동안 남은 초기화 횟수가 없습니다.",
+    "nickname_taken": "이미 사용 중인 닉네임입니다. 다른 이름을 입력하세요.",
+    "nickname_invalid": "영문, 숫자, _ 또는 - 로 3~20자를 입력하세요."
   },
   "dashboard": {
     "title": "대시보드",
@@ -747,7 +749,8 @@
     "placing": "주문 중…",
     "placed": "모의 주문이 접수되었습니다. {time} 이후 첫 최신 가격으로 체결됩니다.",
     "back": "주문 수정",
-    "openPortfolio": "모의 포트폴리오 열기"
+    "openPortfolio": "모의 포트폴리오 열기",
+    "leaderboard": "순위표"
   },
   "paperText": {
     "title": "모의 거래 · 시뮬레이션",
@@ -837,5 +840,27 @@
     "concentrated": "한 종목이 포트폴리오의 4분의 1을 넘습니다.",
     "cashShare": "현금 비중",
     "note": "최근(지연) 가격 기준 총자산 대비 비중입니다. 가상 자금만 사용합니다."
+  },
+  "leaderboard": {
+    "title": "모의 투자 순위표",
+    "back": "모의 투자로 돌아가기",
+    "intro": "각 가상 포트폴리오의 시작 이후 수익률 순위입니다(초기화하면 새로 시작). 참여는 선택이며 닉네임만 표시되고 이름이나 이메일은 표시되지 않습니다. 상품이나 실제 돈은 없습니다.",
+    "ranking": "상위 참가자 ({count}명 참여)",
+    "empty": "아직 참여자가 없습니다. 첫 번째가 되어 보세요!",
+    "nickname": "닉네임",
+    "return": "수익률",
+    "positions": "종목 수",
+    "since": "시작일",
+    "you": "나",
+    "note": "수익률은 최근 캐시된(지연) 가격을 사용합니다.",
+    "updated": "{time} 업데이트.",
+    "join": "순위표 참여",
+    "yourProfile": "내 순위표 프로필",
+    "yourRank": "{count}명 중 {rank}위입니다.",
+    "joinText": "공개 닉네임을 정하세요. 언제든 바꾸거나 나갈 수 있습니다.",
+    "nicknameHint": "영문, 숫자, _ 또는 - 로 3~20자.",
+    "joinButton": "참여",
+    "rename": "닉네임 저장",
+    "leave": "순위표에서 나가기"
   }
 }

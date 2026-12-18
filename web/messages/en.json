@@ -226,7 +226,9 @@
     "paper_insufficient_shares": "You don’t hold enough free shares to sell.",
     "paper_order_not_found": "Order not found.",
     "paper_order_not_pending": "This order is no longer pending.",
-    "paper_reset_limit": "No portfolio resets left in this 30-day period."
+    "paper_reset_limit": "No portfolio resets left in this 30-day period.",
+    "nickname_taken": "That nickname is taken. Try another one.",
+    "nickname_invalid": "Use 3 to 20 letters, digits, _ or -."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -747,7 +749,8 @@
     "placing": "Placing…",
     "placed": "Simulated order placed. It fills after {time} at the first fresh price.",
     "back": "Change order",
-    "openPortfolio": "Open paper portfolio"
+    "openPortfolio": "Open paper portfolio",
+    "leaderboard": "Leaderboard"
   },
   "paperText": {
     "title": "Paper trade · simulation",
@@ -837,5 +840,27 @@
     "concentrated": "Over a quarter of the portfolio in one stock.",
     "cashShare": "Cash",
     "note": "Shares of total equity at the latest (delayed) prices. Virtual money only."
+  },
+  "leaderboard": {
+    "title": "Paper trading leaderboard",
+    "back": "Back to paper trading",
+    "intro": "A friendly ranking of virtual portfolios by return since each one started (a reset starts a new run). Opt-in: only a nickname is shown, never your name or email. No prizes, no real money.",
+    "ranking": "Top players ({count} taking part)",
+    "empty": "Nobody has joined yet. Be the first!",
+    "nickname": "Nickname",
+    "return": "Return",
+    "positions": "Stocks",
+    "since": "Since",
+    "you": "You",
+    "note": "Returns use the latest cached (delayed) prices.",
+    "updated": "Updated {time}.",
+    "join": "Join the leaderboard",
+    "yourProfile": "Your leaderboard profile",
+    "yourRank": "You are #{rank} of {count}.",
+    "joinText": "Pick a public nickname. You can rename or leave at any time.",
+    "nicknameHint": "3 to 20 letters, digits, _ or -.",
+    "joinButton": "Join",
+    "rename": "Save nickname",
+    "leave": "Leave the leaderboard"
   }
 }

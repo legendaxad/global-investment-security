@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FlaskConical, ListOrdered } from "lucide-react";
+import { FlaskConical, ListOrdered, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -31,10 +31,16 @@ export function PaperView() {
   const title = (
     <PageTitle
       action={
-        <Link href="/paper/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
-          <ListOrdered className="size-4" aria-hidden />
-          {t("allOrders")}
-        </Link>
+        <span className="flex flex-wrap gap-4">
+          <Link href="/paper/leaderboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+            <Trophy className="size-4" aria-hidden />
+            {t("leaderboard")}
+          </Link>
+          <Link href="/paper/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+            <ListOrdered className="size-4" aria-hidden />
+            {t("allOrders")}
+          </Link>
+        </span>
       }
     >
       {t("title")}

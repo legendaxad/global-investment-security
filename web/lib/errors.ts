@@ -17,6 +17,8 @@ export const ERROR_CODES = [
   "rate_limited",
   "invalid_code",
   "invite_invalid",
+  "nickname_taken",
+  "nickname_invalid",
   "registration_closed",
   "session_expired",
   "mfa_expired",

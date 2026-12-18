@@ -215,3 +215,15 @@ describe("paper insights", () => {
     expect(Math.round(ins.largest?.pct ?? 0)).toBe(30);
   });
 });
+
+describe("leaderboard", () => {
+  it("nickname rule and endpoints", async () => {
+    const { NICKNAME_RE } = await import("@/app/(app)/paper/leaderboard/leaderboard-view");
+    expect(NICKNAME_RE.test("Bull_Run-1")).toBe(true);
+    expect(NICKNAME_RE.test("ab")).toBe(false);
+    expect(NICKNAME_RE.test("<b>hi</b>")).toBe(false);
+    expect(allowedBackendPath("GET", ["paper", "leaderboard"])).toBe("paper/leaderboard");
+    expect(allowedBackendPath("PUT", ["paper", "leaderboard", "profile"])).toBe("paper/leaderboard/profile");
+    expect(allowedBackendPath("POST", ["paper", "leaderboard", "profile"])).toBeNull();
+  });
+});

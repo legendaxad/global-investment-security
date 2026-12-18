@@ -102,6 +102,8 @@ class User(TimestampMixin, Base):
             "uq_users_single_superadmin", "role", unique=True,
             postgresql_where=SUPERADMIN_ONLY, sqlite_where=SUPERADMIN_ONLY,
         ),
+        # Leaderboard nicknames are unique whatever their case ("Bull" and "bull" clash).
+        Index("uq_users_leaderboard_nickname_lower", text("lower(leaderboard_nickname)"), unique=True),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -131,6 +133,8 @@ class User(TimestampMixin, Base):
     announcements_enabled: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
     )
+    # Paper trading leaderboard: set = joined under this public nickname; NULL = not listed.
+    leaderboard_nickname: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # A Telegram message the evening before a watchlist stock reports earnings. Off in Settings.
     earnings_reminders: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False

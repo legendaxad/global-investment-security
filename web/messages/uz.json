@@ -226,7 +226,9 @@
     "paper_insufficient_shares": "Sotish uchun yetarli bo‘sh aksiyalaringiz yo‘q.",
     "paper_order_not_found": "Buyurtma topilmadi.",
     "paper_order_not_pending": "Bu buyurtma endi kutilmayapti.",
-    "paper_reset_limit": "Bu 30 kunlik davrda portfelni qayta boshlash qolmadi."
+    "paper_reset_limit": "Bu 30 kunlik davrda portfelni qayta boshlash qolmadi.",
+    "nickname_taken": "Bu taxallus band. Boshqasini sinab ko‘ring.",
+    "nickname_invalid": "3 dan 20 tagacha lotin harfi, raqam, _ yoki - ishlating."
   },
   "dashboard": {
     "title": "Bosh panel",
@@ -747,7 +749,8 @@
     "placing": "Yuborilmoqda…",
     "placed": "Simulyatsiya buyrug‘i berildi. U {time} dan keyin birinchi yangi narxda bajariladi.",
     "back": "Buyurtmani o‘zgartirish",
-    "openPortfolio": "Virtual portfelni ochish"
+    "openPortfolio": "Virtual portfelni ochish",
+    "leaderboard": "Reyting"
   },
   "paperText": {
     "title": "Virtual savdo · simulyatsiya",
@@ -837,5 +840,27 @@
     "concentrated": "Portfelning chorakdan ko‘prog‘i bitta aksiyada.",
     "cashShare": "Naqd pul",
     "note": "So‘nggi (kechiktirilgan) narxlarda umumiy qiymatdagi ulushlar. Faqat virtual pul."
+  },
+  "leaderboard": {
+    "title": "Virtual savdo reytingi",
+    "back": "Virtual savdoga qaytish",
+    "intro": "Virtual portfellarning boshlanganidan beri daromadi bo‘yicha do‘stona reyting (qayta boshlash yangi bosqichni boshlaydi). Ixtiyoriy: faqat taxallus ko‘rinadi, ism yoki email hech qachon. Sovrin yo‘q, haqiqiy pul yo‘q.",
+    "ranking": "Eng yaxshilar ({count} ishtirokchi)",
+    "empty": "Hali hech kim qo‘shilmagan. Birinchi bo‘ling!",
+    "nickname": "Taxallus",
+    "return": "Daromad",
+    "positions": "Aksiyalar",
+    "since": "Boshlangan",
+    "you": "Siz",
+    "note": "Daromad so‘nggi keshlangan (kechiktirilgan) narxlarda.",
+    "updated": "{time} yangilandi.",
+    "join": "Reytingga qo‘shilish",
+    "yourProfile": "Reytingdagi profilingiz",
+    "yourRank": "Siz {count} tadan #{rank}.",
+    "joinText": "Ommaviy taxallus tanlang. Istalgan vaqtda o‘zgartirish yoki chiqish mumkin.",
+    "nicknameHint": "3 dan 20 tagacha lotin harfi, raqam, _ yoki -.",
+    "joinButton": "Qo‘shilish",
+    "rename": "Taxallusni saqlash",
+    "leave": "Reytingdan chiqish"
   }
 }

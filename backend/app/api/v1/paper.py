@@ -11,6 +11,8 @@ from app.core.errors import AppError
 from app.models.paper import PaperOrderStatus
 from app.schemas.paper import (
     EstimateOut,
+    LeaderboardJoin,
+    LeaderboardOut,
     OrderCreate,
     OrderOut,
     OrderPreview,
@@ -20,6 +22,7 @@ from app.schemas.paper import (
     ResetRequest,
 )
 from app.services import paper as service
+from app.services import paper_leaderboard
 
 router = APIRouter(prefix="/paper", tags=["paper trading"], dependencies=[Depends(market_rate_limit)])
 
@@ -87,3 +90,18 @@ async def reset_portfolio(
         raise AppError(429, "Too many requests", code="rate_limited")
     await service.reset_portfolio(db, user, ip=client.ip, user_agent=client.user_agent, channel="web")
     return PortfolioOut.from_view(await service.portfolio_view(db, user, service.cached_prices(market)))
+
+
+@router.get("/leaderboard", response_model=LeaderboardOut)
+async def get_leaderboard(user: CurrentUser, db: DbSession, redis: RedisClient, market: MarketData) -> LeaderboardOut:
+    """Opt-in ranking by return since each player's current virtual portfolio started."""
+    return LeaderboardOut.model_validate(await paper_leaderboard.leaderboard(db, redis, market, user))
+
+
+@router.put("/leaderboard/profile", response_model=LeaderboardOut)
+async def join_leaderboard(
+    data: LeaderboardJoin, user: CurrentUser, db: DbSession, redis: RedisClient, market: MarketData
+) -> LeaderboardOut:
+    """Join (or rename) with a public nickname, or leave with null. Your email is never shown."""
+    user = await paper_leaderboard.set_nickname(db, redis, user, data.nickname)
+    return LeaderboardOut.model_validate(await paper_leaderboard.leaderboard(db, redis, market, user))

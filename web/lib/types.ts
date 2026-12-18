@@ -255,6 +255,22 @@ export interface PaperPosition {
   industry?: string | null;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  nickname: string;
+  return_pct: number;
+  positions: number;
+  since: string;
+}
+
+export interface Leaderboard {
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+  nickname: string | null;
+  players: number;
+  as_of: string;
+}
+
 export interface PaperOrder {
   id: number;
   symbol: string;
