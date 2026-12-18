@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+import fakeredis
 import httpx
 import respx
 from httpx import AsyncClient
@@ -83,8 +84,8 @@ async def test_heatmap_tiles_movers_and_cache(
     assert route.call_count == len(SYMBOLS)
 
 
-async def test_heatmap_partial_failure_leaves_grey_tile_and_is_not_cached(
-    client: AsyncClient, auth_headers: dict[str, str], respx_mock: respx.MockRouter
+async def test_heatmap_partial_failure_leaves_grey_tile_and_is_cached_briefly(
+    client: AsyncClient, auth_headers: dict[str, str], respx_mock: respx.MockRouter, redis: fakeredis.FakeAsyncRedis
 ) -> None:
     mock_quotes(respx_mock, fail={"TSLA"})
     body = (await client.get(f"{API}/market/heatmap", headers=auth_headers)).json()
@@ -92,7 +93,8 @@ async def test_heatmap_partial_failure_leaves_grey_tile_and_is_not_cached(
     assert tsla["quote"] is None
     assert all(g["symbol"] != "TSLA" for g in body["gainers"] + body["losers"])
     again = (await client.get(f"{API}/market/heatmap", headers=auth_headers)).json()
-    assert again["cached"] is False  # an incomplete map is retried next time
+    assert again["cached"] is True  # cached, so a bad symbol cannot burn the provider budget
+    assert 0 < await redis.ttl("md:v1:heatmap:us") <= 60
 
 
 async def test_heatmap_all_failed_is_503(

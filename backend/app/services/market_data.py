@@ -222,7 +222,7 @@ class MarketDataService:
         self,
         kind: str,
         key: str,
-        ttl: int,
+        ttl: int | Callable[[T], int],
         fetch: Callable[[], Awaitable[T]],
         adapter: TypeAdapter[T],
         *,
@@ -263,7 +263,8 @@ class MarketDataService:
 
                 as_of = utcnow()
                 if cache_if(value):
-                    await self._write(kind, key, value, adapter, ttl, as_of)
+                    seconds = ttl(value) if callable(ttl) else ttl
+                    await self._write(kind, key, value, adapter, seconds, as_of)
                 if on_fresh is not None:
                     await on_fresh(value)
                 return Fetched(value, cached=False, stale=False, as_of=as_of)
@@ -505,14 +506,13 @@ class MarketDataService:
             gainers, losers = pick_movers(items)
             return Heatmap(items=items, gainers=gainers, losers=losers)
 
-        return await self._cached(
-            "heatmap",
-            "us",
-            self.cfg.CACHE_TTL_HEATMAP,
-            fetch,
-            TypeAdapter(Heatmap),
-            cache_if=lambda h: all(i.quote is not None and not i.stale for i in h.items),
-        )
+        def ttl(h: Heatmap) -> int:
+            # An incomplete map is still cached, briefly: never caching it would refetch
+            # every quote each time a quote expires (30 s) and use up the Finnhub budget.
+            complete = all(i.quote is not None and not i.stale for i in h.items)
+            return self.cfg.CACHE_TTL_HEATMAP if complete else min(60, self.cfg.CACHE_TTL_HEATMAP)
+
+        return await self._cached("heatmap", "us", ttl, fetch, TypeAdapter(Heatmap))
 
     async def _market_caps(self, symbols: list[str]) -> dict[str, float]:
         """Market caps we already know from company profiles (stocks.market_cap)."""
