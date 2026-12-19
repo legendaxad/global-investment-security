@@ -26,8 +26,14 @@ async def update_me(data: UserUpdate, user: CurrentUser, db: DbSession) -> UserO
     )
     if data.announcements_enabled is not None:
         user = await admin_bot.set_announcements(db, user, data.announcements_enabled, channel="web")
+    changed = False
     if data.earnings_reminders is not None and data.earnings_reminders != user.earnings_reminders:
         user.earnings_reminders = data.earnings_reminders
+        changed = True
+    if data.dividend_reminders is not None and data.dividend_reminders != user.dividend_reminders:
+        user.dividend_reminders = data.dividend_reminders
+        changed = True
+    if changed:
         await db.commit()
         await db.refresh(user)
     return UserOut.model_validate(user)

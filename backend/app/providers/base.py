@@ -52,11 +52,15 @@ class CompanyProfile(BaseModel):
 
 
 class KeyMetrics(BaseModel):
-    """Headline valuation metrics. dividend_yield is a percentage (1.5 = 1.5%)."""
+    """Headline valuation metrics. dividend_yield, dividend_growth_5y and payout_ratio are
+    percentages (1.5 = 1.5%); dividend_per_share is the indicated annual amount in USD."""
 
     pe: float | None = None
     eps: float | None = None
     dividend_yield: float | None = None
+    dividend_per_share: float | None = None
+    dividend_growth_5y: float | None = None
+    payout_ratio: float | None = None
     week52_high: float | None = None
     week52_low: float | None = None
     beta: float | None = None
@@ -98,6 +102,21 @@ class EarningsEvent(BaseModel):
     eps_actual: float | None = None
     revenue_estimate: float | None = None
     revenue_actual: float | None = None
+
+
+class DividendEvent(BaseModel):
+    """One cash distribution. amount is per share in `currency`. frequency is payments per
+    year as declared (1, 2, 4, 12; 0 = one-time) or None if unknown. kind: regular, special
+    (a one-off extra) or capital_gain (a fund's capital gains distribution)."""
+
+    ex_date: date
+    pay_date: date | None = None
+    record_date: date | None = None
+    declaration_date: date | None = None
+    amount: float
+    currency: str = "USD"
+    frequency: int | None = None
+    kind: str = "regular"
 
 
 class ListedSymbol(BaseModel):
@@ -150,6 +169,13 @@ class SymbolListProvider(MarketDataProvider, Protocol):
     """Lists every symbol on an exchange."""
 
     async def list_symbols(self, exchange: str) -> list[ListedSymbol]: ...
+
+
+@runtime_checkable
+class DividendProvider(MarketDataProvider, Protocol):
+    """Declared and past cash dividends."""
+
+    async def get_dividends(self, symbol: str, since: date) -> list[DividendEvent]: ...
 
 
 @runtime_checkable

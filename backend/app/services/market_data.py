@@ -27,7 +27,7 @@ from app.core import stats
 from app.core.config import Settings, settings
 from app.models.base import as_utc, utcnow
 from app.models.market import Exchange, Stock
-from app.providers.base import CompanyProfile, EarningsEvent, KeyMetrics, NewsItem, Quote, SymbolMatch
+from app.providers.base import CompanyProfile, DividendEvent, EarningsEvent, KeyMetrics, NewsItem, Quote, SymbolMatch
 from app.providers.errors import ProviderError, ProviderNotConfigured, ProviderRateLimited, SymbolNotFound
 from app.providers.registry import Providers
 from app.services import candles as candle_store
@@ -51,6 +51,7 @@ COMPANY_NEWS_DAYS = 7
 EARNINGS_AHEAD_DAYS = 14
 SYMBOL_EARNINGS_BACK_DAYS = 120
 SYMBOL_EARNINGS_AHEAD_DAYS = 120
+DIVIDEND_HISTORY_DAYS = 5 * 366  # five years of payments: enough for history, growth and frequency
 LOCK_TTL_MS = 15_000
 LOCK_WAIT_SECONDS = 8.0
 
@@ -295,18 +296,20 @@ class MarketDataService:
             TypeAdapter(Quote),
         )
 
-    async def peek_quote(self, symbol: str) -> Fetched[Quote] | None:
-        """The cached quote without calling a provider: fresh, else last-known-good (stale), else None."""
-        symbol = normalize_symbol(symbol)
-        adapter = TypeAdapter(Quote)
+    async def _peek(self, kind: str, key: str, adapter: TypeAdapter[T]) -> Fetched[T] | None:
+        """A cached value without calling a provider: fresh, else last-known-good (stale), else None."""
         try:
-            if (hit := await self._read(_key("quote", symbol), adapter)) is not None:
+            if (hit := await self._read(_key(kind, key), adapter)) is not None:
                 return Fetched(hit[0], cached=True, stale=False, as_of=hit[1])
-            if (old := await self._read(_lkg_key("quote", symbol), adapter)) is not None:
+            if (old := await self._read(_lkg_key(kind, key), adapter)) is not None:
                 return Fetched(old[0], cached=True, stale=True, as_of=old[1])
         except SymbolNotFound:
             return None
         return None
+
+    async def peek_quote(self, symbol: str) -> Fetched[Quote] | None:
+        """The cached quote without calling a provider: fresh, else last-known-good (stale), else None."""
+        return await self._peek("quote", normalize_symbol(symbol), TypeAdapter(Quote))
 
     async def get_profile(self, symbol: str) -> Fetched[CompanyProfile]:
         """Company profile (cached CACHE_TTL_PROFILE); a fresh fetch also updates stocks."""
@@ -574,6 +577,23 @@ class MarketDataService:
         return await self._cached(
             "earnings", f"{symbol}:{today.isoformat()}", self.cfg.CACHE_TTL_EARNINGS, fetch, TypeAdapter(list[EarningsEvent])
         )
+
+    async def get_dividends(self, symbol: str) -> Fetched[list[DividendEvent]]:
+        """Cash dividends of the last five years plus declared future ones, newest first
+        (Massive, cached CACHE_TTL_DIVIDENDS). A stock that pays none gives an empty list."""
+        symbol = normalize_symbol(symbol)
+
+        async def fetch() -> list[DividendEvent]:
+            since = utcnow().date() - timedelta(days=DIVIDEND_HISTORY_DAYS)
+            return await self.providers.require_dividends().get_dividends(symbol, since)
+
+        return await self._cached(
+            "dividends", symbol, self.cfg.CACHE_TTL_DIVIDENDS, fetch, TypeAdapter(list[DividendEvent])
+        )
+
+    async def peek_dividends(self, symbol: str) -> Fetched[list[DividendEvent]] | None:
+        """Cached dividends without calling the provider (fresh, else last-known-good), else None."""
+        return await self._peek("dividends", normalize_symbol(symbol), TypeAdapter(list[DividendEvent]))
 
     # ---------------------------------------------------------------- DB side effects
 

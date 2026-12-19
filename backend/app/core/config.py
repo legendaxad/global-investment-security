@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     CACHE_TTL_HEATMAP: int = 180  # ~30 quotes per refresh: keep Finnhub use near 10 calls/min
     CACHE_TTL_NEWS: int = 900
     CACHE_TTL_EARNINGS: int = 21600  # the calendar changes rarely within a day
+    CACHE_TTL_DIVIDENDS: int = 43200  # dividends are declared weeks ahead: 12 h is plenty
     CACHE_TTL_NOT_FOUND: int = 300
     CACHE_TTL_LAST_KNOWN_GOOD: int = 86400
 

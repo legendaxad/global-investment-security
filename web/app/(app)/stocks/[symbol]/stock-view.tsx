@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { AddToWatchlist } from "@/components/add-to-watchlist";
 import { AlertForm } from "@/components/alert-form";
+import { StockDividends } from "@/components/dividends";
 import { StockEarnings } from "@/components/earnings";
 import { NewsCard } from "@/components/market-pulse";
 import { PaperTicket } from "@/components/paper-ticket";
@@ -60,6 +61,7 @@ export function StockView({ symbol }: { symbol: string }) {
         <StockEarnings symbol={symbol} />
         <NewsCard symbol={symbol} limit={6} />
       </div>
+      <StockDividends symbol={symbol} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card aria-labelledby="add-wl">
           <CardTitle id="add-wl">{t("addToWatchlist")}</CardTitle>

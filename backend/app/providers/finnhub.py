@@ -1,6 +1,8 @@
 """Finnhub client (free plan): quote, search, profile2, metrics, news and the US symbol list.
 
-/stock/candle is premium on the free plan, so candles come from Massive instead.
+/stock/candle is premium on the free plan, so candles come from Massive instead. So are
+/stock/dividend and /stock/dividend2 (HTTP 403): dividend dates come from Massive, and only
+the annual totals, yield, growth and payout ratio from /stock/metric.
 """
 
 from datetime import UTC, date, datetime
@@ -97,6 +99,9 @@ def parse_metrics(data: dict[str, Any]) -> KeyMetrics:
         pe=_first(m, "peTTM", "peBasicExclExtraTTM", "peExclExtraTTM"),
         eps=_first(m, "epsTTM", "epsBasicExclExtraItemsTTM", "epsExclExtraItemsTTM"),
         dividend_yield=_first(m, "currentDividendYieldTTM", "dividendYieldIndicatedAnnual"),
+        dividend_per_share=_first(m, "dividendIndicatedAnnual", "dividendPerShareAnnual", "dividendPerShareTTM"),
+        dividend_growth_5y=_first(m, "dividendGrowthRate5Y"),
+        payout_ratio=_first(m, "payoutRatioTTM", "payoutRatioAnnual"),
         week52_high=_first(m, "52WeekHigh"),
         week52_low=_first(m, "52WeekLow"),
         beta=_first(m, "beta"),

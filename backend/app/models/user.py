@@ -139,6 +139,10 @@ class User(TimestampMixin, Base):
     earnings_reminders: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default=true(), nullable=False
     )
+    # A Telegram message the evening before a held or watched stock goes ex-dividend. Opt-in.
+    dividend_reminders: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
 
 class Session(CreatedAtMixin, Base):

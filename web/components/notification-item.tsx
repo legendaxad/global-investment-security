@@ -1,10 +1,11 @@
 "use client";
 
-import { BellRing, CalendarClock, FlaskConical, Megaphone } from "lucide-react";
+import { BellRing, CalendarClock, Coins, FlaskConical, Megaphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { alertText, announcementText } from "@/lib/alert-text";
+import { dividendText, isDividendNotification } from "@/lib/dividend-text";
 import { earningsText, isEarningsNotification } from "@/lib/earnings-text";
 import { formatDateTime } from "@/lib/format";
 import { isPaperNotification, paperText } from "@/lib/paper-text";
@@ -18,20 +19,24 @@ export function NotificationItem({ n, timeZone, action }: { n: Notification; tim
   const ta = useTranslations("alertText");
   const tp = useTranslations("paperText");
   const te = useTranslations("earnings");
+  const td = useTranslations("dividends");
   const locale = useLocale();
   const expired = n.status === "expired";
   const unread = !n.read_at && !expired;
   const announcement = announcementText(n.data);
   const paper = isPaperNotification(n.data);
   const earnings = isEarningsNotification(n.data);
+  const dividend = isDividendNotification(n.data);
   const text =
     announcement ??
     (earnings
       ? earningsText(n.data, (key, values) => te(key as never, values as never), locale)
+      : dividend
+      ? dividendText(n.data, (key, values) => td(key as never, values as never), locale)
       : paper
       ? paperText(n, (key, values) => tp(key as never, values as never), locale)
       : alertText(n, (key, values) => ta(key as never, values as never), locale));
-  const Icon = announcement ? Megaphone : earnings ? CalendarClock : paper ? FlaskConical : BellRing;
+  const Icon = announcement ? Megaphone : earnings ? CalendarClock : dividend ? Coins : paper ? FlaskConical : BellRing;
   return (
     <li
       className={cx(

@@ -7,6 +7,7 @@ from app.api.v1 import (
     admin,
     alerts,
     auth,
+    dividends,
     earnings,
     internal_telegram,
     market,
@@ -26,6 +27,7 @@ api_router.include_router(market.stocks_router)
 api_router.include_router(market.market_router)
 api_router.include_router(watchlists.router)
 api_router.include_router(earnings.router)
+api_router.include_router(dividends.router)
 api_router.include_router(alerts.router)
 api_router.include_router(notifications.router)
 api_router.include_router(paper.router)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, ChartLine, FlaskConical, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
+import { Bell, ChartLine, Coins, FlaskConical, Gauge, LayoutDashboard, List, LogOut, Menu, Search, Settings, ShieldCheck, Siren, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ const LINKS = [
   { href: "/search", key: "search", Icon: Search },
   { href: "/compare", key: "compare", Icon: ChartLine },
   { href: "/watchlists", key: "watchlists", Icon: List },
+  { href: "/dividends", key: "dividends", Icon: Coins },
   { href: "/alerts", key: "alerts", Icon: Siren },
   { href: "/notifications", key: "notifications", Icon: Bell },
   { href: "/settings", key: "settings", Icon: Settings },
@@ -66,19 +67,22 @@ export function AppNav() {
     }
   }
 
-  // Paper trading sits after Alerts; Admin stays last.
+  // Paper trading sits after Dividends; Admin stays last.
   const items = [
-    ...LINKS.slice(0, 4),
+    ...LINKS.slice(0, 5),
     ...(me?.paper_trading ? [PAPER_LINK] : []),
-    ...LINKS.slice(4),
+    ...LINKS.slice(5),
     ...(me?.is_superadmin ? [ADMIN_LINK] : []),
   ];
-  const links = items.map(({ href, key, Icon }) => {
+  // Desktop (compact): below 2xl only the current page keeps its label, the rest show an
+  // icon with a tooltip, so up to ten links fit. The mobile menu always shows labels.
+  const renderLinks = (compact: boolean) => items.map(({ href, key, Icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <li key={href}>
         <Link
           href={href}
+          title={compact && !active ? t(key) : undefined}
           aria-current={active ? "page" : undefined}
           className={cx(
             "flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium",
@@ -88,7 +92,7 @@ export function AppNav() {
           )}
         >
           <Icon className="size-4" aria-hidden />
-          <span>{t(key)}</span>
+          <span className={compact && !active ? "sr-only 2xl:not-sr-only" : undefined}>{t(key)}</span>
           {key === "notifications" && unread > 0 && (
             <span className="ml-auto rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white lg:ml-0">
               <span aria-hidden>{unread > 49 ? "50+" : unread}</span>
@@ -109,7 +113,7 @@ export function AppNav() {
           <span className="sm:hidden lg:inline" title={tc("appName")}>GIS</span>
         </Link>
         <nav aria-label={t("main")} className="ml-2 hidden flex-1 lg:block">
-          <ul className="flex items-center gap-0.5 xl:gap-1">{links}</ul>
+          <ul className="flex items-center gap-0.5 xl:gap-1">{renderLinks(true)}</ul>
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <div className="hidden sm:block">
@@ -140,7 +144,7 @@ export function AppNav() {
       </div>
       {open && (
         <nav id="mobile-nav" aria-label={t("main")} className="border-t border-slate-200 px-4 pb-4 pt-2 lg:hidden dark:border-slate-800">
-          <ul className="flex flex-col gap-1">{links}</ul>
+          <ul className="flex flex-col gap-1">{renderLinks(false)}</ul>
           <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
             <LanguageSwitcher loggedIn />
             <button

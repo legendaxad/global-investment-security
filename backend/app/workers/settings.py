@@ -2,7 +2,8 @@
 send_admin_messages every NOTIFY_INTERVAL_SECONDS; admin_watch (Telegram alerts to the
 superadmin, provider peaks) every minute; daily_report (checks every hour, sends once a day at
 ADMIN_DAILY_REPORT_HOUR in ADMIN_REPORT_TIMEZONE); purge_old_records daily; fill_paper_orders
-(paper trading, v1.2.0) every PAPER_FILL_SECONDS, 30 s after check_alerts.
+(paper trading, v1.2.0) every PAPER_FILL_SECONDS, 30 s after check_alerts; earnings_reminders
+and dividend_reminders hourly (they act at 5 PM New York time).
 
 Run:  arq app.workers.settings.WorkerSettings
 """
@@ -151,6 +152,20 @@ async def earnings_reminders(ctx: dict[str, Any]) -> str:
     return str(summary)
 
 
+async def dividend_reminders(ctx: dict[str, Any]) -> str:
+    """Hourly: warm the dividend cache a few symbols at a time; at 5 PM New York time, queue
+    Telegram reminders for stocks that go ex-dividend on the next trading day (opt-in)."""
+    from app.providers.registry import build_providers
+    from app.services import dividends
+    from app.services.market_data import MarketDataService
+
+    redis: Redis = ctx["app_redis"]
+    async with ctx["session_factory"]() as db:
+        service = MarketDataService(redis, db, build_providers(redis))
+        summary = await dividends.queue_reminders(db, redis, service)
+    return str(summary)
+
+
 class WorkerSettings:
     """arq settings (read by `arq app.workers.settings.WorkerSettings`)."""
 
@@ -194,6 +209,8 @@ class WorkerSettings:
         cron(daily_report, minute={0}, second={30}, run_at_startup=True, unique=True, timeout=120, max_tries=1),
         # Hourly at :05; the job itself only acts at 5 PM New York time on a trading day.
         cron(earnings_reminders, minute={5}, second={0}, unique=True, timeout=120, max_tries=1),
+        # Hourly at :07 (after the earnings job); acts at 5 PM New York time on a trading day.
+        cron(dividend_reminders, minute={7}, second={0}, unique=True, timeout=120, max_tries=1),
         # Daily at 03:30 server time (after the 03:00 backup).
         cron(purge_old_records, hour={3}, minute={30}, second={0}, unique=True, timeout=600, max_tries=1),
     ]

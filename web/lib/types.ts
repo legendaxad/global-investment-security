@@ -16,6 +16,8 @@ export interface User {
   /** Announcements from the site on Telegram (bot: /notify_off, /notify_on). */
   announcements_enabled?: boolean;
   earnings_reminders?: boolean;
+  /** Telegram reminder the evening before a held or watched stock goes ex-dividend (opt-in). */
+  dividend_reminders?: boolean;
   email_verified_at: string | null;
   created_at: string;
   /** Present (true) only for the superadmin. */
@@ -61,6 +63,9 @@ export interface KeyMetrics {
   pe: number | null;
   eps: number | null;
   dividend_yield: number | null;
+  dividend_per_share?: number | null;
+  dividend_growth_5y?: number | null;
+  payout_ratio?: number | null;
   week52_high: number | null;
   week52_low: number | null;
   beta: number | null;
@@ -171,6 +176,111 @@ export interface SymbolEarnings {
   symbol: string;
   next: EarningsEvent | null;
   recent: EarningsEvent[];
+  stale: boolean;
+  as_of: string;
+}
+
+/** Dividends: amounts per share in `currency` (USD), yields and growth in percent (1.5 = 1.5%). */
+export type DividendKind = "regular" | "special" | "capital_gain";
+
+export interface DividendEvent {
+  ex_date: string;
+  pay_date: string | null;
+  record_date: string | null;
+  declaration_date: string | null;
+  amount: number;
+  currency: string;
+  /** Payments a year (1, 2, 4, 12; 0 one-time) or null. */
+  frequency: number | null;
+  kind: DividendKind;
+}
+
+export interface DividendSummary {
+  pays_dividend: boolean;
+  annual_dividend: number | null;
+  frequency: number | null;
+  ttm_dividend: number | null;
+  last_ex_date: string | null;
+  last_amount: number | null;
+  next_ex_date: string | null;
+  next_pay_date: string | null;
+  next_amount: number | null;
+  growth_1y: number | null;
+  source: "massive" | "finnhub" | null;
+}
+
+export interface SymbolDividends {
+  symbol: string;
+  summary: DividendSummary;
+  price: number | null;
+  dividend_yield: number | null;
+  growth_5y: number | null;
+  payout_ratio: number | null;
+  history: DividendEvent[];
+  cached: boolean;
+  stale: boolean;
+  as_of: string;
+}
+
+export interface HoldingDividend {
+  symbol: string;
+  name: string;
+  qty: number;
+  avg_cost: number;
+  price: number | null;
+  market_value: number | null;
+  cost_basis: number;
+  status: "ok" | "no_dividend" | "pending";
+  annual_dividend: number | null;
+  annual_income: number | null;
+  yield_on_price: number | null;
+  yield_on_cost: number | null;
+  frequency: number | null;
+  next_ex_date: string | null;
+  next_pay_date: string | null;
+  next_amount: number | null;
+  source: "massive" | "finnhub" | null;
+}
+
+export interface PortfolioDividends {
+  holdings: HoldingDividend[];
+  totals: {
+    annual_income: number;
+    monthly_income: number;
+    market_value: number;
+    cost_basis: number;
+    portfolio_yield: number | null;
+    yield_on_cost: number | null;
+    paying: number;
+  };
+  pending: number;
+  paper_trading: boolean;
+  stale: boolean;
+  as_of: string;
+}
+
+export interface UpcomingDividend {
+  symbol: string;
+  name: string;
+  /** The ex-date while it is ahead, else the pay date. */
+  date: string;
+  ex_date: string;
+  pay_date: string | null;
+  amount: number;
+  currency: string;
+  frequency: number | null;
+  kind: DividendKind;
+  shares: number | null;
+  expected_amount: number | null;
+  in_portfolio: boolean;
+  in_watchlist: boolean;
+}
+
+export interface UpcomingDividends {
+  items: UpcomingDividend[];
+  days: number;
+  expected_total: number;
+  pending: number;
   stale: boolean;
   as_of: string;
 }

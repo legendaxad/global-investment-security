@@ -51,6 +51,11 @@ buy/sell, order or brokerage features, and there never will be.
 - **Forgot password (v1.2.0):** "Forgot password?" on `/login` (and `/forgot` in the bot)
   sends a one-time, 15-minute reset link to the account's linked Telegram chat. The page
   answers the same whether or not the email has an account.
+- **Dividend tracker (v1.4.0):** a `/dividends` page with the yearly and monthly dividend income
+  of the paper holdings, average yield and yield on cost, upcoming ex-dividend and pay dates for
+  held and watched stocks (30/60/90 days) and a per-holding table; a dividend card with a
+  five-year history chart on each stock page ("No dividend" for stocks and funds that pay none);
+  and an opt-in Telegram reminder the evening before an ex-dividend date (Settings, off by default).
 - **No real trading. Virtual-money simulator only. No deposits, no prizes, no real money, ever.**
 
 ## Architecture
@@ -255,6 +260,9 @@ alembic downgrade -1
 | GET    | `/api/v1/stocks/{symbol}/quote`                                        | Quote + `cached`, `stale`, `as_of`                                          |
 | GET    | `/api/v1/stocks/{symbol}/candles?range=1M\|3M\|6M\|1Y\|2Y&interval=1d` | Daily candles, oldest first                                                 |
 | GET    | `/api/v1/market/overview`                                              | SPY, QQQ, DIA as index proxies                                              |
+| GET    | `/api/v1/dividends/portfolio`                                          | Paper holdings: annual income, yield on price and on cost, next ex/pay dates, totals; `pending` = holdings without data yet |
+| GET    | `/api/v1/dividends/upcoming?days=30`                                   | Declared ex/pay dates (1–90 days) for held and watched stocks, soonest first |
+| GET    | `/api/v1/dividends/{symbol}`                                           | Five years of dividends plus stats; `summary.pays_dividend: false` when none |
 | POST   | `/api/v1/access-requests`                                              | Public "request access" form: always 202 `{"status": "received"}`; 3/hour per IP; `captcha_token` when Turnstile is on |
 | *      | `/api/v1/admin/*`                                                      | Superadmin only (session, status, invites, requests, users, audit); a plain 404 for everyone else. Not in the OpenAPI schema. See docs/SECURITY.md "Superadmin" |
 
@@ -271,14 +279,21 @@ Free tiers only:
 | Provider                                             | Used for                                                      | Free limit                       | Our limiter |
 | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------------------- | ----------- |
 | [Finnhub](https://finnhub.io)                        | quote, search, profile, metrics, US symbol list               | 60 calls/min                     | 50/min      |
-| [Massive](https://massive.com) (formerly Polygon.io) | daily bars: `GET /v2/aggs/ticker/{T}/range/1/day/{from}/{to}` | 5 calls/min, end-of-day, 2 years | 4/min       |
+| [Massive](https://massive.com) (formerly Polygon.io) | daily bars: `GET /v2/aggs/ticker/{T}/range/1/day/{from}/{to}`; dividends: `GET /v3/reference/dividends` | 5 calls/min, end-of-day, 2 years | 4/min       |
 
 Set `FINNHUB_API_KEY` and `MASSIVE_API_KEY` in `.env`. The app starts without them.
 The limiter is a sliding window in Redis, shared by every app process and script.
 
 Responses are cached in Redis (`md:v1:<kind>:<key>`): quote 30s, search 1h, profile 24h,
-metrics 12h, candles 1h, overview 60s. If a provider fails after the cache expired, the
+metrics 12h, candles 1h, overview 60s, dividends 12h. If a provider fails after the cache expired, the
 last known good copy (kept 24h) is returned with `"stale": true`.
+
+Dividends: Finnhub's `/stock/dividend` endpoints are premium (HTTP 403 on the free plan), so ex/pay
+dates, amounts and frequency come from Massive, and Finnhub `/stock/metric` adds the 5-year growth
+and payout ratio (and stands in, without dates, when Massive is unavailable). Massive's budget is
+small and shared with candles, so a dividends request fetches at most 3 uncached symbols; the rest
+show as pending and the page refreshes itself a minute later. The hourly `dividend_reminders` job
+warms the cache 3 symbols at a time for users who turned the reminder on.
 
 ```bash
 # Inside Docker:
