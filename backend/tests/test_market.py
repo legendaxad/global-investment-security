@@ -383,6 +383,9 @@ async def test_load_us_stocks_is_idempotent(
         {"symbol": "KO", "description": "COCA-COLA CO", "type": "Common Stock", "mic": "XNYS", "currency": "USD"},
         {"symbol": "QQQ", "description": "INVESCO QQQ TRUST", "type": "ETP", "mic": "XNAS", "currency": "USD"},
         {"symbol": "SPY", "description": "SPDR S&P 500", "type": "ETP", "mic": "ARCX", "currency": "USD"},
+        {"symbol": "DIA", "description": "SPDR DOW JONES", "type": "ETP", "mic": "ARCX", "currency": "USD"},
+        {"symbol": "IMO", "description": "IMPERIAL OIL", "type": "Common Stock", "mic": "XASE", "currency": "USD"},
+        {"symbol": "CBOEX", "description": "CBOE ETF", "type": "ETP", "mic": "BATS", "currency": "USD"},
         {"symbol": "OTCX", "description": "SOME OTC", "type": "Common Stock", "mic": "OOTC", "currency": "USD"},
         {"symbol": "O", "description": "REALTY INCOME CORP", "type": "REIT", "mic": "XNYS", "currency": "USD"},
         {"symbol": "TSM", "description": "TAIWAN SEMICONDUCTOR-SP ADR", "type": "ADR", "mic": "XNYS", "currency": "USD"},
@@ -399,17 +402,19 @@ async def test_load_us_stocks_is_idempotent(
     assert provider is not None
 
     first = await load_us_stocks(db, provider)
-    assert (first.received, first.upserted, first.inserted) == (12, 5, 5)
+    assert (first.received, first.upserted, first.inserted) == (15, 8, 8)
     assert first.skipped_type == 4 and first.skipped_invalid_symbol == 1  # warrant, unit, right, preferred
-    assert dict(first.skipped_exchange) == {"ARCX": 1, "OOTC": 1}
+    assert dict(first.skipped_exchange) == {"BATS": 1, "OOTC": 1}
 
     second = await load_us_stocks(db, provider)
-    assert (second.upserted, second.inserted) == (5, 0)
+    assert (second.upserted, second.inserted) == (8, 0)
     assert route.call_count == 2
 
-    rows = (await db.execute(select(Stock.symbol, Stock.asset_type).order_by(Stock.symbol))).all()
+    rows = (await db.execute(select(Stock.symbol, Stock.asset_type, Stock.exchange_id).order_by(Stock.symbol))).all()
+    nyse, nasdaq = exchanges["NYSE"], exchanges["NASDAQ"]
     assert rows == [
-        ("AAPL", "Common Stock"), ("KO", "Common Stock"), ("O", "REIT"), ("QQQ", "ETP"), ("TSM", "ADR")
+        ("AAPL", "Common Stock", nasdaq), ("DIA", "ETP", nyse), ("IMO", "Common Stock", nyse), ("KO", "Common Stock", nyse),
+        ("O", "REIT", nyse), ("QQQ", "ETP", nasdaq), ("SPY", "ETP", nyse), ("TSM", "ADR", nyse),
     ]
 
 

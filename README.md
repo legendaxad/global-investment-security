@@ -286,8 +286,10 @@ docker compose exec backend python -m app.scripts.load_us_stocks          # 1 Fi
 docker compose exec backend python -m app.scripts.backfill_candles --symbols AAPL,MSFT --years 2
 ```
 
-`load_us_stocks` keeps "Common Stock" and "ETP" listed on Nasdaq (MIC XNAS) or NYSE (XNYS).
-Other venues, e.g. NYSE Arca where SPY and DIA list, are skipped and counted.
+`load_us_stocks` keeps "Common Stock" and "ETP" listed on Nasdaq (MIC XNAS) or the NYSE group:
+NYSE (XNYS), NYSE Arca (ARCX, where most ETFs such as SPY and DIA list) and NYSE American (XASE),
+all stored as NYSE.
+Other venues (Cboe, OTC, ...) are skipped and counted.
 Candles are stored in `price_candles`. A request fetches only the dates that are missing.
 
 ## Watchlists, alerts, notifications and 2FA (Week 3)

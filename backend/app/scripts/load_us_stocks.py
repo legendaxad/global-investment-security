@@ -4,8 +4,9 @@ Run from backend/:  python -m app.scripts.load_us_stocks
 
 Makes ONE Finnhub call (/stock/symbol?exchange=US), keeps the types in KEEP_TYPES, maps
 the listing venue (MIC) to our NASDAQ / NYSE exchange rows, and upserts on
-(exchange_id, symbol). Other venues (NYSE Arca, NYSE American, Cboe, OTC, ...) are
-skipped and counted.
+(exchange_id, symbol). NYSE Arca (where most ETFs such as SPY, DIA, IWM, VOO and GLD list)
+and NYSE American are part of the NYSE group and are stored as NYSE. Other venues (Cboe,
+OTC, ...) are skipped and counted.
 """
 
 import asyncio
@@ -27,7 +28,12 @@ KEEP_TYPES = {
     "REIT",  # e.g. O, PLD, AMT, APLE
     "ADR",  # American Depositary Receipts, e.g. TSM, BABA
 }
-MIC_TO_EXCHANGE = {"XNAS": "NASDAQ", "XNYS": "NYSE"}
+MIC_TO_EXCHANGE = {
+    "XNAS": "NASDAQ",
+    "XNYS": "NYSE",
+    "ARCX": "NYSE",  # NYSE Arca: most US ETFs
+    "XASE": "NYSE",  # NYSE American (formerly AMEX)
+}
 BATCH_SIZE = 1000
 
 
@@ -76,7 +82,7 @@ async def _upsert(db: AsyncSession, rows: list[dict[str, object]]) -> None:
 async def load_us_stocks(db: AsyncSession, provider: SymbolListProvider) -> LoadSummary:
     """Fetch the US symbol list and upsert KEEP_TYPES rows on NASDAQ and NYSE."""
     exchange_ids = dict(
-        (await db.execute(select(Exchange.code, Exchange.id).where(Exchange.code.in_(MIC_TO_EXCHANGE.values())))).all()
+        (await db.execute(select(Exchange.code, Exchange.id).where(Exchange.code.in_(set(MIC_TO_EXCHANGE.values()))))).all()
     )
     missing = set(MIC_TO_EXCHANGE.values()) - exchange_ids.keys()
     if missing:
