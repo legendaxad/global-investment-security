@@ -72,7 +72,12 @@
     "switchTheme": "Mavzu: {current}. Mavzuni almashtirish",
     "admin": "Admin",
     "paper": "Virtual savdo",
-    "compare": "Taqqoslash"
+    "compare": "Taqqoslash",
+    "markets": "Bozorlar",
+    "portfolio": "Portfelim",
+    "leaderboard": "Reyting",
+    "profile": "Profil",
+    "accountMenu": "Hisob menyusi"
   },
   "landing": {
     "eyebrow": "Kuzating, tahlil qiling va mashq qiling. Hech qachon haqiqiy savdo yo‘q.",

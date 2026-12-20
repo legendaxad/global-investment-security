@@ -23,6 +23,7 @@ test("2FA: enable in settings → logout → login requires the code → succeed
   await expect(page.getByTestId("twofa-status")).toHaveText("On");
   await expect(codes).toHaveCount(0); // shown once only
 
+  await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await login(page, email);

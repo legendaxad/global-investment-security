@@ -72,7 +72,12 @@
     "switchTheme": "테마: {current}. 테마 전환",
     "admin": "관리자",
     "paper": "모의 투자",
-    "compare": "비교"
+    "compare": "비교",
+    "markets": "시장",
+    "portfolio": "내 포트폴리오",
+    "leaderboard": "순위",
+    "profile": "프로필",
+    "accountMenu": "계정 메뉴"
   },
   "landing": {
     "eyebrow": "관찰하고, 분석하고, 연습하세요. 실제 거래는 절대 없습니다.",

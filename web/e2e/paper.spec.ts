@@ -23,6 +23,7 @@ test("paper trading: order ticket → pending → (mocked) fill → position, al
   const email = await registerAndLogin(page, "paper");
 
   // The nav shows the simulator; the portfolio starts with $100,000 of virtual money.
+  await page.getByRole("button", { name: "My portfolio" }).click();
   await page.getByRole("link", { name: "Paper trading" }).first().click();
   await expect(page).toHaveURL(/\/paper$/);
   await expect(page.getByTestId("simulation-banner")).toContainText("Simulation · virtual money");

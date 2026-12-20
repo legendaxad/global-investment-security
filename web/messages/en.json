@@ -72,7 +72,12 @@
     "switchTheme": "Theme: {current}. Switch theme",
     "admin": "Admin",
     "paper": "Paper trading",
-    "compare": "Compare"
+    "compare": "Compare",
+    "markets": "Markets",
+    "portfolio": "My portfolio",
+    "leaderboard": "Leaderboard",
+    "profile": "Profile",
+    "accountMenu": "Account menu"
   },
   "landing": {
     "eyebrow": "Watch, analyse and practise. Never real trading.",
