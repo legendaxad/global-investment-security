@@ -231,6 +231,28 @@ class Settings(BaseSettings):
         "2026-11-27", "2026-12-24", "2027-11-26", "2028-07-03", "2028-11-24",
     ]
 
+    # --- AI market assistant (/assistant): Claude answers questions with the app's own data. ---
+    # Empty key = assistant off (the page says it is not configured). Explains and analyses only:
+    # it never promises price moves or tells anyone to buy or sell.
+    ANTHROPIC_API_KEY: SecretStr | None = None
+    AI_ASSISTANT_MODEL: str = "claude-opus-5-5"
+    AI_ASSISTANT_EFFORT: Literal["low", "medium", "high", "xhigh", "max"] = "low"  # chat: low is plenty
+    AI_ASSISTANT_MAX_TOKENS: int = 4096  # per answer
+    AI_ASSISTANT_MAX_TOOL_ROUNDS: int = 6  # data lookups per question before Claude must answer
+    AI_ASSISTANT_TIMEOUT_SECONDS: float = 60.0  # one Claude call
+    # The whole answer (all calls and lookups). Keep below the website's 110 s and Nginx's 120 s
+    # for /api/bff/assistant/chat.
+    AI_CHAT_DEADLINE_SECONDS: float = 100.0
+    AI_MESSAGES_PER_MINUTE: int = 5  # per user
+    AI_MESSAGES_PER_DAY: int = 50  # per user, rolling 24 h from the first question
+    AI_MAX_MESSAGE_CHARS: int = 2000
+    AI_MAX_HISTORY_MESSAGES: int = 20  # earlier turns sent back with each question
+
+    @property
+    def assistant_enabled(self) -> bool:
+        """Whether the AI assistant can answer (a Claude API key is configured)."""
+        return self.ANTHROPIC_API_KEY is not None
+
     def paper_enabled_for(self, role: str | None) -> bool:
         """Whether paper trading is open to a user with this role."""
         if self.PAPER_TRADING_ENABLED == "on":
@@ -270,7 +292,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "FINNHUB_API_KEY", "MASSIVE_API_KEY", "TOTP_ENCRYPTION_KEY", "TELEGRAM_BOT_TOKEN", "BOT_API_SECRET", "SENTRY_DSN",
-        "TURNSTILE_SECRET_KEY",
+        "TURNSTILE_SECRET_KEY", "ANTHROPIC_API_KEY",
         mode="before",
     )
     @classmethod

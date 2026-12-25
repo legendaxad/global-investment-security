@@ -77,7 +77,8 @@
     "portfolio": "Portfelim",
     "leaderboard": "Reyting",
     "profile": "Profil",
-    "accountMenu": "Hisob menyusi"
+    "accountMenu": "Hisob menyusi",
+    "assistant": "AI yordamchi"
   },
   "landing": {
     "eyebrow": "Kuzating, tahlil qiling va mashq qiling. Hech qachon haqiqiy savdo yo‘q.",
@@ -234,7 +235,13 @@
     "paper_order_not_pending": "Bu buyurtma endi kutilmayapti.",
     "paper_reset_limit": "Bu 30 kunlik davrda portfelni qayta boshlash qolmadi.",
     "nickname_taken": "Bu taxallus band. Boshqasini sinab ko‘ring.",
-    "nickname_invalid": "3 dan 20 tagacha lotin harfi, raqam, _ yoki - ishlating."
+    "nickname_invalid": "3 dan 20 tagacha lotin harfi, raqam, _ yoki - ishlating.",
+    "assistant_disabled": "AI yordamchi hali sozlanmagan.",
+    "assistant_rate_limited": "Savollar juda tez. Biroz kutib, qayta urinib ko‘ring.",
+    "assistant_daily_limit": "Bugungi savollaringiz tugadi. Ertaga qayting.",
+    "assistant_busy": "AI yordamchi band. Bir daqiqadan so‘ng urinib ko‘ring.",
+    "assistant_unavailable": "AI yordamchi hozir ishlamayapti. Keyinroq urinib ko‘ring.",
+    "assistant_timeout": "Javob juda uzoq davom etdi. Qisqaroq yoki soddaroq savol bering."
   },
   "dashboard": {
     "title": "Bosh panel",
@@ -943,5 +950,47 @@
     "joinButton": "Qo‘shilish",
     "rename": "Taxallusni saqlash",
     "leave": "Reytingdan chiqish"
+  },
+  "assistant": {
+    "title": "AI bozor yordamchisi",
+    "subtitle": "AQShning istalgan aksiyasi, virtual portfelingiz, kuzatuv ro‘yxatlari, hisobotlar yoki dividendlar haqida so‘rang. U ilova ma’lumotlarini ko‘rib, trendlar, baholash va xavflarni tushuntiradi.",
+    "disclaimer": "AI javoblari xato bo‘lishi mumkin va kechikkan ma’lumotlarga asoslanadi. Bu o‘quv ma’lumoti, moliyaviy maslahat emas. Yordamchi narxni bashorat qilmaydi va nima sotib olish yoki sotishni aytmaydi.",
+    "notConfigured": "Bu serverda AI yordamchi hali sozlanmagan.",
+    "inputLabel": "Savolingiz",
+    "placeholder": "Aksiya, bozor yoki portfelingiz haqida so‘rang…",
+    "send": "Yuborish",
+    "thinking": "Ma’lumotlar ko‘rilmoqda…",
+    "newChat": "Yangi suhbat",
+    "remaining": "Bugun {count} ta savol qoldi",
+    "limitReached": "Bugungi savollaringiz tugadi. Ertaga qayting.",
+    "privacy": "Savollar javob olish uchun Anthropic’ning Claude modeliga yuboriladi. Suhbatlar serverimizda saqlanmaydi; bu tab yopilguncha saqlanadi.",
+    "you": "Siz",
+    "assistantName": "Yordamchi",
+    "cutShort": "Javob chala qoldi. Kamroq tafsilot so‘rang yoki savolni toraytiring.",
+    "checked": "Ko‘rildi: {value}",
+    "suggestionsTitle": "Masalan, so‘rang",
+    "suggestions": {
+      "trend": "AAPL bu yil qanday harakatlandi va indikatorlar nima deydi?",
+      "risks": "Hozir NVDA uchun asosiy xavflar qanday?",
+      "portfolio": "Virtual portfelim qanchalik diversifikatsiya qilingan?",
+      "earnings": "Kuzatuv ro‘yxatimdagi qaysi aksiyalar tez orada hisobot beradi?",
+      "dividend": "KO dividendini tushuntiring: daromadlilik, o‘sish va keyingi sana.",
+      "predict": "TSLA keyingi hafta qayerga borishini bashorat qila olasizmi?"
+    },
+    "tools": {
+      "search_stocks": "aksiya qidiruvi",
+      "get_quote": "narx",
+      "get_company_overview": "kompaniya profili",
+      "get_price_trend": "narx trendi",
+      "get_company_news": "kompaniya yangiliklari",
+      "get_market_news": "bozor yangiliklari",
+      "get_dividends": "dividendlar",
+      "get_symbol_earnings": "hisobotlar",
+      "get_my_portfolio": "virtual portfelingiz",
+      "get_my_watchlists": "kuzatuv ro‘yxatlaringiz",
+      "get_my_upcoming_earnings": "yaqin hisobotlaringiz"
+    },
+    "askAbout": "{symbol} haqida AI’dan so‘rash",
+    "askAboutPrompt": "{symbol} haqida umumiy ma’lumot bering: so‘nggi trend, baholash, yangiliklar va asosiy xavflar."
   }
 }

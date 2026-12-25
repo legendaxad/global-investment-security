@@ -6,6 +6,7 @@ from app.api.v1 import (
     access_requests,
     admin,
     alerts,
+    assistant,
     auth,
     dividends,
     earnings,
@@ -31,6 +32,7 @@ api_router.include_router(dividends.router)
 api_router.include_router(alerts.router)
 api_router.include_router(notifications.router)
 api_router.include_router(paper.router)
+api_router.include_router(assistant.router)
 api_router.include_router(telegram.router)
 api_router.include_router(access_requests.router)
 # Superadmin only; everyone else gets a plain 404 (app.api.admin_deps).

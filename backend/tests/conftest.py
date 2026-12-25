@@ -26,6 +26,8 @@ os.environ.update(
         "MASSIVE_BASE_URL": "https://api.massive.com",
         "PROVIDER_RETRY_BACKOFF_SECONDS": "0",
         "PROVIDER_MAX_WAIT_SECONDS": "0",
+        # Off unless a test turns it on: a real key in .env must never be used (or billed) by tests.
+        "ANTHROPIC_API_KEY": "",
         # A fixed, test-only Fernet key (32 url-safe base64 bytes).
         "TOTP_ENCRYPTION_KEY": "dGVzdC1vbmx5LWZlcm5ldC1rZXktMzItYnl0ZXMhISE=",
         # Telegram (fake; respx mocks api.telegram.org)

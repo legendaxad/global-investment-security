@@ -77,7 +77,8 @@
     "portfolio": "내 포트폴리오",
     "leaderboard": "순위",
     "profile": "프로필",
-    "accountMenu": "계정 메뉴"
+    "accountMenu": "계정 메뉴",
+    "assistant": "AI 어시스턴트"
   },
   "landing": {
     "eyebrow": "관찰하고, 분석하고, 연습하세요. 실제 거래는 절대 없습니다.",
@@ -234,7 +235,13 @@
     "paper_order_not_pending": "이 주문은 더 이상 대기 중이 아닙니다.",
     "paper_reset_limit": "이번 30일 동안 남은 초기화 횟수가 없습니다.",
     "nickname_taken": "이미 사용 중인 닉네임입니다. 다른 이름을 입력하세요.",
-    "nickname_invalid": "영문, 숫자, _ 또는 - 로 3~20자를 입력하세요."
+    "nickname_invalid": "영문, 숫자, _ 또는 - 로 3~20자를 입력하세요.",
+    "assistant_disabled": "AI 어시스턴트가 아직 설정되지 않았습니다.",
+    "assistant_rate_limited": "질문이 너무 빠릅니다. 잠시 후 다시 시도하세요.",
+    "assistant_daily_limit": "오늘 질문 한도를 모두 사용했습니다. 내일 다시 이용하세요.",
+    "assistant_busy": "AI 어시스턴트가 바쁩니다. 1분 후 다시 시도하세요.",
+    "assistant_unavailable": "지금은 AI 어시스턴트를 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "assistant_timeout": "답변이 너무 오래 걸렸습니다. 더 짧거나 간단한 질문을 해 보세요."
   },
   "dashboard": {
     "title": "대시보드",
@@ -943,5 +950,47 @@
     "joinButton": "참여",
     "rename": "닉네임 저장",
     "leave": "순위표에서 나가기"
+  },
+  "assistant": {
+    "title": "AI 마켓 어시스턴트",
+    "subtitle": "미국 주식, 모의투자 포트폴리오, 관심 목록, 실적 발표나 배당에 대해 물어보세요. 앱의 데이터를 조회해 추세, 밸류에이션, 위험 요인을 설명합니다.",
+    "disclaimer": "AI 답변은 틀릴 수 있으며 지연된 데이터를 사용합니다. 교육용 정보이며 투자 조언이 아닙니다. 어시스턴트는 주가를 예측하거나 매수·매도를 권하지 않습니다.",
+    "notConfigured": "이 서버에는 아직 AI 어시스턴트가 설정되지 않았습니다.",
+    "inputLabel": "질문",
+    "placeholder": "종목, 시장 또는 내 포트폴리오에 대해 물어보세요…",
+    "send": "보내기",
+    "thinking": "데이터를 살펴보는 중…",
+    "newChat": "새 대화",
+    "remaining": "오늘 남은 질문 {count}개",
+    "limitReached": "오늘 질문 한도를 모두 사용했습니다. 내일 다시 이용하세요.",
+    "privacy": "질문은 답변을 위해 Anthropic의 Claude로 전송됩니다. 대화는 서버에 저장되지 않으며, 이 탭을 닫을 때까지만 유지됩니다.",
+    "you": "나",
+    "assistantName": "어시스턴트",
+    "cutShort": "답변이 중간에 잘렸습니다. 덜 자세히 또는 더 좁은 범위로 물어보세요.",
+    "checked": "확인한 항목: {value}",
+    "suggestionsTitle": "이렇게 물어보세요",
+    "suggestions": {
+      "trend": "AAPL은 올해 어떻게 움직였고, 지표는 무엇을 말하나요?",
+      "risks": "지금 NVDA의 주요 위험 요인은 무엇인가요?",
+      "portfolio": "내 모의투자 포트폴리오는 얼마나 분산되어 있나요?",
+      "earnings": "내 관심 종목 중 곧 실적을 발표하는 종목은?",
+      "dividend": "KO의 배당을 설명해 주세요: 수익률, 성장률, 다음 일정.",
+      "predict": "TSLA가 다음 주에 어디로 갈지 예측할 수 있나요?"
+    },
+    "tools": {
+      "search_stocks": "종목 검색",
+      "get_quote": "시세",
+      "get_company_overview": "기업 정보",
+      "get_price_trend": "가격 추세",
+      "get_company_news": "기업 뉴스",
+      "get_market_news": "시장 뉴스",
+      "get_dividends": "배당",
+      "get_symbol_earnings": "실적",
+      "get_my_portfolio": "내 모의투자 포트폴리오",
+      "get_my_watchlists": "내 관심 목록",
+      "get_my_upcoming_earnings": "다가오는 실적 발표"
+    },
+    "askAbout": "{symbol}에 대해 AI에게 묻기",
+    "askAboutPrompt": "{symbol} 개요를 알려 주세요: 최근 추세, 밸류에이션, 뉴스와 주요 위험 요인."
   }
 }

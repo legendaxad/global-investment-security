@@ -77,7 +77,8 @@
     "portfolio": "My portfolio",
     "leaderboard": "Leaderboard",
     "profile": "Profile",
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "assistant": "AI assistant"
   },
   "landing": {
     "eyebrow": "Watch, analyse and practise. Never real trading.",
@@ -234,7 +235,13 @@
     "paper_order_not_pending": "This order is no longer pending.",
     "paper_reset_limit": "No portfolio resets left in this 30-day period.",
     "nickname_taken": "That nickname is taken. Try another one.",
-    "nickname_invalid": "Use 3 to 20 letters, digits, _ or -."
+    "nickname_invalid": "Use 3 to 20 letters, digits, _ or -.",
+    "assistant_disabled": "The AI assistant isn’t set up yet.",
+    "assistant_rate_limited": "You’re asking quickly. Wait a moment and try again.",
+    "assistant_daily_limit": "You’ve used today’s questions. Come back tomorrow.",
+    "assistant_busy": "The AI assistant is busy. Try again in a minute.",
+    "assistant_unavailable": "The AI assistant is unavailable right now. Try again later.",
+    "assistant_timeout": "That took too long. Try a shorter or simpler question."
   },
   "dashboard": {
     "title": "Dashboard",
@@ -943,5 +950,47 @@
     "joinButton": "Join",
     "rename": "Save nickname",
     "leave": "Leave the leaderboard"
+  },
+  "assistant": {
+    "title": "AI market assistant",
+    "subtitle": "Ask about any US stock, your paper portfolio, watchlists, earnings or dividends. It looks up the app’s data and explains trends, valuation and risks.",
+    "disclaimer": "AI answers can be wrong and use delayed data. They are educational information, not financial advice. The assistant does not predict prices or tell you what to buy or sell.",
+    "notConfigured": "The AI assistant isn’t set up on this server yet.",
+    "inputLabel": "Your question",
+    "placeholder": "Ask about a stock, the market or your portfolio…",
+    "send": "Send",
+    "thinking": "Looking at the data…",
+    "newChat": "New chat",
+    "remaining": "{count, plural, one {# question left today} other {# questions left today}}",
+    "limitReached": "You’ve used today’s questions. Come back tomorrow.",
+    "privacy": "Questions go to Anthropic’s Claude to be answered. Chats aren’t saved on our server; this tab keeps them until you close it.",
+    "you": "You",
+    "assistantName": "Assistant",
+    "cutShort": "This answer was cut short. Ask for less detail or a narrower question.",
+    "checked": "Checked: {value}",
+    "suggestionsTitle": "Try asking",
+    "suggestions": {
+      "trend": "How has AAPL moved this year, and what do its indicators say?",
+      "risks": "What are the main risks for NVDA right now?",
+      "portfolio": "How diversified is my paper portfolio?",
+      "earnings": "Which of my watchlist stocks report earnings soon?",
+      "dividend": "Explain KO’s dividend: yield, growth and next date.",
+      "predict": "Can you predict where TSLA goes next week?"
+    },
+    "tools": {
+      "search_stocks": "stock search",
+      "get_quote": "quote",
+      "get_company_overview": "company profile",
+      "get_price_trend": "price trend",
+      "get_company_news": "company news",
+      "get_market_news": "market news",
+      "get_dividends": "dividends",
+      "get_symbol_earnings": "earnings",
+      "get_my_portfolio": "your paper portfolio",
+      "get_my_watchlists": "your watchlists",
+      "get_my_upcoming_earnings": "your upcoming earnings"
+    },
+    "askAbout": "Ask AI about {symbol}",
+    "askAboutPrompt": "Give me an overview of {symbol}: recent trend, valuation, news and the main risks."
   }
 }

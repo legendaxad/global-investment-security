@@ -18,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   Siren,
+  Sparkles,
   UserRound,
   Trophy,
   X,
@@ -38,6 +39,7 @@ import { cx } from "./ui";
 
 type NavKey =
   | "search"
+  | "assistant"
   | "paper"
   | "leaderboard"
   | "watchlists"
@@ -53,6 +55,7 @@ type NavItem = { href: string; key: NavKey; Icon: LucideIcon; exact?: boolean; p
 
 // The Dashboard has no link of its own: the GIS logo at the start of the bar goes there.
 const SEARCH: NavItem = { href: "/search", key: "search", Icon: Search };
+const ASSISTANT: NavItem = { href: "/assistant", key: "assistant", Icon: Sparkles };
 // The rest share two dropdowns, so the bar stays short in every language.
 const MARKETS: NavItem[] = [
   { href: "/compare", key: "compare", Icon: ChartLine },
@@ -244,6 +247,7 @@ export function AppNav() {
         <nav aria-label={t("main")} className="ml-2 hidden min-w-0 flex-1 lg:block">
           <ul className="flex items-center gap-1">
             {renderLink(SEARCH)}
+            {renderLink(ASSISTANT)}
             {dropdown("markets", t("markets"), ChartCandlestick, markets)}
             {dropdown("portfolio", t("portfolio"), BriefcaseBusiness, portfolio)}
           </ul>
@@ -314,7 +318,10 @@ export function AppNav() {
 
       {mobileOpen && (
         <nav id="mobile-nav" aria-label={t("main")} className="border-t border-slate-200 px-4 pb-4 pt-2 lg:hidden dark:border-slate-800">
-          <ul className="flex flex-col gap-1">{renderLink(SEARCH, true)}</ul>
+          <ul className="flex flex-col gap-1">
+            {renderLink(SEARCH, true)}
+            {renderLink(ASSISTANT, true)}
+          </ul>
           {(
             [
               ["markets", markets],

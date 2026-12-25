@@ -3,6 +3,13 @@ import { backendUrl, trustProxyHeaders } from "./config";
 
 export const API_PREFIX = "/api/v1";
 const TIMEOUT_MS = 20_000;
+// The AI assistant may look up data several times before it answers (backend deadline: 100 s).
+// Nginx allows 120 s for this one path (nginx/templates/default.conf.template).
+const SLOW_PATHS: Readonly<Record<string, number>> = { "assistant/chat": 110_000 };
+
+export function timeoutFor(path: string): number {
+  return SLOW_PATHS[path] ?? TIMEOUT_MS;
+}
 
 export interface BackendCall {
   method: string;
@@ -66,6 +73,6 @@ export async function callBackend(call: BackendCall): Promise<Response> {
     body: call.body,
     redirect: "manual",
     cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutFor(call.path)),
   });
 }

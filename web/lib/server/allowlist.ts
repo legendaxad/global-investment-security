@@ -51,6 +51,9 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     ["PUT", "paper/leaderboard/profile"],
     ["POST", "paper/orders"],
     ["DELETE", "paper/orders/[0-9]{1,19}"],
+    // AI market assistant (explains and analyses; never predicts prices or says buy/sell).
+    ["GET", "assistant/status"],
+    ["POST", "assistant/chat"],
     ["POST", "auth/2fa/setup"],
     ["POST", "auth/2fa/verify"],
     ["POST", "auth/2fa/disable"],

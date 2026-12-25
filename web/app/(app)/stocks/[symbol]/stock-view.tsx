@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Building2, ExternalLink, SearchX } from "lucide-react";
+import { ArrowLeft, Building2, ExternalLink, SearchX, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -26,6 +26,7 @@ const QUOTE_REFRESH_MS = 30_000;
 export function StockView({ symbol }: { symbol: string }) {
   const t = useTranslations("stock");
   const tp = useTranslations("paper");
+  const ta = useTranslations("assistant");
   const { data: me } = useMe();
   const detail = useQuery({ queryKey: ["stock", symbol], queryFn: () => api<StockDetail>(`stocks/${seg(symbol)}`), staleTime: 10 * 60_000 });
 
@@ -50,6 +51,13 @@ export function StockView({ symbol }: { symbol: string }) {
         className="ml-4 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100"
       >
         {t("compareWith")}
+      </Link>
+      <Link
+        href={`/assistant?ask=${encodeURIComponent(ta("askAboutPrompt", { symbol }))}`}
+        className="ml-4 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100"
+      >
+        <Sparkles className="size-4" aria-hidden />
+        {ta("askAbout", { symbol })}
       </Link>
       <QuoteHeader symbol={symbol} detail={detail.data} detailError={detail.isError ? detail.error : null} onRetry={() => void detail.refetch()} />
       <ChartCard symbol={symbol} />

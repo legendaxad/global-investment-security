@@ -468,3 +468,26 @@ export interface PaperOrdersPage {
   next_cursor: number | null;
   notice: string;
 }
+
+// --- AI market assistant ------------------------------------------------------
+
+export interface AssistantStatus {
+  enabled: boolean;
+  daily_limit: number;
+  remaining_today: number;
+  max_message_chars: number;
+  disclaimer: string;
+}
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantReply {
+  reply: string;
+  tools_used: string[];
+  remaining_today: number;
+  stopped: "done" | "refused" | "too_long" | "tool_limit";
+  disclaimer: string;
+}
