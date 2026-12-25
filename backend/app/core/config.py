@@ -248,6 +248,11 @@ class Settings(BaseSettings):
     AI_MAX_MESSAGE_CHARS: int = 2000
     AI_MAX_HISTORY_MESSAGES: int = 20  # earlier turns sent back with each question
 
+    # --- Community (profiles, stock discussions, follows) ---
+    COMMUNITY_POSTS_PER_MINUTE: int = 5  # posts and comments, per user
+    COMMUNITY_POSTS_PER_DAY: int = 100
+    COMMUNITY_MAX_FOLLOWING: int = 500
+
     @property
     def assistant_enabled(self) -> bool:
         """Whether the AI assistant can answer (a Claude API key is configured)."""

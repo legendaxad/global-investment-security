@@ -1,6 +1,13 @@
 """All ORM models, imported here so Alembic sees every table."""
 
 from app.models.base import Base
+from app.models.community import (
+    CommunityFollow,
+    CommunityPost,
+    CommunityProfile,
+    CommunityReport,
+    ReportReason,
+)
 from app.models.features import (
     Alert,
     AlertCondition,
@@ -46,6 +53,10 @@ __all__ = [
     "AuditLog",
     "Base",
     "CandleInterval",
+    "CommunityFollow",
+    "CommunityPost",
+    "CommunityProfile",
+    "CommunityReport",
     "Exchange",
     "InviteCode",
     "Language",
@@ -63,6 +74,7 @@ __all__ = [
     "NotificationStatus",
     "PriceCandle",
     "RecoveryCode",
+    "ReportReason",
     "Session",
     "Stock",
     "User",

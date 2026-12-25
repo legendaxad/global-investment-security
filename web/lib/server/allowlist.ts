@@ -9,6 +9,9 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 const SEG = "[A-Za-z0-9][A-Za-z0-9._-]{0,63}"; // ids and symbols (BRK.B, uuids, ints)
 
+const NICK = "[A-Za-z0-9_-]{3,20}"; // community nicknames
+const POST = "[0-9]{1,19}";
+
 const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
   [
     ["GET", "users/me"],
@@ -54,6 +57,20 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     // AI market assistant (explains and analyses; never predicts prices or says buy/sell).
     ["GET", "assistant/status"],
     ["POST", "assistant/chat"],
+    // Community: opt-in profiles, stock discussions, follows, reports.
+    ["GET", "community/me"],
+    ["PUT", "community/me"],
+    ["GET", "community/feed"],
+    ["GET", `community/users/${NICK}`],
+    ["GET", `community/users/${NICK}/posts`],
+    ["PUT", `community/users/${NICK}/follow`],
+    ["DELETE", `community/users/${NICK}/follow`],
+    ["GET", `community/stocks/${SEG}/posts`],
+    ["POST", `community/stocks/${SEG}/posts`],
+    ["GET", `community/posts/${POST}/comments`],
+    ["POST", `community/posts/${POST}/comments`],
+    ["DELETE", `community/posts/${POST}`],
+    ["POST", `community/posts/${POST}/report`],
     ["POST", "auth/2fa/setup"],
     ["POST", "auth/2fa/verify"],
     ["POST", "auth/2fa/disable"],
@@ -73,6 +90,8 @@ const RULES: ReadonlyArray<readonly [Method, RegExp]> = (
     ["POST", `admin/requests/${SEG}/reject`],
     ["GET", "admin/users"],
     ["POST", `admin/users/${SEG}/(disable|enable|revoke-sessions)`],
+    ["GET", "admin/reports"],
+    ["POST", `admin/reports/${POST}/(remove|dismiss)`],
     ["GET", "admin/audit"],
   ] as const
 ).map(([method, pattern]) => [method, new RegExp(`^${pattern}$`)] as const);

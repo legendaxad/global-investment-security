@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { AddToWatchlist } from "@/components/add-to-watchlist";
 import { AlertForm } from "@/components/alert-form";
+import { StockDiscussion } from "@/components/community";
 import { StockDividends } from "@/components/dividends";
 import { StockEarnings } from "@/components/earnings";
 import { NewsCard } from "@/components/market-pulse";
@@ -86,6 +87,7 @@ export function StockView({ symbol }: { symbol: string }) {
           <PaperTicket symbol={symbol} />
         </Card>
       )}
+      <StockDiscussion symbol={symbol} />
       <p className="text-xs text-slate-500 dark:text-slate-400">{t("watchOnlyNote")}</p>
     </div>
   );

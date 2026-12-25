@@ -55,6 +55,13 @@ export const ERROR_CODES = [
   "assistant_busy",
   "assistant_unavailable",
   "assistant_timeout",
+  "community_profile_required",
+  "profile_not_found",
+  "post_not_found",
+  "post_rate_limited",
+  "cannot_follow_self",
+  "follow_limit",
+  "cannot_report_self",
 ] as const;
 
 // Codes that aren't valid message keys as they are.

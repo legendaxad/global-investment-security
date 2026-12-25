@@ -68,6 +68,19 @@ export interface AdminUsersPage {
   limit: number;
 }
 
+/** A community post with open reports. */
+export interface ReportedPost {
+  id: number;
+  parent_id: number | null;
+  symbol: string;
+  body: string;
+  created_at: string;
+  nickname: string | null;
+  author_email: string;
+  reports: number;
+  reasons: Record<string, number>;
+}
+
 export interface AuditItem {
   id: number;
   event: string;

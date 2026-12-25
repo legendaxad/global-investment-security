@@ -51,16 +51,16 @@ describe("AppNav", () => {
   it("groups pages under Markets and My portfolio, opened one at a time", () => {
     renderNav({ paper_trading: true });
     const links = () => within(main()).queryAllByRole("link").map((a) => a.textContent);
-    expect(links()).toEqual(["Search", "AI assistant"]);
+    expect(links()).toEqual(["Search", "AI assistant", "Community"]);
 
     fireEvent.click(within(main()).getByRole("button", { name: /Markets/ }));
-    expect(links()).toEqual(["Search", "AI assistant", "Compare", "Dividends", "Leaderboard"]);
+    expect(links()).toEqual(["Search", "AI assistant", "Community", "Compare", "Dividends", "Leaderboard"]);
 
     fireEvent.click(within(main()).getByRole("button", { name: /My portfolio/ }));
-    expect(links()).toEqual(["Search", "AI assistant", "Paper trading", "Watchlists", "Alerts"]);
+    expect(links()).toEqual(["Search", "AI assistant", "Community", "Paper trading", "Watchlists", "Alerts"]);
 
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(links()).toEqual(["Search", "AI assistant"]);
+    expect(links()).toEqual(["Search", "AI assistant", "Community"]);
   });
 
   it("hides the simulator pages when paper trading is off", () => {

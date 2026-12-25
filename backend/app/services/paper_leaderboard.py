@@ -7,6 +7,7 @@ no cached price counts at its average cost. The ranking is cached in Redis for a
 
 import json
 import re
+import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.errors import AppError
 from app.models.base import as_utc, utcnow
+from app.models.community import CommunityProfile
 from app.models.market import Stock
 from app.models.paper import PaperPortfolio, PaperPortfolioStatus, PaperPosition
 from app.models.user import User
@@ -50,15 +52,22 @@ def validate_nickname(raw: str) -> str:
     return nickname
 
 
+async def nickname_in_use(db: AsyncSession, nickname: str, user_id: uuid.UUID) -> bool:
+    """Taken by someone else, here or in the community: nobody can pose as another player."""
+    name = nickname.lower()
+    ranked = select(User.id).where(func.lower(User.leaderboard_nickname) == name, User.id != user_id)
+    profile = select(CommunityProfile.user_id).where(
+        func.lower(CommunityProfile.nickname) == name, CommunityProfile.user_id != user_id
+    )
+    return await db.scalar(ranked.union_all(profile).limit(1)) is not None
+
+
 async def set_nickname(db: AsyncSession, redis: Redis, user: User, nickname: str | None) -> User:
     """Join (or rename) with a nickname, or leave with None. Unique ignoring case."""
     ensure_enabled(user)
     if nickname is not None:
         nickname = validate_nickname(nickname)
-        taken = await db.scalar(
-            select(User.id).where(func.lower(User.leaderboard_nickname) == nickname.lower(), User.id != user.id)
-        )
-        if taken is not None:
+        if await nickname_in_use(db, nickname, user.id):
             raise AppError(409, "That nickname is taken", code="nickname_taken")
     user.leaderboard_nickname = nickname
     try:

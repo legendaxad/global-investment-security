@@ -80,6 +80,9 @@ class AuditEvent(enum.StrEnum):
     # v1.2.0
     paper_reset = "paper_reset"
     forgot_password_requested = "forgot_password_requested"
+    # v1.6.0
+    community_post_removed = "community_post_removed"
+    community_report_dismissed = "community_report_dismissed"
 
 
 class UserRole(enum.StrEnum):

@@ -491,3 +491,47 @@ export interface AssistantReply {
   stopped: "done" | "refused" | "too_long" | "tool_limit";
   disclaimer: string;
 }
+
+// --- Community ----------------------------------------------------------------
+
+export interface MyCommunityProfile {
+  /** null until a profile is set up. */
+  nickname: string | null;
+  bio: string | null;
+  is_public: boolean;
+  show_performance: boolean;
+  show_rank: boolean;
+  watchlists: { id: string; name: string; is_public: boolean }[];
+  suggested_nickname: string | null;
+}
+
+export interface CommunityProfile {
+  nickname: string;
+  bio: string | null;
+  joined: string;
+  followers: number;
+  following: number;
+  is_me: boolean;
+  is_public: boolean;
+  followed_by_me: boolean;
+  /** null: not shared. */
+  performance: { return_pct: number; positions: number; since: string } | null;
+  rank: number | null;
+  watchlists: { name: string; symbols: string[] }[];
+}
+
+export interface CommunityPost {
+  id: number;
+  parent_id: number | null;
+  symbol: string;
+  body: string;
+  created_at: string;
+  author: { nickname: string; is_public: boolean };
+  mine: boolean;
+  comments: number;
+}
+
+export interface CommunityPostsPage {
+  items: CommunityPost[];
+  next_cursor: number | null;
+}

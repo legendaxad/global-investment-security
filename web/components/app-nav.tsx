@@ -20,6 +20,7 @@ import {
   Siren,
   Sparkles,
   UserRound,
+  UsersRound,
   Trophy,
   X,
   type LucideIcon,
@@ -40,6 +41,7 @@ import { cx } from "./ui";
 type NavKey =
   | "search"
   | "assistant"
+  | "community"
   | "paper"
   | "leaderboard"
   | "watchlists"
@@ -56,6 +58,7 @@ type NavItem = { href: string; key: NavKey; Icon: LucideIcon; exact?: boolean; p
 // The Dashboard has no link of its own: the GIS logo at the start of the bar goes there.
 const SEARCH: NavItem = { href: "/search", key: "search", Icon: Search };
 const ASSISTANT: NavItem = { href: "/assistant", key: "assistant", Icon: Sparkles };
+const COMMUNITY: NavItem = { href: "/community", key: "community", Icon: UsersRound };
 // The rest share two dropdowns, so the bar stays short in every language.
 const MARKETS: NavItem[] = [
   { href: "/compare", key: "compare", Icon: ChartLine },
@@ -248,6 +251,7 @@ export function AppNav() {
           <ul className="flex items-center gap-1">
             {renderLink(SEARCH)}
             {renderLink(ASSISTANT)}
+            {renderLink(COMMUNITY)}
             {dropdown("markets", t("markets"), ChartCandlestick, markets)}
             {dropdown("portfolio", t("portfolio"), BriefcaseBusiness, portfolio)}
           </ul>
@@ -321,6 +325,7 @@ export function AppNav() {
           <ul className="flex flex-col gap-1">
             {renderLink(SEARCH, true)}
             {renderLink(ASSISTANT, true)}
+            {renderLink(COMMUNITY, true)}
           </ul>
           {(
             [
