@@ -16,6 +16,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    false,
     func,
     text,
     true,
@@ -62,6 +63,8 @@ class Watchlist(CreatedAtMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Shown on the owner's community profile, if that is public too.
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
 
 
 class WatchlistItem(Base):

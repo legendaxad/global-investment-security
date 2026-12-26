@@ -34,6 +34,7 @@ test("search apple → AAPL → chart → add to watchlist → listed on /watchl
   await card.getByRole("button", { name: "Add" }).click(); // twice -> translated conflict error
   await expect(card.getByText("This stock is already in that watchlist.")).toBeVisible();
 
+  await page.getByRole("button", { name: "My portfolio" }).click();
   await page.getByRole("link", { name: "Watchlists" }).first().click();
   const list = page.getByTestId("watchlists");
   await expect(list).toContainText("My Watchlist");

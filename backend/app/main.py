@@ -21,6 +21,7 @@ from app.providers.errors import (
     SymbolNotFound,
 )
 from app.providers.http import close_http_clients
+from app.services.assistant import close_client as close_assistant_client
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if heartbeat is not None:
         heartbeat.cancel()
     await close_http_clients()
+    await close_assistant_client()
 
 
 def create_app() -> FastAPI:

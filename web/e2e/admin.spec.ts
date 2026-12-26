@@ -58,6 +58,7 @@ test("superadmin: CLI promote → 2FA → /admin unlock → invite → used by a
   // Now /admin exists for this account, behind the admin password + a fresh code.
   await page.goto("/dashboard");
   await page.reload(); // the nav reads the role again
+  await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("link", { name: "Admin" }).first().click();
   await expect(page).toHaveURL(/\/admin$/);
   await page.getByLabel("Admin password").fill(PASSWORD); // the login password is not the admin password

@@ -263,8 +263,13 @@ alembic downgrade -1
 | GET    | `/api/v1/dividends/portfolio`                                          | Paper holdings: annual income, yield on price and on cost, next ex/pay dates, totals; `pending` = holdings without data yet |
 | GET    | `/api/v1/dividends/upcoming?days=30`                                   | Declared ex/pay dates (1–90 days) for held and watched stocks, soonest first |
 | GET    | `/api/v1/dividends/{symbol}`                                           | Five years of dividends plus stats; `summary.pays_dividend: false` when none |
+| POST   | `/api/v1/assistant/chat`                                               | AI market assistant (needs `ANTHROPIC_API_KEY`); `GET /assistant/status` says if it is on and what is left today |
+| GET, PUT | `/api/v1/community/me`                                               | Your community nickname and what your public profile shows (all off by default) |
+| GET    | `/api/v1/community/users/{nickname}`                                   | A public profile (404 when private); also `/posts`, and PUT/DELETE `/follow` |
+| GET, POST | `/api/v1/community/stocks/{symbol}/posts`                           | The discussion on a stock; comments: `/community/posts/{id}/comments`       |
+| GET    | `/api/v1/community/feed?scope=following\|everyone`                     | Newest posts                                                                |
 | POST   | `/api/v1/access-requests`                                              | Public "request access" form: always 202 `{"status": "received"}`; 3/hour per IP; `captcha_token` when Turnstile is on |
-| *      | `/api/v1/admin/*`                                                      | Superadmin only (session, status, invites, requests, users, audit); a plain 404 for everyone else. Not in the OpenAPI schema. See docs/SECURITY.md "Superadmin" |
+| *      | `/api/v1/admin/*`                                                      | Superadmin only (session, status, invites, requests, users, community reports, audit); a plain 404 for everyone else. Not in the OpenAPI schema. See docs/SECURITY.md "Superadmin" |
 
 Market endpoints need a logged-in user, allow 120 requests/min per user, and every response
 includes a `disclaimer`. Unknown symbol: 404. Provider busy or down with no cached copy: 503

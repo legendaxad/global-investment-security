@@ -2,8 +2,8 @@
 
 Deleting keeps the users row (so audit logs keep a valid user_id) but removes everything
 personal: email and name are replaced, the password and 2FA secret become unusable,
-sessions are revoked, Telegram is unlinked, and watchlists, alerts, notifications and
-recovery codes are deleted. The email can then be used to register again.
+sessions are revoked, Telegram is unlinked, and watchlists, alerts, notifications, recovery
+codes and everything in the community (profile, posts, follows) are deleted. The email can then be used to register again.
 """
 
 import logging
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import hash_password, verify_password
+from app.models.community import CommunityFollow, CommunityPost, CommunityProfile, CommunityReport
 from app.models.features import Alert, Notification, Watchlist
 from app.models.paper import PaperPortfolio
 from app.models.user import AuditEvent, AuditLog, PasswordResetToken, RecoveryCode, Session, User
@@ -58,6 +59,12 @@ async def delete_account(
     await db.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user_id))
     # Paper trading: orders, positions and the cash ledger cascade with their portfolio.
     await db.execute(delete(PaperPortfolio).where(PaperPortfolio.user_id == user_id))
+    # Community: comments and reports on the user's posts cascade with the posts.
+    await db.execute(delete(CommunityReport).where(CommunityReport.user_id == user_id))
+    await db.execute(delete(CommunityPost).where(CommunityPost.user_id == user_id))
+    await db.execute(delete(CommunityFollow).where(
+        (CommunityFollow.follower_id == user_id) | (CommunityFollow.followee_id == user_id)))
+    await db.execute(delete(CommunityProfile).where(CommunityProfile.user_id == user_id))
     await db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user_id))
 
     user.email = deleted_email(user)

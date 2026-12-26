@@ -29,7 +29,7 @@ describe("page gate (proxy.ts)", () => {
     expect(res.headers.get("location")).toBe("http://site.test/login?next=%2Fstocks%2FAAPL%3Ftab%3D1");
   });
 
-  it.each(["/dashboard", "/search", "/watchlists/abc", "/alerts", "/notifications", "/settings"])("protects %s", (path) => {
+  it.each(["/dashboard", "/search", "/watchlists/abc", "/alerts", "/notifications", "/settings", "/dividends"])("protects %s", (path) => {
     expect(page(path).headers.get("location")).toContain("/login?next=");
   });
 

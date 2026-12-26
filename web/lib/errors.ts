@@ -49,6 +49,19 @@ export const ERROR_CODES = [
   "paper_order_not_found",
   "paper_order_not_pending",
   "paper_reset_limit",
+  "assistant_disabled",
+  "assistant_rate_limited",
+  "assistant_daily_limit",
+  "assistant_busy",
+  "assistant_unavailable",
+  "assistant_timeout",
+  "community_profile_required",
+  "profile_not_found",
+  "post_not_found",
+  "post_rate_limited",
+  "cannot_follow_self",
+  "follow_limit",
+  "cannot_report_self",
 ] as const;
 
 // Codes that aren't valid message keys as they are.

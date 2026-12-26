@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 
 from app.api.admin_deps import AdminSession, SuperAdmin, superadmin_auth
 from app.api.deps import Client, DbSession, RedisClient
@@ -34,7 +34,8 @@ from app.schemas.admin import (
     SessionsRevoked,
     StatusResponse,
 )
-from app.services import admin_auth, admin_ops, admin_status
+from app.schemas.community import ReportedPost, ReportsResponse
+from app.services import admin_auth, admin_ops, admin_status, community
 
 router = APIRouter(
     prefix="/admin", tags=["admin"], dependencies=[Depends(superadmin_auth)], include_in_schema=False
@@ -163,6 +164,25 @@ async def enable_user(user_id: uuid.UUID, auth: AdminSession, db: DbSession, cli
 @router.post("/users/{user_id}/revoke-sessions", response_model=SessionsRevoked)
 async def revoke_sessions(user_id: uuid.UUID, auth: AdminSession, db: DbSession, client: Client) -> SessionsRevoked:
     return SessionsRevoked(revoked=await admin_ops.revoke_user_sessions(db, auth.user, client, user_id))
+
+
+# --- community reports -----------------------------------------------------------------------
+
+
+@router.get("/reports", response_model=ReportsResponse)
+async def list_reports(_: AdminSession, db: DbSession) -> ReportsResponse:
+    """Community posts with open reports, the most reported first."""
+    return ReportsResponse(items=[ReportedPost.model_validate(p) for p in await community.reported_posts(db)])
+
+
+@router.post("/reports/{post_id}/{action}", status_code=status.HTTP_204_NO_CONTENT)
+async def resolve_report(
+    post_id: Annotated[int, Path(ge=1, le=2**63 - 1)], action: Literal["remove", "dismiss"],
+    auth: AdminSession, db: DbSession, client: Client,
+) -> Response:
+    """remove: hide the post from everyone. dismiss: leave it up and close its reports."""
+    await community.resolve_reports(db, auth.user, client, post_id, remove=action == "remove")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- audit log -------------------------------------------------------------------------------
