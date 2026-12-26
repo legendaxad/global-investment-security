@@ -507,6 +507,14 @@
       "s6": {
         "h": "Paper trading and password resets",
         "p": "If you use the simulator we store your virtual portfolio, orders, positions and cash history; an archived portfolio is kept until you delete your account. If you ask for a password reset, we record the request (time, IP address, browser name) and, only if your account has Telegram linked, send a one-time link to that Telegram chat. We never say whether an email has an account."
+      },
+      "s7": {
+        "h": "AI assistant",
+        "p": "If you use the AI assistant, your question, the recent messages in that chat and a random account id are sent to Anthropic, the company behind Claude. When needed for an answer, your virtual portfolio and your watchlists, including their names, are sent too. We don’t send your name, email or password, so please don’t type personal details into the chat. We don’t save chats on our server; your browser tab keeps them until you close it. Anthropic normally deletes this data within 30 days, but may keep it longer for safety or legal reasons."
+      },
+      "s8": {
+        "h": "Community",
+        "p": "If you join the community we store your nickname, bio, sharing settings, posts, comments, follows and reports. Logged-in members see your posts and comments with your nickname, never your name or email. Your profile, paper trading return, leaderboard rank and watchlists stay private until you choose to share them. You can delete your own posts and comments. If a post is reported, the administrator can see its author’s email and remove it; removed posts are hidden but kept as a record. Deleting your account deletes all of this."
       }
     },
     "termsTitle": "Terms of use",
