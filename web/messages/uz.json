@@ -507,6 +507,14 @@
       "s6": {
         "h": "Virtual savdo va parolni tiklash",
         "p": "Simulyatordan foydalansangiz, virtual portfelingiz, buyurtmalar, pozitsiyalar va pul tarixini saqlaymiz; arxivlangan portfel hisobingizni o‘chirguningizcha saqlanadi. Parolni tiklashni so‘rasangiz, so‘rovni (vaqt, IP manzil, brauzer nomi) qayd etamiz va faqat hisobingizga Telegram ulangan bo‘lsa, o‘sha Telegram chatiga bir martalik havola yuboramiz. Biz hech qachon email uchun hisob bor-yo‘qligini aytmaymiz."
+      },
+      "s7": {
+        "h": "AI yordamchi",
+        "p": "AI yordamchidan foydalansangiz, savolingiz, shu suhbatdagi so‘nggi xabarlar va tasodifiy hisob ID raqami Claude’ni yaratgan Anthropic kompaniyasiga yuboriladi. Javob uchun kerak bo‘lsa, virtual portfelingiz va kuzatuv ro‘yxatlaringiz ham nomlari bilan yuboriladi. Ismingiz, emailingiz va parolingizni yubormaymiz, shuning uchun suhbatga shaxsiy ma’lumotlarni yozmang. Suhbatlar serverimizda saqlanmaydi; brauzer tabi yopilguncha o‘sha yerda turadi. Anthropic bu ma’lumotlarni odatda 30 kun ichida o‘chiradi, lekin xavfsizlik yoki qonuniy sabablarga ko‘ra uzoqroq saqlashi mumkin."
+      },
+      "s8": {
+        "h": "Hamjamiyat",
+        "p": "Hamjamiyatda qatnashsangiz, taxallusingiz, o‘zingiz haqingizdagi matn, ko‘rinish sozlamalari, postlar, izohlar, obunalar va shikoyatlarni saqlaymiz. Hisobiga kirgan a’zolar post va izohlaringizni taxallusingiz bilan ko‘radi, ismingiz yoki emailingizni emas. Profilingiz, virtual savdo daromadi, reytingdagi o‘rningiz va kuzatuv ro‘yxatlaringiz o‘zingiz ochmaguningizcha yopiq turadi. O‘z post va izohlaringizni o‘chirishingiz mumkin. Post ustidan shikoyat tushsa, administrator muallifning emailini ko‘radi va postni olib tashlashi mumkin; olib tashlangan postlar yashiriladi, lekin qayd sifatida saqlanadi. Hisobingizni o‘chirsangiz, bularning barchasi o‘chiriladi."
       }
     },
     "termsTitle": "Foydalanish shartlari",
