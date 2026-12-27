@@ -83,8 +83,8 @@
   },
   "landing": {
     "eyebrow": "관찰하고, 분석하고, 연습하세요. 실제 거래는 절대 없습니다.",
-    "title": "미국 시장을 차분하고 안전하게 지켜보세요",
-    "subtitle": "NASDAQ과 NYSE 주식을 검색하고, 차트와 주요 지표를 살펴보고, 관심 목록을 관리하며 Telegram으로 가격 알림을 받으세요. English, O‘zbekcha, 한국어, Русский를 지원합니다.",
+    "title": "시장 인텔리전스의 미래",
+    "subtitle": "발견하고, 분석하고, 시뮬레이션하세요. 다음 세대를 위한 지능형 금융 도구로 시장을 깊이 이해하세요.",
     "ctaRegister": "무료 계정 만들기",
     "ctaLogin": "로그인",
     "ctaDashboard": "대시보드 열기",
@@ -261,7 +261,10 @@
     "noWatchlistAction": "종목을 검색해 관심 목록에 추가하세요.",
     "emptyWatchlist": "관심 목록이 비어 있습니다.",
     "latestNotifications": "최근 알림",
-    "noNotifications": "아직 알림이 없습니다. 가격 알림을 만들어 보세요."
+    "noNotifications": "아직 알림이 없습니다. 가격 알림을 만들어 보세요.",
+    "movers": "오늘의 주요 변동",
+    "openPaper": "열기",
+    "quickSearch": "종목 찾기"
   },
   "search": {
     "title": "종목 검색",
@@ -316,7 +319,8 @@
     "sma20Hint": "최근 20거래일 종가 평균",
     "sma50Hint": "최근 50거래일 종가 평균",
     "rsiHint": "아래 패널의 상대강도지수(0–100). 70 이상은 과매수, 30 이하는 과매도로 보는 경우가 많습니다.",
-    "compareWith": "S&P 500과 비교"
+    "compareWith": "S&P 500과 비교",
+    "actions": "내 작업"
   },
   "watchlists": {
     "title": "관심 목록",
@@ -548,7 +552,8 @@
         "h": "모의 투자 시뮬레이터",
         "p": "가상 현금과 모의 포지션은 가치가 없으며 입금, 출금, 교환하거나 상으로 받을 수 없습니다. 모의 체결은 지연된 가격에 수수료와 슬리피지를 더해 계산되며 실제 시장의 체결과 다릅니다. 모의 결과는 실제 결과를 예측하지 않습니다. 시뮬레이터는 언제든지 제한, 초기화 또는 변경될 수 있습니다."
       }
-    }
+    },
+    "contents": "이 페이지의 내용"
   },
   "access": {
     "title": "이용 신청",
@@ -1014,7 +1019,11 @@
       "get_my_upcoming_earnings": "다가오는 실적 발표"
     },
     "askAbout": "{symbol}에 대해 AI에게 묻기",
-    "askAboutPrompt": "{symbol} 개요를 알려 주세요: 최근 추세, 밸류에이션, 뉴스와 주요 위험 요인."
+    "askAboutPrompt": "{symbol} 개요를 알려 주세요: 최근 추세, 밸류에이션, 뉴스와 주요 위험 요인.",
+    "ready": "준비됨",
+    "working": "확인 중",
+    "offline": "사용할 수 없음",
+    "canCheck": "조회할 수 있는 정보"
   },
   "community": {
     "title": "커뮤니티",
@@ -1075,5 +1084,45 @@
     "noUserPosts": "아직 글이 없습니다.",
     "profileNotFound": "프로필을 찾을 수 없습니다",
     "profileNotFoundText": "존재하지 않거나 비공개 프로필입니다."
+  },
+  "home": {
+    "marketTitle": "한눈에 보는 시장",
+    "marketText": "미국 대표 지수를 따라가는 세 가지 펀드입니다.",
+    "marketLocked": "로그인하면 지연 시세가 여기에 표시됩니다.",
+    "capTitle": "종목을 지켜보는 데 필요한 모든 것",
+    "capCharts": "거래량, 이동평균, RSI가 포함된 최대 2년의 일봉 차트.",
+    "capWatchlists": "관심 있는 종목을 한곳에 모아 최신 지연 시세와 함께 확인하세요.",
+    "capDividends": "연간 배당 수입, 수익률, 다음 배당락일과 지급일을 확인하세요.",
+    "capCompare": "여러 종목을 하나의 퍼센트 축에 놓고 어느 쪽이 더 움직였는지 보세요.",
+    "capCommunity": "종목별 토론을 읽고 참여하세요. 프로필은 직접 공개하기 전까지 비공개입니다.",
+    "chartTitle": "차트를 직접 사용해 보세요",
+    "chartText": "모든 종목 페이지에서 쓰는 것과 같은 차트입니다. 기간을 바꾸고, 지표를 켜고, 캔들을 따라 움직여 보세요.",
+    "chartSample": "데모용으로 만든 예시 데이터입니다. 실제 종목이 아닙니다.",
+    "chartSymbol": "예시",
+    "simTitle": "가상 머니로 연습하세요",
+    "simText": "미국 주식에 모의 주문을 넣고 포트폴리오의 흐름을 지켜보세요. 수수료와 슬리피지가 포함되어 결과가 현실에 가깝습니다.",
+    "simCash": "가상 시작 자금",
+    "simDelay": "주문부터 체결까지",
+    "simDelayValue": "15분",
+    "simFee": "주문당 수수료",
+    "simReal": "실제 돈",
+    "aiTitle": "미국 주식, 무엇이든 물어보세요",
+    "secIntro": "페이지의 스크립트는 로그인 토큰을 절대 읽을 수 없으며, 모든 요청은 같은 세 단계를 거칩니다.",
+    "nodeBrowser": "내 브라우저",
+    "nodeBrowserText": "스크립트가 읽을 수 없는 httpOnly 쿠키만 보관합니다.",
+    "nodeServer": "GIS 웹사이트",
+    "nodeServerText": "세션, 요청의 출처, 허용된 요청인지를 확인합니다.",
+    "nodeData": "내 계정과 시장 데이터",
+    "nodeDataText": "응답하기 전에 본인인지 한 번 더 확인합니다.",
+    "finalTitle": "선명한 시야로 시작하세요",
+    "finalText": "계정은 무료이며, 여기의 돈은 모두 가상입니다."
+  },
+  "fx": {
+    "pause": "애니메이션 일시정지",
+    "play": "애니메이션 재생"
+  },
+  "footer": {
+    "explore": "둘러보기",
+    "legal": "법적 고지"
   }
 }

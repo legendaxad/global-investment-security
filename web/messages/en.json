@@ -83,8 +83,8 @@
   },
   "landing": {
     "eyebrow": "Watch, analyse and practise. Never real trading.",
-    "title": "Follow the US market calmly and securely",
-    "subtitle": "Search NASDAQ and NYSE stocks, study charts and key metrics, keep watchlists and get price alerts on Telegram, in English, O‘zbekcha, 한국어 and Русский.",
+    "title": "The future of market intelligence",
+    "subtitle": "Discover. Analyze. Simulate. Master the market with intelligent financial tools built for the next generation.",
     "ctaRegister": "Create a free account",
     "ctaLogin": "Log in",
     "ctaDashboard": "Open your dashboard",
@@ -261,7 +261,10 @@
     "noWatchlistAction": "Search for a stock and add it to a watchlist.",
     "emptyWatchlist": "This watchlist is empty.",
     "latestNotifications": "Latest notifications",
-    "noNotifications": "No notifications yet. Create an alert to get one."
+    "noNotifications": "No notifications yet. Create an alert to get one.",
+    "movers": "Today’s biggest moves",
+    "openPaper": "Open",
+    "quickSearch": "Find a stock"
   },
   "search": {
     "title": "Search stocks",
@@ -316,7 +319,8 @@
     "sma20Hint": "Average closing price of the last 20 trading days",
     "sma50Hint": "Average closing price of the last 50 trading days",
     "rsiHint": "Relative Strength Index (0–100) in a panel below. Above 70 is often called overbought, below 30 oversold.",
-    "compareWith": "Compare with S&P 500"
+    "compareWith": "Compare with S&P 500",
+    "actions": "Your actions"
   },
   "watchlists": {
     "title": "Watchlists",
@@ -548,7 +552,8 @@
         "h": "Paper-trading simulator",
         "p": "Virtual cash and simulated positions have no value and cannot be deposited, withdrawn, exchanged or won. Simulated fills use delayed prices plus a fee and slippage, and differ from how a real market would fill. Simulated results do not predict real results. We may limit, reset or change the simulator at any time."
       }
-    }
+    },
+    "contents": "On this page"
   },
   "access": {
     "title": "Request access",
@@ -1014,7 +1019,11 @@
       "get_my_upcoming_earnings": "your upcoming earnings"
     },
     "askAbout": "Ask AI about {symbol}",
-    "askAboutPrompt": "Give me an overview of {symbol}: recent trend, valuation, news and the main risks."
+    "askAboutPrompt": "Give me an overview of {symbol}: recent trend, valuation, news and the main risks.",
+    "ready": "Ready",
+    "working": "Working",
+    "offline": "Not available",
+    "canCheck": "What it can look up"
   },
   "community": {
     "title": "Community",
@@ -1075,5 +1084,45 @@
     "noUserPosts": "No posts yet.",
     "profileNotFound": "Profile not found",
     "profileNotFoundText": "It doesn’t exist, or its owner keeps it private."
+  },
+  "home": {
+    "marketTitle": "The market at a glance",
+    "marketText": "Three funds that follow the biggest US indices.",
+    "marketLocked": "Delayed prices appear here after you log in.",
+    "capTitle": "Everything you need to follow a stock",
+    "capCharts": "Daily candles for up to two years, with volume, moving averages and RSI.",
+    "capWatchlists": "Keep the stocks you follow together, each with its latest delayed price.",
+    "capDividends": "See yearly income, yields and the next ex-dividend and pay dates.",
+    "capCompare": "Put several stocks on one percentage scale and see which moved more.",
+    "capCommunity": "Read and join the discussion on each stock. Your profile is private until you open it.",
+    "chartTitle": "Try the chart",
+    "chartText": "It is the same chart you get on every stock page. Change the range, switch on an indicator, move along the candles.",
+    "chartSample": "Sample data made up for this demo. This is not a real stock.",
+    "chartSymbol": "SAMPLE",
+    "simTitle": "Practise with virtual money",
+    "simText": "Place simulated orders on US stocks and follow how your portfolio does. Fees and slippage are included, so the results stay honest.",
+    "simCash": "virtual starting cash",
+    "simDelay": "from order to fill",
+    "simDelayValue": "15 min",
+    "simFee": "fee on each order",
+    "simReal": "real money, ever",
+    "aiTitle": "Ask about any US stock",
+    "secIntro": "Scripts on the page can never read your login token, and every request passes the same three checks.",
+    "nodeBrowser": "Your browser",
+    "nodeBrowserText": "Holds only an httpOnly cookie that scripts can’t read.",
+    "nodeServer": "GIS website",
+    "nodeServerText": "Checks your session, where the request came from and what it may ask for.",
+    "nodeData": "Your account and market data",
+    "nodeDataText": "Confirms again that it is you before it answers.",
+    "finalTitle": "Start with a clear view",
+    "finalText": "The account is free, and the only money here is virtual."
+  },
+  "fx": {
+    "pause": "Pause animation",
+    "play": "Play animation"
+  },
+  "footer": {
+    "explore": "Explore",
+    "legal": "Legal"
   }
 }
