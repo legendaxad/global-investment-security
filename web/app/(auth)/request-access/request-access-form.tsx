@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Turnstile } from "@/components/turnstile";
-import { Button, Card, ErrorBox, Field, Input, Notice, Select, describedBy } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Input, Notice, Select, describedBy, inputClass } from "@/components/ui";
 import { request } from "@/lib/api";
 import { LOCALES, type Locale } from "@/lib/locales";
 import { accessRequestBody, accessRequestSchema } from "@/lib/schemas";
@@ -52,7 +52,7 @@ export function RequestAccessForm({ siteKey = null }: { siteKey?: string | null 
   if (sent) {
     return (
       <Card>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("sentTitle")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("sentTitle")}</h1>
         <div className="mt-4">
           <Notice kind="success">{t("sentText")}</Notice>
         </div>
@@ -67,7 +67,7 @@ export function RequestAccessForm({ siteKey = null }: { siteKey?: string | null 
 
   return (
     <Card>
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("title")}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("title")}</h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("subtitle")}</p>
       {error !== null && (
         <div className="mt-4">
@@ -87,7 +87,7 @@ export function RequestAccessForm({ siteKey = null }: { siteKey?: string | null 
             {...describedBy("ar-reason", errors.reason?.message, true)}
             rows={4}
             maxLength={500}
-            className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-brand-500 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 aria-[invalid=true]:border-red-500"
+            className={inputClass}
           />
         </Field>
         <Field id="ar-telegram" label={t("telegram")} hint={t("telegramHint")} error={errors.telegram_username?.message}>

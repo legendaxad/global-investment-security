@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { PostList, Tabs, useMyProfile } from "@/components/community";
-import { Card, PageTitle } from "@/components/ui";
+import { PostList, useMyProfile } from "@/components/community";
+import { buttonClass, Card, PageTitle, Tabs } from "@/components/ui";
 
 export function CommunityView() {
   const t = useTranslations("community");
@@ -18,7 +18,7 @@ export function CommunityView() {
         action={
           <Link
             href="/community/profile"
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            className={buttonClass("secondary", "sm")}
           >
             <UserRound className="size-4" aria-hidden />
             {me.data && me.data.nickname === null ? t("setUpProfile") : t("editProfile")}
@@ -45,7 +45,7 @@ export function CommunityView() {
           empty={scope === "following" ? t("emptyFollowing") : t("emptyEveryone")}
         />
       </Card>
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("disclaimer")}</p>
+      <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{t("disclaimer")}</p>
     </div>
   );
 }

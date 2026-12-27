@@ -5,7 +5,7 @@ import { Inbox } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
-import { Button, Card, EmptyState, ErrorBox, Field, Input, LoadingRows, PageTitle, cx } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorBox, Field, Input, LoadingRows, PageTitle, Tabs } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import type { AccessRequest, CreatedInvite } from "@/lib/admin";
 import { formatDateTime } from "@/lib/format";
@@ -21,21 +21,8 @@ export function RequestsView() {
   return (
     <>
       <PageTitle>{t("requestsTitle")}</PageTitle>
-      <div role="group" aria-label={t("filter")} className="mb-3 flex gap-1.5">
-        {(["pending", "all"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={show === s}
-            onClick={() => setShow(s)}
-            className={cx(
-              "min-h-9 rounded-full px-3 text-sm font-medium",
-              show === s ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-            )}
-          >
-            {s === "pending" ? t("request_pending") : t("filterAll")}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Tabs label={t("filter")} value={show} options={[["pending", t("request_pending")], ["all", t("filterAll")]]} onChange={setShow} />
       </div>
       {requests.isPending ? (
         <LoadingRows />
@@ -78,10 +65,10 @@ function RequestCard({ request }: { request: AccessRequest }) {
     <Card data-testid="request-card">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">{request.name}</h2>
-        <span className="text-xs text-slate-500">{formatDateTime(request.created_at, locale, timeZone)}</span>
+        <span className="text-xs text-slate-600 dark:text-slate-400">{formatDateTime(request.created_at, locale, timeZone)}</span>
       </div>
       <p className="break-all text-sm text-slate-700 dark:text-slate-300">{request.email}</p>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <p className="text-xs text-slate-600 dark:text-slate-400">
         {request.telegram_username ? `@${request.telegram_username} · ` : ""}
         {request.language.toUpperCase()}
       </p>

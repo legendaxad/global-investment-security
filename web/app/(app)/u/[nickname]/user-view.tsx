@@ -42,7 +42,7 @@ export function UserView({ nickname }: { nickname: string }) {
       <Card aria-labelledby="user-name">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 id="user-name" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{p.nickname}</h1>
+            <h1 id="user-name" className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">{p.nickname}</h1>
             {p.bio && <p className="mt-1 text-sm [overflow-wrap:anywhere]">{p.bio}</p>}
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               {t("followers", { count: p.followers })} · {t("followingCount", { count: p.following })} · {t("joined", { date: day(p.joined) })}
@@ -62,13 +62,13 @@ export function UserView({ nickname }: { nickname: string }) {
         {follow.isError && <div className="mt-3"><ErrorBox error={follow.error} /></div>}
         {p.is_me && !p.is_public && <div className="mt-3"><Notice>{t("onlyYou")}</Notice></div>}
         {(p.performance || p.rank !== null) && (
-          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-slate-100 pt-4 text-sm dark:border-slate-800">
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-(--panel-line) pt-4 text-sm">
             {p.performance && (
               <div>
-                <dt className="text-xs text-slate-500 dark:text-slate-400">{t("performance")}</dt>
+                <dt className="text-xs text-slate-600 dark:text-slate-400">{t("performance")}</dt>
                 <dd className="mt-0.5">
                   <PriceChange pct={p.performance.return_pct} showAbsolute={false} />
-                  <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="ml-2 text-xs text-slate-600 dark:text-slate-400">
                     {t("performanceSince", { date: day(p.performance.since), count: p.performance.positions })}
                   </span>
                 </dd>
@@ -76,7 +76,7 @@ export function UserView({ nickname }: { nickname: string }) {
             )}
             {p.rank !== null && (
               <div>
-                <dt className="text-xs text-slate-500 dark:text-slate-400">{t("rank")}</dt>
+                <dt className="text-xs text-slate-600 dark:text-slate-400">{t("rank")}</dt>
                 <dd className="mt-0.5 font-medium">
                   <Link href="/paper/leaderboard" className="hover:underline">#{p.rank}</Link>
                 </dd>
@@ -93,9 +93,9 @@ export function UserView({ nickname }: { nickname: string }) {
               <li key={i}>
                 <p className="mb-1.5 text-sm font-medium">{w.name}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {w.symbols.length === 0 && <span className="text-sm text-slate-500 dark:text-slate-400">{t("emptyList")}</span>}
+                  {w.symbols.length === 0 && <span className="text-sm text-slate-600 dark:text-slate-400">{t("emptyList")}</span>}
                   {w.symbols.map((s) => (
-                    <Link key={s} href={`/stocks/${seg(s)}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">
+                    <Link key={s} href={`/stocks/${seg(s)}`} className="chip px-2.5 py-1 text-xs font-semibold">
                       {s}
                     </Link>
                   ))}
@@ -109,7 +109,7 @@ export function UserView({ nickname }: { nickname: string }) {
         <CardTitle id="user-posts">{t("posts")}</CardTitle>
         <PostList id={["user", nickname.toLowerCase()]} path={`${path}/posts`} empty={t("noUserPosts")} />
       </Card>
-      <p className="text-xs text-slate-500 dark:text-slate-400">{t("disclaimer")}</p>
+      <p className="text-xs text-slate-600 dark:text-slate-400">{t("disclaimer")}</p>
     </div>
   );
 }

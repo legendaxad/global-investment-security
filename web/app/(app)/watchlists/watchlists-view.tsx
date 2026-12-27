@@ -19,7 +19,7 @@ export function WatchlistsView() {
   return (
     <>
       <PageTitle>{t("title")}</PageTitle>
-      <div className="space-y-5">
+      <div className="grid items-start gap-5 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <Card>
           <CreateWatchlist />
         </Card>
@@ -31,7 +31,7 @@ export function WatchlistsView() {
           ) : lists.data.items.length === 0 ? (
             <EmptyState icon={<List className="size-6" />} title={t("empty")} />
           ) : (
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800" data-testid="watchlists">
+            <ul className="divide-y divide-(--panel-line)" data-testid="watchlists">
               {lists.data.items.map((wl) => (
                 <WatchlistRow key={wl.id} wl={wl} />
               ))}
@@ -98,7 +98,7 @@ function WatchlistRow({ wl }: { wl: Watchlist }) {
   });
 
   return (
-    <li className="py-3">
+    <li className="row-link px-2 py-3">
       {editing ? (
         <form
           className="flex flex-wrap items-center gap-2"
@@ -121,10 +121,10 @@ function WatchlistRow({ wl }: { wl: Watchlist }) {
       ) : (
         <div className="flex items-center gap-2">
           <Link href={`/watchlists/${seg(wl.id)}`} className="group flex min-h-11 min-w-0 flex-1 items-center gap-3" aria-label={t("open", { name: wl.name })}>
-            <List className="size-5 shrink-0 text-slate-400" aria-hidden />
+            <List className="size-5 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium text-slate-900 group-hover:text-brand-700 dark:text-white">{wl.name}</span>
-              <span className="text-xs text-slate-500">{t("items", { count: wl.item_count })}</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">{t("items", { count: wl.item_count })}</span>
             </span>
             <ChevronRight className="size-4 text-slate-400" aria-hidden />
           </Link>
@@ -140,7 +140,7 @@ function WatchlistRow({ wl }: { wl: Watchlist }) {
               if (window.confirm(tc("confirmDelete", { name: wl.name }))) remove.mutate();
             }}
           >
-            <Trash2 className="size-4 text-red-600" aria-hidden />
+            <Trash2 className="size-4 text-red-600 dark:text-red-400" aria-hidden />
           </Button>
         </div>
       )}

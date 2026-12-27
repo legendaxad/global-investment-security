@@ -55,9 +55,9 @@ function ReportCard({ post }: { post: ReportedPost }) {
             {post.symbol}
           </Link>
         </span>
-        <span className="text-xs text-slate-500">{formatDateTime(post.created_at, locale, timeZone)}</span>
+        <span className="text-xs text-slate-600 dark:text-slate-400">{formatDateTime(post.created_at, locale, timeZone)}</span>
       </div>
-      <p className="break-all text-xs text-slate-500 dark:text-slate-400">{post.author_email}</p>
+      <p className="break-all text-xs text-slate-600 dark:text-slate-400">{post.author_email}</p>
       <p className="mt-2 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{post.body}</p>
       <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
         {t("reportCount", { count: post.reports })}:{" "}

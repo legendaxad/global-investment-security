@@ -11,6 +11,8 @@ import { meKey } from "@/lib/hooks";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/lib/locales";
 import type { User } from "@/lib/types";
 
+import { cx } from "./ui";
+
 /** Logged in: saves the language to the profile (the BFF updates the cookie). Logged out: cookie only. */
 export function LanguageSwitcher({ loggedIn }: { loggedIn: boolean }) {
   const t = useTranslations("nav");
@@ -35,7 +37,7 @@ export function LanguageSwitcher({ loggedIn }: { loggedIn: boolean }) {
 
   return (
     <div className="flex items-center gap-1.5">
-      <Globe className="size-4 text-slate-500" aria-hidden />
+      <Globe className={cx("size-4 text-slate-600 dark:text-slate-400", pending && "animate-spin text-brand-500")} aria-hidden />
       <label htmlFor={id} className="sr-only">
         {t("language")}
       </label>
@@ -44,7 +46,7 @@ export function LanguageSwitcher({ loggedIn }: { loggedIn: boolean }) {
         value={locale}
         disabled={pending}
         onChange={(e) => void change(e.target.value as Locale)}
-        className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+        className="field min-h-9 px-2 text-sm transition-opacity disabled:opacity-60 dark:bg-slate-950"
       >
         {LOCALES.map((l) => (
           <option key={l} value={l} lang={l}>

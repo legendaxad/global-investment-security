@@ -92,7 +92,7 @@ export function MarketHeatmap({ className }: { className?: string }) {
           <HeatmapTiles items={q.data.items} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <HeatLegend />
-            <p className="text-xs text-slate-500 dark:text-slate-400">{tc("asOf", { time: formatDateTime(q.data.as_of, locale, timeZone) })}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{tc("asOf", { time: formatDateTime(q.data.as_of, locale, timeZone) })}</p>
           </div>
           <div className="mt-1 space-y-1">
             <StaleNote stale={q.data.stale} />
@@ -172,7 +172,7 @@ function HeatLegend() {
   );
 }
 
-export function TopMovers({ className }: { className?: string }) {
+export function TopMovers({ className, wide }: { className?: string; /** Gainers beside losers. */ wide?: boolean }) {
   const t = useTranslations("pulse");
   // Shares the heatmap request: same key, so it is fetched once for both cards.
   const q = useQuery({ queryKey: ["market", "heatmap"], queryFn: () => api<Heatmap>("market/heatmap"), refetchInterval: HEATMAP_REFRESH_MS });
@@ -185,7 +185,7 @@ export function TopMovers({ className }: { className?: string }) {
       ) : q.isError ? (
         <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <div className="space-y-4">
+        <div className={wide ? "grid gap-x-8 gap-y-4 md:grid-cols-2" : "space-y-4"}>
           <MoverList title={t("gainers")} items={q.data.gainers} testid="gainers" />
           <MoverList title={t("losers")} items={q.data.losers} testid="losers" />
         </div>
@@ -200,15 +200,15 @@ function MoverList({ title, items, testid }: { title: string; items: HeatmapItem
     <div>
       <h3 className="mb-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</h3>
       {items.length === 0 ? (
-        <p className="py-2 text-sm text-slate-500 dark:text-slate-400">{t("noMovers")}</p>
+        <p className="py-2 text-sm text-slate-600 dark:text-slate-400">{t("noMovers")}</p>
       ) : (
-        <ol className="divide-y divide-slate-100 dark:divide-slate-800" data-testid={testid}>
+        <ol className="divide-y divide-(--panel-line)" data-testid={testid}>
           {items.map((i) => (
             <li key={i.symbol}>
-              <Link href={`/stocks/${seg(i.symbol)}`} className="flex items-center gap-3 rounded-md px-1 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              <Link href={`/stocks/${seg(i.symbol)}`} className="flex items-center gap-3 row-link px-1 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-slate-900 dark:text-slate-100">{i.symbol}</span>
-                  <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{i.name}</span>
+                  <span className="block truncate text-xs text-slate-600 dark:text-slate-400">{i.name}</span>
                 </span>
                 <span className="text-right text-sm">
                   <Price value={i.quote?.price} className="block font-medium" />
@@ -240,12 +240,12 @@ export function NewsCard({ symbol, className, limit }: { symbol?: string; classN
         <EmptyState icon={<Newspaper className="size-6" />} title={t("noNews")} />
       ) : (
         <>
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="news-list">
+          <ul className="divide-y divide-(--panel-line)" data-testid="news-list">
             {q.data.items.slice(0, limit).map((n) => (
               <NewsRow key={n.id} n={n} />
             ))}
           </ul>
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("newsNote")}</p>
+          <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{t("newsNote")}</p>
         </>
       )}
     </Card>
@@ -281,7 +281,7 @@ function NewsRow({ n }: { n: NewsItem }) {
           <span className="sr-only"> ({t("opensInNewTab")})</span>
         </span>
         {n.summary && <span className="mt-1 line-clamp-2 block text-sm text-slate-600 dark:text-slate-400">{n.summary}</span>}
-        <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+        <span className="mt-1 block text-xs text-slate-600 dark:text-slate-400">
           {[n.source, formatRelative(n.published_at, locale, new Date(), timeZone)].filter(Boolean).join(" · ")}
         </span>
       </a>

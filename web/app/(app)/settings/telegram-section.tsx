@@ -30,7 +30,7 @@ export function AnnouncementsToggle({ user }: { user: User }) {
   });
   const checked = save.isPending ? Boolean(save.variables) : user.announcements_enabled !== false;
   return (
-    <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="space-y-2 border-t border-(--panel-line) pt-3">
       <p className="text-sm font-medium text-slate-900 dark:text-white">{t("announcementsTitle")}</p>
       <p className="text-sm text-slate-600 dark:text-slate-400">{t("announcementsText")}</p>
       <label className="flex items-center gap-2 text-sm">
@@ -44,7 +44,7 @@ export function AnnouncementsToggle({ user }: { user: User }) {
         />
         {t("announcementsOn")}
       </label>
-      {save.isSuccess && <p className="text-xs text-slate-500" role="status">{t("announcementsSaved")}</p>}
+      {save.isSuccess && <p className="text-xs text-slate-600 dark:text-slate-400" role="status">{t("announcementsSaved")}</p>}
       {save.isError && <ErrorBox error={save.error} />}
     </div>
   );
@@ -60,7 +60,7 @@ export function EarningsRemindersToggle({ user }: { user: User }) {
   });
   const checked = save.isPending ? Boolean(save.variables) : user.earnings_reminders !== false;
   return (
-    <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="space-y-2 border-t border-(--panel-line) pt-3">
       <p className="text-sm font-medium text-slate-900 dark:text-white">{t("earningsTitle")}</p>
       <p className="text-sm text-slate-600 dark:text-slate-400">{t("earningsText")}</p>
       <label className="flex items-center gap-2 text-sm">
@@ -74,7 +74,7 @@ export function EarningsRemindersToggle({ user }: { user: User }) {
         />
         {t("earningsOn")}
       </label>
-      {save.isSuccess && <p className="text-xs text-slate-500" role="status">{t("announcementsSaved")}</p>}
+      {save.isSuccess && <p className="text-xs text-slate-600 dark:text-slate-400" role="status">{t("announcementsSaved")}</p>}
       {save.isError && <ErrorBox error={save.error} />}
     </div>
   );
@@ -90,7 +90,7 @@ export function DividendRemindersToggle({ user }: { user: User }) {
   });
   const checked = save.isPending ? Boolean(save.variables) : user.dividend_reminders === true;
   return (
-    <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="space-y-2 border-t border-(--panel-line) pt-3">
       <p className="text-sm font-medium text-slate-900 dark:text-white">{t("dividendsTitle")}</p>
       <p className="text-sm text-slate-600 dark:text-slate-400">{t("dividendsText")}</p>
       <label className="flex items-center gap-2 text-sm">
@@ -104,7 +104,7 @@ export function DividendRemindersToggle({ user }: { user: User }) {
         />
         {t("dividendsOn")}
       </label>
-      {save.isSuccess && <p className="text-xs text-slate-500" role="status">{t("announcementsSaved")}</p>}
+      {save.isSuccess && <p className="text-xs text-slate-600 dark:text-slate-400" role="status">{t("announcementsSaved")}</p>}
       {save.isError && <ErrorBox error={save.error} />}
     </div>
   );
@@ -201,14 +201,14 @@ export function TelegramSection({ user }: { user: User }) {
           )}
           <div>
             <p className="text-sm text-slate-600 dark:text-slate-400">{t("sendCode")}</p>
-            <code data-testid="telegram-code" className="mt-1 inline-block rounded-md bg-slate-100 px-3 py-1.5 font-mono text-lg tracking-widest select-all dark:bg-slate-800">
+            <code data-testid="telegram-code" className="mt-1 inline-block cell px-3 py-1.5 font-mono text-lg tracking-widest select-all">
               /link {link.code.code}
             </code>
           </div>
           <p className="tabular text-sm text-slate-600 dark:text-slate-400" aria-live="off">
             {t("expiresIn", { time: mmss(secondsLeft) })}
           </p>
-          <p className="text-sm text-slate-500" role="status">
+          <p className="text-sm text-slate-600 dark:text-slate-400" role="status">
             {t("waiting")}
           </p>
         </div>

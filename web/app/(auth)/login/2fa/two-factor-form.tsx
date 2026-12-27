@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button, Card, ErrorBox, Field, Input, describedBy } from "@/components/ui";
+import { Button, Card, ErrorBox, Field, Input, describedBy, buttonClass, cx } from "@/components/ui";
 import { ApiError, request } from "@/lib/api";
 import { errorKey } from "@/lib/errors";
 import { loginCodeSchema } from "@/lib/schemas";
@@ -39,7 +39,7 @@ export function TwoFactorForm({ next }: { next: string }) {
 
   return (
     <Card>
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("twofaTitle")}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("twofaTitle")}</h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{recovery ? t("twofaRecoverySubtitle") : t("twofaSubtitle")}</p>
       {error !== null && (
         <div className="mt-4">
@@ -47,7 +47,7 @@ export function TwoFactorForm({ next }: { next: string }) {
         </div>
       )}
       {expired ? (
-        <Link href={`/login?next=${encodeURIComponent(next)}`} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 font-medium text-white">
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className={cx(buttonClass(), "mt-4")}>
           {t("startOver")}
         </Link>
       ) : (

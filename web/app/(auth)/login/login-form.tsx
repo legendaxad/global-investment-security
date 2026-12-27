@@ -50,7 +50,7 @@ export function LoginForm({
 
   return (
     <Card>
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("loginTitle")}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("loginTitle")}</h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("loginSubtitle")}</p>
       <div className="mt-4 space-y-3">
         {registered && <Notice kind="success">{t("registered")}</Notice>}

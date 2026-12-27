@@ -9,7 +9,7 @@ import { useState } from "react";
 import { OrdersTable, PnL, paperPortfolioKey } from "@/components/paper";
 import { PaperInsights } from "@/components/paper-insights";
 import { SimulationBanner } from "@/components/simulation-banner";
-import { Button, Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, PageTitle } from "@/components/ui";
+import { Button, buttonClass, Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, PageTitle, Stat } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { formatDateTime, formatPercent, formatPrice } from "@/lib/format";
 import { useTimeZone } from "@/lib/hooks";
@@ -31,12 +31,12 @@ export function PaperView() {
   const title = (
     <PageTitle
       action={
-        <span className="flex flex-wrap gap-4">
-          <Link href="/paper/leaderboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+        <span className="flex flex-wrap gap-2">
+          <Link href="/paper/leaderboard" className={buttonClass("secondary", "sm")}>
             <Trophy className="size-4" aria-hidden />
             {t("leaderboard")}
           </Link>
-          <Link href="/paper/orders" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+          <Link href="/paper/orders" className={buttonClass("secondary", "sm")}>
             <ListOrdered className="size-4" aria-hidden />
             {t("allOrders")}
           </Link>
@@ -66,26 +66,37 @@ export function PaperView() {
               ? t("marketOpen", { time: formatDateTime(p.market.closes_at, locale, timeZone) })
               : t("marketClosed", { time: formatDateTime(p.market.next_open, locale, timeZone) })}
           </p>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label={t("equity")} testId="paper-equity">
-              {formatPrice(p.equity, locale)}
-            </Stat>
-            <Stat label={t("cash")} testId="paper-cash">
-              {formatPrice(p.cash, locale)}
-            </Stat>
-            <Stat label={t("available")}>{formatPrice(p.available_cash, locale)}</Stat>
-            <Stat label={t("totalPnl")}>
-              <PnL value={p.total_pnl} pct={p.total_pnl_pct} />
-            </Stat>
-            <Stat label={t("reserved")}>{formatPrice(p.reserved_cash, locale)}</Stat>
-            <Stat label={t("positionsValue")}>{formatPrice(p.positions_value, locale)}</Stat>
-            <Stat label={t("realizedPnl")}>
-              <PnL value={p.realized_pnl} />
-            </Stat>
-            <Stat label={t("unrealizedPnl")}>
-              <PnL value={p.unrealized_pnl} />
-            </Stat>
-          </dl>
+          <Card aria-label={t("equity")}>
+            <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:items-center">
+              <dl>
+                <dt className="text-sm text-slate-600 dark:text-slate-400">{t("equity")}</dt>
+                <dd className="tabular mt-1 text-4xl font-semibold text-slate-900 dark:text-white" data-testid="paper-equity">
+                  {formatPrice(p.equity, locale)}
+                </dd>
+                <dt className="sr-only">{t("totalPnl")}</dt>
+                <dd className="mt-1.5">
+                  <PnL value={p.total_pnl} pct={p.total_pnl_pct} />
+                  <span aria-hidden className="ml-2 text-xs text-slate-600 dark:text-slate-400">
+                    {t("totalPnl")}
+                  </span>
+                </dd>
+              </dl>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-(--panel-line) pt-5 sm:grid-cols-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+                <Stat label={t("cash")} testId="paper-cash">
+                  {formatPrice(p.cash, locale)}
+                </Stat>
+                <Stat label={t("available")}>{formatPrice(p.available_cash, locale)}</Stat>
+                <Stat label={t("reserved")}>{formatPrice(p.reserved_cash, locale)}</Stat>
+                <Stat label={t("positionsValue")}>{formatPrice(p.positions_value, locale)}</Stat>
+                <Stat label={t("realizedPnl")}>
+                  <PnL value={p.realized_pnl} />
+                </Stat>
+                <Stat label={t("unrealizedPnl")}>
+                  <PnL value={p.unrealized_pnl} />
+                </Stat>
+              </dl>
+            </div>
+          </Card>
           <PaperInsights portfolio={p} />
 
           <Card aria-labelledby="paper-positions">
@@ -94,9 +105,9 @@ export function PaperView() {
               <p className="text-sm text-slate-600 dark:text-slate-400">{t("noPositions")}</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm" data-testid="paper-positions">
+                <table className="data-table w-full text-sm" data-testid="paper-positions">
                   <thead>
-                    <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+                    <tr className="text-left text-xs text-slate-600 dark:text-slate-400">
                       <th className="pb-2 pr-3 font-medium">{t("qty")}</th>
                       <th className="pb-2 pr-3 font-medium">{t("avgCost")}</th>
                       <th className="pb-2 pr-3 font-medium">{t("lastPrice")}</th>
@@ -107,13 +118,13 @@ export function PaperView() {
                   </thead>
                   <tbody>
                     {p.positions.map((pos) => (
-                      <tr key={pos.symbol} data-testid={`paper-position-${pos.symbol}`} className="border-t border-slate-100 dark:border-slate-800">
+                      <tr key={pos.symbol} data-testid={`paper-position-${pos.symbol}`} className="border-t border-(--panel-line)">
                         <td className="py-2 pr-3">
                           <Link href={`/stocks/${encodeURIComponent(pos.symbol)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-100">
                             {pos.symbol}
                           </Link>{" "}
                           <span className="tabular-nums">× {pos.qty}</span>
-                          <span className="block max-w-48 truncate text-xs text-slate-500 dark:text-slate-400">{pos.name}</span>
+                          <span className="block max-w-48 truncate text-xs text-slate-600 dark:text-slate-400">{pos.name}</span>
                         </td>
                         <td className="py-2 pr-3 tabular-nums">{formatPrice(pos.avg_cost, locale)}</td>
                         <td className="py-2 pr-3 tabular-nums">
@@ -124,7 +135,7 @@ export function PaperView() {
                         <td className="py-2 pr-3">
                           <PnL value={pos.unrealized_pnl} />
                           {pos.unrealized_pnl_pct !== null && (
-                            <span className="block text-xs text-slate-500 dark:text-slate-400">{formatPercent(pos.unrealized_pnl_pct, locale)}</span>
+                            <span className="block text-xs text-slate-600 dark:text-slate-400">{formatPercent(pos.unrealized_pnl_pct, locale)}</span>
                           )}
                         </td>
                         <td className="py-2">
@@ -150,17 +161,6 @@ export function PaperView() {
           <ResetCard portfolio={p} />
         </>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white" data-testid={testId}>
-        {children}
-      </dd>
     </div>
   );
 }

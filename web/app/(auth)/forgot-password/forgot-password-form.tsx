@@ -41,7 +41,7 @@ export function ForgotPasswordForm({ siteKey = null }: { siteKey?: string | null
 
   return (
     <Card>
-      <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("forgotTitle")}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("forgotTitle")}</h1>
       {sent ? (
         <div className="mt-4 space-y-3">
           <Notice kind="success">{t("forgotDone")}</Notice>

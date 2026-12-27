@@ -122,7 +122,7 @@ export function DividendHistoryChart({ history }: { history: DividendEvent[] }) 
           </rect>
         ))}
         {years.map((y) => (
-          <text key={y.year} x={LEFT + y.x} y={H - 6} fontSize={11} fill="currentColor" className="text-slate-500">
+          <text key={y.year} x={LEFT + y.x} y={H - 6} fontSize={11} fill="currentColor" className="text-slate-600 dark:text-slate-400">
             {y.year}
           </text>
         ))}
@@ -148,10 +148,10 @@ export function DividendHistoryChart({ history }: { history: DividendEvent[] }) 
 function Stat({ label, value, hint, testId }: { label: string; value: string; hint?: string | null; testId?: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+      <dt className="text-xs text-slate-600 dark:text-slate-400">{label}</dt>
       <dd className="tabular font-medium text-slate-900 dark:text-slate-100" data-testid={testId}>
         {value}
-        {hint && <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{hint}</span>}
+        {hint && <span className="block text-xs font-normal text-slate-600 dark:text-slate-400">{hint}</span>}
       </dd>
     </div>
   );
@@ -213,18 +213,18 @@ export function StockDividendsBody({ data }: { data: SymbolDividends }) {
           <details className="text-sm">
             <summary className="cursor-pointer font-medium text-brand-700 dark:text-brand-100">{t("historyTable", { count: data.history.length })}</summary>
             <div className="mt-2 max-h-72 overflow-auto">
-              <table className="w-full text-sm" data-testid="dividend-history">
+              <table className="data-table w-full text-sm" data-testid="dividend-history">
                 <thead>
-                  <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+                  <tr className="text-left text-xs text-slate-600 dark:text-slate-400">
                     <th scope="col" className="py-1 pr-3 font-medium">{t("exDate")}</th>
                     <th scope="col" className="py-1 pr-3 font-medium">{t("payDate")}</th>
                     <th scope="col" className="py-1 pr-3 text-right font-medium">{t("amount")}</th>
                     <th scope="col" className="py-1 font-medium">{t("type")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-(--panel-line)">
                   {data.history.map((e) => (
-                    <tr key={`${e.ex_date}-${e.kind}`} className={cx(e.ex_date > todayIso() && "text-slate-500 dark:text-slate-400")}>
+                    <tr key={`${e.ex_date}-${e.kind}`} className={cx(e.ex_date > todayIso() && "text-slate-600 dark:text-slate-400")}>
                       <td className="py-1.5 pr-3">{dividendDay(e.ex_date, locale)}</td>
                       <td className="py-1.5 pr-3">{dividendDay(e.pay_date, locale)}</td>
                       <td className="tabular py-1.5 pr-3 text-right">{formatDividend(e.amount, locale, e.currency)}</td>

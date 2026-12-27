@@ -1,90 +1,57 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Bell, List } from "lucide-react";
+import { Bell, List, Search } from "lucide-react";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-import { DelayedBadge, Disclaimer, Price, PriceChange, StaleNote } from "@/components/market";
 import { EarningsCalendarCard } from "@/components/earnings";
+import { Disclaimer } from "@/components/market";
+import { MarketOverview } from "@/components/market-overview";
 import { MarketHeatmap, NewsCard, TopMovers } from "@/components/market-pulse";
+import { MoversTicker } from "@/components/movers-ticker";
 import { NotificationItem } from "@/components/notification-item";
+import { PaperOverview } from "@/components/paper-overview";
 import { QuoteList } from "@/components/quote-table";
-import { Card, CardTitle, EmptyState, ErrorBox, LoadingRows, PageTitle, Skeleton } from "@/components/ui";
+import { Card, CardTitle, EmptyState, ErrorBox, LoadingRows, PageTitle, linkClass } from "@/components/ui";
 import { api, seg } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
 import { useMe, useTimeZone } from "@/lib/hooks";
-import type { NotificationsPage, Overview, Watchlist, WatchlistDetail } from "@/lib/types";
+import type { NotificationsPage, Watchlist, WatchlistDetail } from "@/lib/types";
 
 export function DashboardView() {
   const t = useTranslations("dashboard");
   const { data: me } = useMe();
+  const ts = useTranslations("search");
   return (
     <>
-      <PageTitle>{me ? t("greeting", { name: me.display_name }) : t("title")}</PageTitle>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <PageTitle
+        action={
+          <Link href="/search" className="field flex min-h-11 w-full items-center gap-2.5 px-3.5 text-sm text-slate-600 sm:w-72 dark:text-slate-400" aria-label={t("quickSearch")}>
+            <Search className="size-4" aria-hidden />
+            <span aria-hidden>{ts("placeholder")}</span>
+          </Link>
+        }
+      >
+        {me ? t("greeting", { name: me.display_name }) : t("title")}
+      </PageTitle>
+      <div className="stagger space-y-5">
+        <MoversTicker />
         <MarketOverview />
-        <MarketHeatmap className="lg:col-span-2" />
-        <TopMovers />
-        <DefaultWatchlist />
-        <LatestNotifications />
-        <NewsCard className="lg:col-span-2" limit={8} />
-        <EarningsCalendarCard />
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          <div className="min-w-0 space-y-5 lg:col-span-2">
+            <MarketHeatmap />
+            <DefaultWatchlist />
+            <NewsCard limit={8} />
+          </div>
+          <div className="min-w-0 space-y-5">
+            {me?.paper_trading && <PaperOverview />}
+            <TopMovers />
+            <LatestNotifications />
+            <EarningsCalendarCard />
+          </div>
+        </div>
       </div>
     </>
-  );
-}
-
-function MarketOverview() {
-  const t = useTranslations("dashboard");
-  const tc = useTranslations("common");
-  const locale = useLocale();
-  const timeZone = useTimeZone();
-  const q = useQuery({ queryKey: ["market"], queryFn: () => api<Overview>("market/overview"), refetchInterval: 60_000 });
-  return (
-    <Card aria-labelledby="market-title" className="lg:col-span-3">
-      <CardTitle id="market-title" action={<DelayedBadge />}>
-        {t("market")}
-      </CardTitle>
-      {q.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      ) : q.isError ? (
-        <ErrorBox error={q.error} onRetry={() => void q.refetch()} />
-      ) : (
-        <>
-          <ul className="grid gap-3 sm:grid-cols-3" aria-live="polite">
-            {q.data.items.map((item) => (
-              <li key={item.symbol}>
-                <Link
-                  href={`/stocks/${seg(item.symbol)}`}
-                  className="block rounded-lg border border-slate-200 p-4 hover:border-brand-500 dark:border-slate-800"
-                  data-testid={`overview-${item.symbol}`}
-                >
-                  <p className="text-sm text-slate-600 dark:text-slate-400">{item.label}</p>
-                  {item.quote ? (
-                    <>
-                      <Price value={item.quote.price} className="mt-1 block text-2xl font-semibold" />
-                      <PriceChange change={item.quote.change} pct={item.quote.change_pct} className="text-sm" />
-                    </>
-                  ) : (
-                    <p className="mt-1 text-slate-500">{tc("noPrice")}</p>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 space-y-1">
-            <p className="text-xs text-slate-500 dark:text-slate-400">{tc("asOf", { time: formatDateTime(q.data.as_of, locale, timeZone) })}</p>
-            <StaleNote stale={q.data.stale} />
-            <Disclaimer />
-          </div>
-        </>
-      )}
-    </Card>
   );
 }
 
@@ -99,11 +66,11 @@ function DefaultWatchlist() {
     refetchInterval: 60_000,
   });
   return (
-    <Card aria-labelledby="wl-title" className="lg:col-span-2">
+    <Card aria-labelledby="wl-title">
       <CardTitle
         id="wl-title"
         action={
-          <Link href="/watchlists" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+          <Link href="/watchlists" className={linkClass}>
             {t("viewAll")}
           </Link>
         }
@@ -151,7 +118,7 @@ function LatestNotifications() {
       <CardTitle
         id="notif-title"
         action={
-          <Link href="/notifications" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-100">
+          <Link href="/notifications" className={linkClass}>
             {t("viewAll")}
           </Link>
         }
@@ -165,7 +132,7 @@ function LatestNotifications() {
       ) : q.data.items.length === 0 ? (
         <EmptyState icon={<Bell className="size-6" />} title={t("noNotifications")} />
       ) : (
-        <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+        <ul className="divide-y divide-(--panel-line)">
           {q.data.items.map((n) => (
             <NotificationItem key={n.id} n={n} timeZone={timeZone} />
           ))}

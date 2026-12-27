@@ -16,7 +16,6 @@ import {
   Menu,
   Search,
   Settings,
-  ShieldCheck,
   Siren,
   Sparkles,
   UserRound,
@@ -34,7 +33,10 @@ import { api, request } from "@/lib/api";
 import { useMe } from "@/lib/hooks";
 import type { NotificationsPage } from "@/lib/types";
 
+import { BarShell } from "./bar-shell";
 import { LanguageSwitcher } from "./language-switcher";
+import { LogoMark, LogoText } from "./logo";
+import { NavPending, useSlider } from "./nav-motion";
 import { ThemeToggle } from "./theme-toggle";
 import { cx } from "./ui";
 
@@ -97,12 +99,12 @@ function isActive(pathname: string, item: NavItem): boolean {
   return pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
 }
 
-const linkBase = "flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium";
-const activeCls = "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-white";
+const linkBase = "relative flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors";
+const activeCls = "text-brand-700 dark:text-white";
+const filledCls = "bg-brand-500/12";
 const idleCls =
-  "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white";
-const panelCls =
-  "absolute top-full z-40 mt-2 rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-800 dark:bg-slate-900";
+  "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white";
+const panelCls = "panel unfold absolute top-full z-40 mt-3 p-1.5 bg-white! dark:bg-slate-900!";
 
 export function AppNav() {
   const t = useTranslations("nav");
@@ -119,6 +121,7 @@ export function AppNav() {
   const unread = useUnreadCount();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
+  const { trackRef, markerRef, handlers } = useSlider(pathname);
 
   // An open dropdown closes on a click outside it, or on Escape (focus goes back to its button).
   useEffect(() => {
@@ -170,10 +173,12 @@ export function AppNav() {
           href={item.href}
           onClick={closeAll}
           aria-current={active ? "page" : undefined}
-          className={cx(linkBase, wide && "w-full", active ? activeCls : idleCls)}
+          data-active={active || undefined}
+          className={cx(linkBase, wide ? "row-link w-full" : "", active ? activeCls : idleCls, wide && active && filledCls)}
         >
           <item.Icon className="size-4 shrink-0" aria-hidden />
           {t(item.key)}
+          <NavPending />
         </Link>
       </li>
     );
@@ -189,6 +194,7 @@ export function AppNav() {
       aria-controls={`nav-menu-${name}`}
       aria-label={name === "account" ? label : undefined}
       onClick={() => setMenu(openMenu === name ? null : { name, at: pathname })}
+      data-active={active || undefined}
       className={cx(className, active || openMenu === name ? activeCls : idleCls)}
     >
       {content}
@@ -221,7 +227,7 @@ export function AppNav() {
       type="button"
       onClick={() => void logout()}
       disabled={leaving}
-      className={cx(linkBase, "w-full", idleCls)}
+      className={cx(linkBase, "row-link w-full", idleCls)}
     >
       <LogOut className="size-4" aria-hidden />
       {leaving ? t("loggingOut") : t("logout")}
@@ -229,26 +235,56 @@ export function AppNav() {
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
+    <BarShell
+      below={
+        mobileOpen && (
+        <nav id="mobile-nav" aria-label={t("main")} className="unfold max-h-[calc(100dvh-3.25rem)] overflow-y-auto overscroll-contain border-t border-(--panel-line) bg-slate-50 px-4 pb-6 pt-3 sm:px-6 lg:hidden dark:bg-slate-950">
+          <ul className="stagger grid gap-1 sm:grid-cols-3">
+            {renderLink(SEARCH, true)}
+            {renderLink(ASSISTANT, true)}
+            {renderLink(COMMUNITY, true)}
+          </ul>
+          {(
+            [
+              ["markets", markets],
+              ["portfolio", portfolio],
+              ["profile", account],
+            ] as const
+          ).map(([heading, items]) => (
+            <div key={heading}>
+              <p className="mt-4 px-3 text-xs font-medium text-slate-600 dark:text-slate-400">{t(heading)}</p>
+              <ul className="stagger mt-1 grid gap-1 sm:grid-cols-3">{items.map((item) => renderLink(item, true))}</ul>
+            </div>
+          ))}
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-(--panel-line) pt-3">
+            <LanguageSwitcher loggedIn />
+            <div>{logoutButton}</div>
+          </div>
+        </nav>
+      )
+      }
+    >
         <Link
           href="/dashboard"
           onClick={closeAll}
           aria-current={onDashboard ? "page" : undefined}
           title={t("dashboard")}
           className={cx(
-            "-ml-2 flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 font-semibold text-slate-900 dark:text-white",
-            onDashboard ? "bg-brand-50 dark:bg-slate-800" : "hover:bg-slate-100 dark:hover:bg-slate-800",
+            "-ml-2 flex shrink-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-slate-900 transition-colors dark:text-white",
+            onDashboard ? filledCls : "hover:bg-slate-500/12",
           )}
         >
-          <ShieldCheck className="size-6 text-brand-600" aria-hidden />
-          <span className="hidden whitespace-nowrap sm:inline lg:hidden">{tc("appName")}</span>
-          <span className="sm:hidden lg:inline">GIS</span>
+          <LogoMark className="size-7" />
+          <LogoText className="hidden whitespace-nowrap sm:inline lg:hidden">{tc("appName")}</LogoText>
+          <LogoText className="text-lg sm:hidden lg:inline">GIS</LogoText>
           <span className="sr-only">{t("dashboard")}</span>
         </Link>
 
         <nav aria-label={t("main")} className="ml-2 hidden min-w-0 flex-1 lg:block">
-          <ul className="flex items-center gap-1">
+          <ul ref={trackRef} {...handlers} className="relative flex items-center gap-0.5">
+            <li ref={markerRef} role="presentation" aria-hidden className="pointer-events-none absolute left-0 top-0 h-10 w-px origin-left opacity-0">
+              <span className="absolute inset-0 rounded-md bg-brand-500/12" />
+            </li>
             {renderLink(SEARCH)}
             {renderLink(ASSISTANT)}
             {renderLink(COMMUNITY)}
@@ -264,8 +300,8 @@ export function AppNav() {
             aria-current={pathname.startsWith("/notifications") ? "page" : undefined}
             title={t("notifications")}
             className={cx(
-              "relative inline-flex size-10 items-center justify-center rounded-md",
-              pathname.startsWith("/notifications") ? activeCls : idleCls,
+              "relative inline-flex size-10 items-center justify-center rounded-md transition-colors hover:bg-slate-500/12",
+              pathname.startsWith("/notifications") ? cx(activeCls, filledCls) : idleCls,
             )}
           >
             <Bell className="size-5" aria-hidden />
@@ -288,28 +324,28 @@ export function AppNav() {
                 <CircleUserRound className="size-6" aria-hidden />
                 <ChevronDown className={cx("size-3.5 transition-transform", openMenu === "account" && "rotate-180")} aria-hidden />
               </>,
-              "inline-flex min-h-10 items-center gap-0.5 rounded-md px-1.5",
+              "inline-flex min-h-10 items-center gap-0.5 rounded-md px-1.5 transition-colors hover:bg-slate-500/12",
             )}
             {openMenu === "account" && (
               <div id="nav-menu-account" className={cx(panelCls, "right-0 w-64")}>
                 {me && (
-                  <div className="border-b border-slate-200 px-3 pb-2 pt-1.5 dark:border-slate-800">
+                  <div className="border-b border-(--panel-line) px-3 pb-2.5 pt-2">
                     {me.display_name && <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{me.display_name}</p>}
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{me.email}</p>
+                    <p className="truncate text-xs text-slate-600 dark:text-slate-400">{me.email}</p>
                   </div>
                 )}
                 <ul className="py-1">{account.map((item) => renderLink(item, true))}</ul>
-                <div className="border-t border-slate-200 px-3 py-2 dark:border-slate-800">
+                <div className="border-t border-(--panel-line) px-3 py-2">
                   <LanguageSwitcher loggedIn />
                 </div>
-                <div className="border-t border-slate-200 pt-1 dark:border-slate-800">{logoutButton}</div>
+                <div className="border-t border-(--panel-line) pt-1">{logoutButton}</div>
               </div>
             )}
           </div>
 
           <button
             type="button"
-            className="relative inline-flex size-10 items-center justify-center rounded-md hover:bg-slate-100 lg:hidden dark:hover:bg-slate-800"
+            className="relative inline-flex size-10 items-center justify-center rounded-md hover:bg-slate-500/12 lg:hidden"
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
             aria-label={mobileOpen ? t("closeMenu") : t("openMenu")}
@@ -318,33 +354,6 @@ export function AppNav() {
             {mobileOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
         </div>
-      </div>
-
-      {mobileOpen && (
-        <nav id="mobile-nav" aria-label={t("main")} className="border-t border-slate-200 px-4 pb-4 pt-2 lg:hidden dark:border-slate-800">
-          <ul className="flex flex-col gap-1">
-            {renderLink(SEARCH, true)}
-            {renderLink(ASSISTANT, true)}
-            {renderLink(COMMUNITY, true)}
-          </ul>
-          {(
-            [
-              ["markets", markets],
-              ["portfolio", portfolio],
-              ["profile", account],
-            ] as const
-          ).map(([heading, items]) => (
-            <div key={heading}>
-              <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{t(heading)}</p>
-              <ul className="mt-1 flex flex-col gap-1">{items.map((item) => renderLink(item, true))}</ul>
-            </div>
-          ))}
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-800">
-            <LanguageSwitcher loggedIn />
-            <div>{logoutButton}</div>
-          </div>
-        </nav>
-      )}
-    </header>
+    </BarShell>
   );
 }

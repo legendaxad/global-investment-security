@@ -51,10 +51,10 @@ export function LeaderboardView() {
               <EmptyState icon={<Trophy className="size-6" />} title={t("empty")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm" data-testid="leaderboard">
+                <table className="data-table w-full text-sm" data-testid="leaderboard">
                   <caption className="sr-only">{t("title")}</caption>
                   <thead>
-                    <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+                    <tr className="text-left text-xs text-slate-600 dark:text-slate-400">
                       <th scope="col" className="w-12 py-2 font-medium">#</th>
                       <th scope="col" className="py-2 font-medium">{t("nickname")}</th>
                       <th scope="col" className="py-2 text-right font-medium">{t("return")}</th>
@@ -62,7 +62,7 @@ export function LeaderboardView() {
                       <th scope="col" className="hidden py-2 text-right font-medium sm:table-cell">{t("since")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-(--panel-line)">
                     {q.data.entries.map((e) => (
                       <Row key={e.nickname} e={e} mine={q.data.me?.nickname === e.nickname} />
                     ))}
@@ -70,7 +70,7 @@ export function LeaderboardView() {
                 </table>
               </div>
             )}
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
               {t("note")} {t("updated", { time: formatDateTime(q.data.as_of, locale, timeZone) })}
             </p>
           </Card>
@@ -85,7 +85,7 @@ function Row({ e, mine }: { e: LeaderboardEntry; mine: boolean }) {
   const t = useTranslations("leaderboard");
   const locale = useLocale();
   return (
-    <tr className={cx(mine && "bg-brand-50 dark:bg-brand-700/20")}>
+    <tr className={cx(mine && "bg-brand-500/12")}>
       <td className="py-2.5 font-semibold">
         {e.rank <= 3 ? (
           <span className="inline-flex items-center gap-1">
@@ -98,7 +98,7 @@ function Row({ e, mine }: { e: LeaderboardEntry; mine: boolean }) {
       </td>
       <td className="py-2.5 font-medium">
         {e.nickname}
-        {mine && <span className="ml-2 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-semibold text-white">{t("you")}</span>}
+        {mine && <span className="ml-2 rounded bg-brand-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">{t("you")}</span>}
       </td>
       <td className="py-2.5 text-right">
         <PriceChange pct={e.return_pct} showAbsolute={false} />
@@ -151,10 +151,10 @@ function JoinCard({ data }: { data: Leaderboard }) {
           autoComplete="off"
           aria-invalid={invalid ? true : undefined}
           aria-describedby="lb-nickname-hint"
-          className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+          className="field h-11 w-full px-3 text-base sm:text-sm"
           data-testid="nickname-input"
         />
-        <p id="lb-nickname-hint" className={cx("text-xs", invalid ? "text-red-700 dark:text-red-300" : "text-slate-500 dark:text-slate-400")}>
+        <p id="lb-nickname-hint" className={cx("text-xs", invalid ? "text-red-700 dark:text-red-300" : "text-slate-600 dark:text-slate-400")}>
           {t("nicknameHint")}
         </p>
         {save.isError && <ErrorBox error={save.error} />}

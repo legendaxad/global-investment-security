@@ -22,7 +22,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: SP 
     const t = await getTranslations("auth");
     return (
       <Card>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">{t("closedTitle")}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance text-slate-900 dark:text-white">{t("closedTitle")}</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t("closedText")}</p>
         <p className="mt-4 text-sm">
           <Link href="/request-access" className="font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-100">

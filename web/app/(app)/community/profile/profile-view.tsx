@@ -37,7 +37,7 @@ function Check({ checked, onChange, label, hint, disabled }: { checked: boolean;
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 accent-brand-600" />
       <span>
         <span className="font-medium">{label}</span>
-        {hint && <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
+        {hint && <span className="block text-xs text-slate-600 dark:text-slate-400">{hint}</span>}
       </span>
     </label>
   );
@@ -95,7 +95,7 @@ function ProfileForm({ initial }: { initial: MyCommunityProfile }) {
         <Input {...describedBy("cm-bio", undefined, true)} value={bio} maxLength={200} autoComplete="off" onChange={(e) => edit(setBio)(e.target.value)} />
       </Field>
       <Check checked={isPublic} onChange={edit(setPublic)} label={t("makePublic")} hint={t("makePublicHint")} />
-      <fieldset disabled={!isPublic} className="space-y-3 border-l-2 border-slate-200 pl-4 disabled:opacity-60 dark:border-slate-700">
+      <fieldset disabled={!isPublic} className="space-y-3 border-l-2 border-(--panel-line) pl-4 disabled:opacity-60">
         <legend className="sr-only">{t("whatToShow")}</legend>
         {paper && (
           <>

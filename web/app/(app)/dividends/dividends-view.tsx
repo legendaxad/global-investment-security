@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { daysUntil } from "@/components/earnings";
 import { Disclaimer, StaleNote } from "@/components/market";
-import { Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, PageTitle, cx } from "@/components/ui";
+import { Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, PageTitle, cx, Segments, dateChipClass } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import { dividendDay, formatDividend, frequencyText } from "@/lib/dividend-text";
 import { formatPercent } from "@/lib/format";
@@ -77,12 +77,12 @@ function SummaryCard({ data }: { data: PortfolioDividends }) {
 
 function Tile({ label, hint, testId, children }: { label: string; hint?: string; testId?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+    <div className="cell p-4">
+      <dt className="text-xs text-slate-600 dark:text-slate-400">{label}</dt>
       <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900 dark:text-white" data-testid={testId}>
         {children}
       </dd>
-      {hint && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -104,23 +104,7 @@ function UpcomingCard() {
         <h2 id="dividend-upcoming" className="text-base font-semibold text-slate-900 dark:text-slate-100">
           {t("upcoming")}
         </h2>
-        <div role="radiogroup" aria-label={t("window")} className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-          {WINDOWS.map((w) => (
-            <button
-              key={w}
-              type="button"
-              role="radio"
-              aria-checked={days === w}
-              onClick={() => setDays(w)}
-              className={cx(
-                "min-h-9 rounded-md px-2.5 text-sm font-medium",
-                days === w ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-              )}
-            >
-              {t("days", { count: w })}
-            </button>
-          ))}
-        </div>
+        <Segments label={t("window")} value={days} options={WINDOWS.map((w) => [w, t("days", { count: w })] as const)} onChange={setDays} />
       </div>
       <p className="-mt-1 mb-3 text-sm text-slate-600 dark:text-slate-400">{t("upcomingHint")}</p>
       {q.isPending ? (
@@ -132,7 +116,7 @@ function UpcomingCard() {
           {q.data.items.length === 0 ? (
             <EmptyState icon={<CalendarClock className="size-6" />} title={t("noUpcoming", { count: q.data.days })} />
           ) : (
-            <ul className={cx("divide-y divide-slate-100 dark:divide-slate-800", q.isFetching && "opacity-60")} data-testid="dividend-upcoming">
+            <ul className={cx("divide-y divide-(--panel-line)", q.isFetching && "opacity-60")} data-testid="dividend-upcoming">
               {q.data.items.map((item) => (
                 <UpcomingRow key={`${item.symbol}-${item.ex_date}-${item.kind}`} item={item} />
               ))}
@@ -147,7 +131,7 @@ function UpcomingCard() {
           <StaleNote stale={q.data.stale} />
         </>
       )}
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("declaredOnly")}</p>
+      <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{t("declaredOnly")}</p>
     </Card>
   );
 }
@@ -159,8 +143,8 @@ function UpcomingRow({ item }: { item: UpcomingDividend }) {
   const days = daysUntil(item.date);
   return (
     <li>
-      <Link href={`/stocks/${seg(item.symbol)}`} className="flex items-center gap-3 rounded-md px-1 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60">
-        <span className="flex w-12 shrink-0 flex-col items-center rounded-md bg-brand-50 py-1 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100">
+      <Link href={`/stocks/${seg(item.symbol)}`} className="flex items-center gap-3 row-link px-1 py-2">
+        <span className={dateChipClass}>
           <span className="text-[10px] font-semibold uppercase">
             {new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(new Date(`${item.date}T12:00:00Z`))}
           </span>
@@ -177,10 +161,10 @@ function UpcomingRow({ item }: { item: UpcomingDividend }) {
             >
               {exAhead ? t("exDividend") : t("payment")}
             </span>
-            {item.in_portfolio && <span className="text-[11px] text-slate-500 dark:text-slate-400">{t("held", { count: item.shares ?? 0 })}</span>}
-            {!item.in_portfolio && item.in_watchlist && <span className="text-[11px] text-slate-500 dark:text-slate-400">{t("watched")}</span>}
+            {item.in_portfolio && <span className="text-[11px] text-slate-600 dark:text-slate-400">{t("held", { count: item.shares ?? 0 })}</span>}
+            {!item.in_portfolio && item.in_watchlist && <span className="text-[11px] text-slate-600 dark:text-slate-400">{t("watched")}</span>}
           </span>
-          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+          <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
             {item.name}
             {exAhead && item.pay_date && ` · ${t("paidOn", { date: dividendDay(item.pay_date, locale) })}`}
             {!exAhead && ` · ${t("exOn", { date: dividendDay(item.ex_date, locale) })}`}
@@ -191,7 +175,7 @@ function UpcomingRow({ item }: { item: UpcomingDividend }) {
           {item.expected_amount != null ? (
             <span className="tabular block text-emerald-700 dark:text-emerald-300">{t("expected", { amount: formatDividend(item.expected_amount, locale) })}</span>
           ) : (
-            <span className="block text-slate-500 dark:text-slate-400">
+            <span className="block text-slate-600 dark:text-slate-400">
               {days <= 0 ? t("today") : days === 1 ? t("tomorrow") : t("inDays", { count: days })}
             </span>
           )}
@@ -207,9 +191,9 @@ function HoldingsCard({ data }: { data: PortfolioDividends }) {
     <Card aria-labelledby="dividend-holdings">
       <CardTitle id="dividend-holdings">{t("holdings")}</CardTitle>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" data-testid="dividend-holdings">
+        <table className="data-table w-full text-sm" data-testid="dividend-holdings">
           <thead>
-            <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+            <tr className="text-left text-xs text-slate-600 dark:text-slate-400">
               <th scope="col" className="pb-2 pr-3 font-medium">{t("stock")}</th>
               <th scope="col" className="pb-2 pr-3 text-right font-medium">{t("annualPerShare")}</th>
               <th scope="col" className="pb-2 pr-3 text-right font-medium">{t("annualIncome")}</th>
@@ -227,7 +211,7 @@ function HoldingsCard({ data }: { data: PortfolioDividends }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t("holdingsNote")}</p>
+      <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">{t("holdingsNote")}</p>
     </Card>
   );
 }
@@ -238,13 +222,13 @@ function HoldingRow({ h }: { h: HoldingDividend }) {
   const pct = (v: number | null) => formatPercent(v, locale, { signed: false });
   const date = (iso: string | null) => (iso ? dividendDay(iso, locale) : h.source === "finnhub" ? "—" : t("notDeclared"));
   return (
-    <tr className="border-t border-slate-100 dark:border-slate-800" data-testid={`dividend-row-${h.symbol}`}>
+    <tr className="border-t border-(--panel-line)" data-testid={`dividend-row-${h.symbol}`}>
       <td className="py-2 pr-3">
         <Link href={`/stocks/${seg(h.symbol)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-100">
           {h.symbol}
         </Link>{" "}
         <span className="tabular-nums">× {h.qty}</span>
-        <span className="block max-w-48 truncate text-xs text-slate-500 dark:text-slate-400">{h.name}</span>
+        <span className="block max-w-48 truncate text-xs text-slate-600 dark:text-slate-400">{h.name}</span>
       </td>
       {h.status === "ok" ? (
         <>
@@ -257,12 +241,12 @@ function HoldingRow({ h }: { h: HoldingDividend }) {
           <td className="py-2 whitespace-nowrap">
             {date(h.next_pay_date)}
             {h.next_pay_date && h.next_amount != null && (
-              <span className="tabular block text-xs text-slate-500 dark:text-slate-400">{formatDividend(h.next_amount * h.qty, locale)}</span>
+              <span className="tabular block text-xs text-slate-600 dark:text-slate-400">{formatDividend(h.next_amount * h.qty, locale)}</span>
             )}
           </td>
         </>
       ) : (
-        <td colSpan={7} className="py-2 text-slate-500 dark:text-slate-400">
+        <td colSpan={7} className="py-2 text-slate-600 dark:text-slate-400">
           {h.status === "no_dividend" ? (
             <span className="inline-flex items-center gap-1.5">
               <Coins className="size-4" aria-hidden />
