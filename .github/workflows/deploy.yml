@@ -24,7 +24,7 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     environment: production
-    timeout-minutes: 20
+    timeout-minutes: 60 # each of the 4 restart steps may wait up to 10 minutes on a slow server
     steps:
       - uses: actions/checkout@v7
         with:

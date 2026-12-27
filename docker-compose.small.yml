@@ -31,8 +31,12 @@ services:
       NODE_OPTIONS: --max-old-space-size=160
     # The image's check (a short node process) every 30 s instead of 10 s: less idle CPU,
     # which matters on a burstable (B-series) VM.
+    # Right after a deploy the server swaps and the checks are slow: a longer timeout, and
+    # failures in the first 5 minutes don't count (the same for backend, worker and bot).
     healthcheck:
       interval: 30s
+      timeout: 15s
+      start_period: 300s
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 224M }
@@ -45,6 +49,9 @@ services:
       DB_POOL_SIZE: "3"
       DB_MAX_OVERFLOW: "2"
       MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      timeout: 15s
+      start_period: 300s
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 224M }
@@ -55,6 +62,9 @@ services:
       DB_MAX_OVERFLOW: "2"
       ARQ_MAX_JOBS: "4"  # v1.2.0: + fill_paper_orders
       MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      timeout: 30s
+      start_period: 300s
     deploy:
       resources:
         # ~65 MB resident + the `arq --check` health check (~80 MB) once a minute.
@@ -68,6 +78,9 @@ services:
   bot:
     environment:
       MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      timeout: 15s
+      start_period: 300s
     deploy:
       resources:
         # ~100 MB resident (aiogram builds a pydantic model for every Telegram type) + the
