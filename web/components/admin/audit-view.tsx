@@ -72,12 +72,12 @@ export function AuditView() {
         <EmptyState icon={<ScrollText className="size-6" />} title={t("noEvents")} />
       ) : (
         <Card>
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800" data-testid="audit-list">
+          <ul className="divide-y divide-(--panel-line)" data-testid="audit-list">
             {items.map((e) => (
               <li key={e.id} className="py-2 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="font-mono text-xs font-semibold">{e.event}</span>
-                  <span className="tabular text-xs text-slate-500">{formatDateTime(e.created_at, locale, timeZone)}</span>
+                  <span className="tabular text-xs text-slate-600 dark:text-slate-400">{formatDateTime(e.created_at, locale, timeZone)}</span>
                 </div>
                 <div className="flex flex-wrap gap-x-3 text-xs text-slate-600 dark:text-slate-400">
                   <span className="break-all">{e.email ?? "—"}</span>

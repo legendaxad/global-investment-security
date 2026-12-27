@@ -46,7 +46,7 @@ export function NotificationsView() {
         ) : (
           <>
             {markRead.isError && <ErrorBox error={markRead.error} />}
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800" aria-live="polite" data-testid="notifications">
+            <ul className="divide-y divide-(--panel-line)" aria-live="polite" data-testid="notifications">
               {items.map((n) => (
                 <NotificationItem
                   key={n.id}

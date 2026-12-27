@@ -55,12 +55,12 @@ function AlertGroup({ id, title, alerts, empty }: { id: string; title: string; a
   return (
     <Card aria-labelledby={`${id}-title`}>
       <CardTitle id={`${id}-title`}>
-        {title} <span className="text-sm font-normal text-slate-500">({alerts.length})</span>
+        {title} <span className="text-sm font-normal text-slate-600 dark:text-slate-400">({alerts.length})</span>
       </CardTitle>
       {alerts.length === 0 ? (
         <EmptyState icon={<Siren className="size-6" />} title={empty} />
       ) : (
-        <ul className="divide-y divide-slate-200 dark:divide-slate-800" data-testid={`alerts-${id}`}>
+        <ul className="divide-y divide-(--panel-line)" data-testid={`alerts-${id}`}>
           {alerts.map((a) => (
             <AlertRow key={a.id} alert={a} />
           ))}
@@ -95,7 +95,7 @@ function AlertRow({ alert }: { alert: Alert }) {
           <Link href={`/stocks/${seg(alert.symbol)}`} className="font-medium text-slate-900 hover:text-brand-700 dark:text-white">
             {summary}
           </Link>
-          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-600 dark:text-slate-400">
             <span className="tabular">{t("current", { price: formatPrice(alert.current_price, locale) })}</span>
             <span aria-hidden>·</span>
             <span>{alert.last_triggered_at ? t("lastTriggered", { time: formatDateTime(alert.last_triggered_at, locale, timeZone) }) : t("neverTriggered")}</span>
@@ -118,7 +118,7 @@ function AlertRow({ alert }: { alert: Alert }) {
               if (window.confirm(t("confirmDelete", { summary }))) remove.mutate();
             }}
           >
-            <Trash2 className="size-4 text-red-600" aria-hidden />
+            <Trash2 className="size-4 text-red-600 dark:text-red-400" aria-hidden />
           </Button>
         </div>
       </div>
@@ -155,7 +155,7 @@ function EditAlert({ alert, onDone, cancelLabel }: { alert: Alert; onDone: () =>
     },
   });
   return (
-    <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
+    <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="unfold cell mt-3 space-y-3 p-3">
       <input type="hidden" {...register("condition")} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id={`${uid}-th`} label={pct ? t("thresholdPct") : t("thresholdPrice")} error={errors.threshold?.message}>

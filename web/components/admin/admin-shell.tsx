@@ -131,8 +131,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <LockedContext.Provider value={onLocked}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label={t("sections")} className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 pb-1">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label={t("sections")} className="flex max-w-full overflow-x-auto border-b border-(--panel-line)">
           {visibleTabs(state.registration_mode, pathname).map(({ href, key }) => {
             const active = pathname === href;
             return (
@@ -140,12 +140,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cx(
-                  "whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium",
-                  active
-                    ? "bg-brand-600 text-white"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700",
-                )}
+                className="tab"
               >
                 {t(key)}
               </Link>
@@ -254,8 +249,8 @@ export function LinkActions({ link, code }: { link: string; code: string }) {
   }
   return (
     <div className="space-y-2" data-testid="invite-link">
-      <code className="block break-all rounded-md bg-slate-100 px-2 py-1.5 font-mono text-xs select-all dark:bg-slate-800">{link}</code>
-      <p className="text-xs text-slate-500 dark:text-slate-400">
+      <code className="block break-all cell px-2 py-1.5 font-mono text-xs select-all">{link}</code>
+      <p className="text-xs text-slate-600 dark:text-slate-400">
         {t("code")}: <span className="font-mono select-all" data-testid="invite-code">{code}</span>
       </p>
       <div className="flex flex-wrap gap-2">

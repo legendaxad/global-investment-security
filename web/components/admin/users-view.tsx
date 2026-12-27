@@ -72,7 +72,7 @@ function Flag({ on, label }: { on: boolean; label: string }) {
     <span
       className={cx(
         "rounded-full px-2 py-0.5 text-xs font-medium",
-        on ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+        on ? "bg-emerald-500/14 text-emerald-800 dark:text-emerald-200" : "bg-slate-500/14 text-slate-600 dark:text-slate-400",
       )}
     >
       {label}
@@ -108,7 +108,7 @@ function UserCard({ user }: { user: AdminUser }) {
           <Flag on={user.is_2fa_enabled} label={user.is_2fa_enabled ? t("twofaOn") : t("twofaOff")} />
           <Flag on={user.telegram_linked} label={user.telegram_linked ? t("telegramYes") : t("telegramNo")} />
         </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
           {t("created", { date: formatDateTime(user.created_at, locale, timeZone) })} ·{" "}
           {t("lastLogin", { date: user.last_login_at ? formatDateTime(user.last_login_at, locale, timeZone) : "—" })}
         </p>

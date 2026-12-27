@@ -60,7 +60,7 @@ export function renderInline(text: string): ReactNode[] {
     if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
     if (part.length > 2 && part.startsWith("`") && part.endsWith("`"))
       return (
-        <code key={i} className="rounded bg-slate-100 px-1 py-0.5 text-[0.9em] dark:bg-slate-800">
+        <code key={i} className="rounded bg-slate-500/15 px-1 py-0.5 text-[0.9em]">
           {part.slice(1, -1)}
         </code>
       );

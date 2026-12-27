@@ -40,19 +40,20 @@ export function NotificationItem({ n, timeZone, action }: { n: Notification; tim
   return (
     <li
       className={cx(
-        "flex gap-3 py-3",
+        "flex gap-3 px-2 py-3",
+        unread && "shadow-[inset_2px_0_0_var(--color-brand-500)]",
         expired && "opacity-60",
       )}
       data-status={n.status}
     >
-      <Icon className={cx("mt-0.5 size-5 shrink-0", unread ? "text-brand-600" : "text-slate-400")} aria-hidden />
+      <Icon className={cx("mt-0.5 size-5 shrink-0", unread ? "text-brand-600 dark:text-brand-300" : "text-slate-500 dark:text-slate-400")} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className={cx("text-sm", unread ? "font-medium text-slate-900 dark:text-white" : "text-slate-700 dark:text-slate-300", expired && "line-through decoration-slate-400")}>
           {unread && <span className="sr-only">{t("unread")}: </span>}
           {announcement && <span className="font-semibold">{t("announcement")}: </span>}
           <span className="whitespace-pre-line">{text}</span>
         </p>
-        <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-slate-600 dark:text-slate-400">
           <time dateTime={n.created_at}>{formatDateTime(n.created_at, locale, timeZone)}</time>
           <span aria-hidden>·</span>
           <span>{t(`channel.${n.channel}` as never)}</span>

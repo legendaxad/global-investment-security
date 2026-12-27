@@ -101,7 +101,7 @@ function SetupStep({ uri, secret, onVerified, onCancel }: { uri: string; secret:
       <QrImage text={uri} alt={t("qrAlt")} />
       <div>
         <p className="text-sm text-slate-600 dark:text-slate-400">{t("manual")}</p>
-        <code data-testid="totp-secret" className="mt-1 block break-all rounded-md bg-slate-100 px-2 py-1.5 font-mono text-sm tracking-wider select-all dark:bg-slate-800">
+        <code data-testid="totp-secret" className="mt-1 block break-all cell px-2 py-1.5 font-mono text-sm tracking-wider select-all">
           {secret}
         </code>
       </div>

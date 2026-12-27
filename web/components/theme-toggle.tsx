@@ -40,9 +40,9 @@ export function ThemeToggle() {
       onClick={next}
       aria-label={t("switchTheme", { current: label })}
       title={label}
-      className="inline-flex size-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      className="inline-flex size-9 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-500/12 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
     >
-      <Icon className="size-5" aria-hidden />
+      <Icon key={theme} className="arrive size-5" aria-hidden />
     </button>
   );
 }

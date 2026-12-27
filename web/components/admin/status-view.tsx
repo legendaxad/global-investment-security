@@ -45,8 +45,8 @@ export function StatusView() {
             {SECTIONS.map((section) => {
               const level = sectionLevel(status.data, section);
               return (
-                <Card key={section} className={cx("border-l-4", levelClasses(level).border)} data-testid={`status-${section}`}>
-                  <div className="mb-2 flex items-center justify-between gap-2">
+                <Card key={section} data-testid={`status-${section}`}>
+                  <div className={cx("mb-3 flex items-center justify-between gap-2 border-b-2 pb-2.5", levelClasses(level).border)}>
                     <h2 className="font-semibold">{t(`section_${section}`)}</h2>
                     <LevelDot level={level} label={t(`level_${level}`)} />
                   </div>
@@ -66,12 +66,12 @@ export function StatusView() {
           </div>
           <Card className="mt-4">
             <h2 className="mb-2 font-semibold">{t("recentEvents")}</h2>
-            <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
+            <ul className="divide-y divide-(--panel-line) text-sm">
               {status.data.security.recent_events.map((e) => (
                 <li key={e.id} className="flex flex-wrap justify-between gap-x-3 py-1.5">
                   <span className="font-mono text-xs">{e.event}</span>
                   <span className="text-slate-600 dark:text-slate-400">{e.email ?? "—"}</span>
-                  <span className="tabular text-xs text-slate-500">{formatDateTime(e.created_at, locale, timeZone)}</span>
+                  <span className="tabular text-xs text-slate-600 dark:text-slate-400">{formatDateTime(e.created_at, locale, timeZone)}</span>
                 </li>
               ))}
             </ul>
@@ -85,7 +85,7 @@ export function StatusView() {
 function ServiceDetails({ snapshot }: { snapshot: StatusSnapshot }) {
   const t = useTranslations("admin");
   return (
-    <ul className="mt-2 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+    <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
       {snapshot.services.map((s) => (
         <li key={s.name} className="flex items-center gap-1.5">
           <span className={cx("inline-block size-2 rounded-full", levelClasses(s.level).dot)} aria-hidden />
@@ -102,7 +102,7 @@ function ProviderErrors({ snapshot }: { snapshot: StatusSnapshot }) {
   const errors = snapshot.providers.items.filter((p) => p.last_error);
   if (!errors.length) return null;
   return (
-    <ul className="mt-2 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+    <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
       {errors.map((p) => (
         <li key={p.name} className="truncate" title={p.last_error!.error}>
           {t("lastError", { name: p.name })}: {p.last_error!.error}

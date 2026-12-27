@@ -83,8 +83,8 @@
   },
   "landing": {
     "eyebrow": "Kuzating, tahlil qiling va mashq qiling. Hech qachon haqiqiy savdo yo‘q.",
-    "title": "AQSH bozorini xotirjam va xavfsiz kuzating",
-    "subtitle": "NASDAQ va NYSE aksiyalarini qidiring, grafiklar va asosiy ko‘rsatkichlarni o‘rganing, kuzatuv ro‘yxatlarini yuriting va Telegram’da narx ogohlantirishlarini oling: English, O‘zbekcha, 한국어 va Русский tillarida.",
+    "title": "Bozor tahlilining kelajagi",
+    "subtitle": "Toping. Tahlil qiling. Sinab ko‘ring. Yangi avlod uchun yaratilgan aqlli moliyaviy vositalar bilan bozorni o‘rganing.",
     "ctaRegister": "Bepul hisob yaratish",
     "ctaLogin": "Kirish",
     "ctaDashboard": "Bosh panelni ochish",
@@ -261,7 +261,10 @@
     "noWatchlistAction": "Aksiyani qidiring va uni kuzatuv ro‘yxatiga qo‘shing.",
     "emptyWatchlist": "Bu kuzatuv ro‘yxati bo‘sh.",
     "latestNotifications": "So‘nggi bildirishnomalar",
-    "noNotifications": "Hali bildirishnomalar yo‘q. Ogohlantirish yarating."
+    "noNotifications": "Hali bildirishnomalar yo‘q. Ogohlantirish yarating.",
+    "movers": "Bugungi eng katta o‘zgarishlar",
+    "openPaper": "Ochish",
+    "quickSearch": "Aksiya topish"
   },
   "search": {
     "title": "Aksiyalarni qidirish",
@@ -316,7 +319,8 @@
     "sma20Hint": "So‘nggi 20 savdo kunining o‘rtacha yopilish narxi",
     "sma50Hint": "So‘nggi 50 savdo kunining o‘rtacha yopilish narxi",
     "rsiHint": "Pastdagi panelda nisbiy kuch indeksi (0–100). 70 dan yuqori — ko‘pincha haddan tashqari xarid, 30 dan past — haddan tashqari sotuv.",
-    "compareWith": "S&P 500 bilan taqqoslash"
+    "compareWith": "S&P 500 bilan taqqoslash",
+    "actions": "Amallaringiz"
   },
   "watchlists": {
     "title": "Kuzatuv ro‘yxatlari",
@@ -548,7 +552,8 @@
         "h": "Virtual savdo simulyatori",
         "p": "Virtual pul va simulyatsiya pozitsiyalari qiymatga ega emas: ularni kiritib, yechib, almashtirib yoki yutib bo‘lmaydi. Simulyatsiya bajarilishi kechiktirilgan narxlar, komissiya va sirpanishdan foydalanadi va haqiqiy bozordan farq qiladi. Simulyatsiya natijalari haqiqiy natijalarni bashorat qilmaydi. Simulyatorni istalgan vaqtda cheklashimiz, qayta boshlashimiz yoki o‘zgartirishimiz mumkin."
       }
-    }
+    },
+    "contents": "Ushbu sahifada"
   },
   "access": {
     "title": "Kirish so‘rash",
@@ -1014,7 +1019,11 @@
       "get_my_upcoming_earnings": "yaqin hisobotlaringiz"
     },
     "askAbout": "{symbol} haqida AI’dan so‘rash",
-    "askAboutPrompt": "{symbol} haqida umumiy ma’lumot bering: so‘nggi trend, baholash, yangiliklar va asosiy xavflar."
+    "askAboutPrompt": "{symbol} haqida umumiy ma’lumot bering: so‘nggi trend, baholash, yangiliklar va asosiy xavflar.",
+    "ready": "Tayyor",
+    "working": "Ishlamoqda",
+    "offline": "Mavjud emas",
+    "canCheck": "Nimalarni ko‘ra oladi"
   },
   "community": {
     "title": "Hamjamiyat",
@@ -1075,5 +1084,45 @@
     "noUserPosts": "Hali postlar yo‘q.",
     "profileNotFound": "Profil topilmadi",
     "profileNotFoundText": "U mavjud emas yoki egasi uni yopiq saqlaydi."
+  },
+  "home": {
+    "marketTitle": "Bozor bir qarashda",
+    "marketText": "AQShning eng yirik indekslariga ergashadigan uchta fond.",
+    "marketLocked": "Kirganingizdan so‘ng kechiktirilgan narxlar shu yerda chiqadi.",
+    "capTitle": "Aksiyani kuzatish uchun hamma narsa",
+    "capCharts": "Ikki yilgacha kunlik shamlar, hajm, o‘rtacha chiziqlar va RSI.",
+    "capWatchlists": "Kuzatayotgan aksiyalaringizni oxirgi kechiktirilgan narxi bilan bir joyda saqlang.",
+    "capDividends": "Yillik daromad, daromadlilik va keyingi to‘lov sanalarini ko‘ring.",
+    "capCompare": "Bir nechta aksiyani bitta foiz shkalasida solishtiring.",
+    "capCommunity": "Har bir aksiya muhokamasini o‘qing va qatnashing. Profilingiz siz ochmaguningizcha yopiq.",
+    "chartTitle": "Grafikni sinab ko‘ring",
+    "chartText": "Har bir aksiya sahifasida xuddi shu grafik bor. Davrni o‘zgartiring, indikatorni yoqing, shamlar bo‘ylab yuring.",
+    "chartSample": "Namuna uchun o‘ylab topilgan ma’lumot. Bu haqiqiy aksiya emas.",
+    "chartSymbol": "NAMUNA",
+    "simTitle": "Virtual pul bilan mashq qiling",
+    "simText": "AQSh aksiyalariga sinov buyurtmalarini bering va portfelingizni kuzating. Komissiya va narx siljishi hisobga olinadi, shuning uchun natija haqqoniy.",
+    "simCash": "virtual boshlang‘ich pul",
+    "simDelay": "buyurtmadan ijrogacha",
+    "simDelayValue": "15 daq",
+    "simFee": "har bir buyurtma uchun komissiya",
+    "simReal": "haqiqiy pul",
+    "aiTitle": "AQShning istalgan aksiyasi haqida so‘rang",
+    "secIntro": "Sahifadagi skriptlar kirish tokenini hech qachon o‘qiy olmaydi va har bir so‘rov bir xil uchta tekshiruvdan o‘tadi.",
+    "nodeBrowser": "Brauzeringiz",
+    "nodeBrowserText": "Faqat skriptlar o‘qiy olmaydigan httpOnly cookie saqlaydi.",
+    "nodeServer": "GIS sayti",
+    "nodeServerText": "Sessiyani, so‘rov qayerdan kelganini va nimaga ruxsat borligini tekshiradi.",
+    "nodeData": "Hisobingiz va bozor ma’lumotlari",
+    "nodeDataText": "Javob berishdan oldin bu siz ekaningizni yana tasdiqlaydi.",
+    "finalTitle": "Aniq manzaradan boshlang",
+    "finalText": "Hisob bepul, bu yerdagi pul esa faqat virtual."
+  },
+  "fx": {
+    "pause": "Animatsiyani to‘xtatish",
+    "play": "Animatsiyani yoqish"
+  },
+  "footer": {
+    "explore": "Bo‘limlar",
+    "legal": "Huquqiy"
   }
 }

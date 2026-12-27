@@ -83,7 +83,7 @@ export function PaperTicket({ symbol }: { symbol: string }) {
       <SimulationBanner compact />
       {rules && <p className="text-sm text-slate-600 dark:text-slate-400">{t("ticketText", { delay: rules.fill_delay_minutes })}</p>}
       {portfolio.data && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           {t("available")}: <span className="tabular-nums">{formatPrice(portfolio.data.available_cash, locale)}</span>
           {held && (
             <>
@@ -98,17 +98,17 @@ export function PaperTicket({ symbol }: { symbol: string }) {
         <form onSubmit={onPreview} noValidate className="space-y-4">
           <fieldset>
             <legend className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">{t("side")}</legend>
-            <div className="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="radiogroup">
+            <div className="segments" role="radiogroup">
               {(["buy", "sell"] as const).map((s) => (
                 <label
                   key={s}
                   className={cx(
-                    "cursor-pointer rounded-md px-4 py-2 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+                    "inline-flex min-h-10 cursor-pointer items-center rounded px-5 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
                     side === s
                       ? s === "buy"
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-emerald-700 text-white"
                         : "bg-red-600 text-white"
-                      : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+                      : "text-slate-700 hover:bg-slate-500/12 dark:text-slate-200",
                   )}
                 >
                   <input type="radio" name={f("side")} value={s} checked={side === s} onChange={() => setSide(s)} className="sr-only" />
@@ -160,7 +160,7 @@ export function PaperTicket({ symbol }: { symbol: string }) {
           <div
             role="group"
             aria-labelledby={f("confirm")}
-            className="space-y-3 rounded-lg border-2 border-amber-400 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950/40"
+            className="arrive space-y-3 rounded-lg border border-amber-500/70 bg-amber-500/12 p-4"
           >
             <p id={f("confirm")} className="font-semibold text-amber-900 dark:text-amber-200">
               {t("confirmTitle")}
@@ -194,7 +194,7 @@ function Row({ label, children, strong }: { label: string; children: React.React
   return (
     <>
       <dt className={cx("text-slate-600 dark:text-slate-400", strong && "font-medium text-slate-900 dark:text-white")}>{label}</dt>
-      <dd className={cx("text-right tabular-nums", strong && "font-semibold")}>{children}</dd>
+      <dd className={cx("tabular text-right", strong && "font-semibold")}>{children}</dd>
     </>
   );
 }

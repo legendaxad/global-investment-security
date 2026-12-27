@@ -92,7 +92,7 @@ export function WatchlistDetailView({ id }: { id: string }) {
                       <ArrowDown className="size-4" aria-hidden />
                     </Button>
                     <Button size="sm" variant="ghost" className="px-2" aria-label={t("removeSymbol", { symbol: item.symbol })} loading={remove.isPending && remove.variables === item.symbol} onClick={() => remove.mutate(item.symbol)}>
-                      <X className="size-4 text-red-600" aria-hidden />
+                      <X className="size-4 text-red-600 dark:text-red-400" aria-hidden />
                     </Button>
                   </>
                 ),

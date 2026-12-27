@@ -36,7 +36,7 @@ export function SettingsView() {
             <CardTitle id="telegram">{t("telegram")}</CardTitle>
             <TelegramSection user={me.data} />
           </Card>
-          <Card aria-labelledby="danger" className="border-red-200 lg:col-span-2 dark:border-red-900/60">
+          <Card aria-labelledby="danger" className="border-red-500/45 lg:col-span-2">
             <CardTitle id="danger">{t("dangerZone")}</CardTitle>
             <DeleteAccountSection user={me.data} />
           </Card>

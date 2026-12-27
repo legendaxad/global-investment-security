@@ -21,6 +21,9 @@ LIVE_TAG_FILE="$TAG_FILE"
 NEXT_TAG_FILE="$TAG_FILE.next"
 STEP="checks"
 HINT=""
+# Seconds each step waits for healthy containers. A small server (1 GB, swapping) can need
+# several minutes to start the new version.
+WAIT=600
 
 on_exit() {
   local status=$?
@@ -53,23 +56,24 @@ step "pull images" "is the release built (GitHub Actions -> Release)? Is the ser
 next pull --quiet
 
 step "start db + redis" "scripts/dc.sh logs --tail 50 db redis"
-next up -d --wait --wait-timeout 180 db redis
+next up -d --wait --wait-timeout "$WAIT" db redis
 
 step "migrations" "the output above is Alembic's; fix the cause, then deploy again (nothing was restarted)"
 next run --rm -T migrate
 
-cp -f "$TAG_FILE" "$TAG_FILE.previous" 2>/dev/null || true
+# Deploying the same tag again (after a failed step) must keep the real previous version.
+cmp -s "$NEXT_TAG_FILE" "$TAG_FILE" || cp -f "$TAG_FILE" "$TAG_FILE.previous" 2>/dev/null || true
 mv -f "$NEXT_TAG_FILE" "$TAG_FILE"
 
 step "restart backend + worker" "scripts/dc.sh logs --tail 100 backend worker"
-compose up -d --no-deps --wait --wait-timeout 180 backend worker </dev/null
+compose up -d --no-deps --wait --wait-timeout "$WAIT" backend worker </dev/null
 step "restart web + bot" "scripts/dc.sh logs --tail 100 web bot"
-compose up -d --no-deps --wait --wait-timeout 180 web bot </dev/null
+compose up -d --no-deps --wait --wait-timeout "$WAIT" web bot </dev/null
 
 domain="$(env_value DOMAIN)"
 step "nginx" "scripts/dc.sh logs --tail 50 nginx"
 if cert_exists "$domain"; then
-  compose up -d --wait --wait-timeout 180 --remove-orphans </dev/null
+  compose up -d --wait --wait-timeout "$WAIT" --remove-orphans </dev/null
   # The config is bind-mounted: re-render the template and reload (no restart, no downtime).
   compose exec -T nginx sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null && nginx -t -q && nginx -s reload' </dev/null
   publish_cert_info "$domain"

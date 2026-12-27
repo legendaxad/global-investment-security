@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 
-import { Button, Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, Select, cx } from "@/components/ui";
+import { Button, Card, CardTitle, EmptyState, ErrorBox, LoadingRows, Notice, Select } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
 import { useTimeZone } from "@/lib/hooks";
@@ -71,10 +71,10 @@ export function Composer({ path, label, placeholder, submit }: { path: string; l
         maxLength={MAX_BODY}
         rows={2}
         placeholder={placeholder}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base placeholder:text-slate-400 focus:border-brand-500 sm:text-sm dark:border-slate-700 dark:bg-slate-950"
+        className="field block w-full px-3 py-2 text-base placeholder:text-slate-500 sm:text-sm dark:placeholder:text-slate-400"
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-600 dark:text-slate-400">
           {t("postingAs", { name: me.data.nickname })} · <span className="tabular">{text.length}/{MAX_BODY}</span>
         </span>
         <Button type="submit" size="sm" loading={send.isPending} disabled={!body}>
@@ -117,7 +117,7 @@ export function PostList({
   if (items.length === 0) return <EmptyState icon={<MessagesSquare className="size-6" />} title={empty} />;
   return (
     <>
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800" data-testid="posts">
+      <ul className="divide-y divide-(--panel-line)" data-testid="posts">
         {items.map((p) => (
           <li key={p.id} className="py-4 first:pt-0 last:pb-0">
             <PostBody post={p} showSymbol={showSymbol} />
@@ -156,7 +156,7 @@ function PostBody({ post, showSymbol = false }: { post: CommunityPost; showSymbo
     },
   });
   const { nickname, is_public } = post.author;
-  const iconBtn = "inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white";
+  const iconBtn = "inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs text-slate-500 hover:bg-slate-500/12 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white";
   return (
     <article>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -170,12 +170,12 @@ function PostBody({ post, showSymbol = false }: { post: CommunityPost; showSymbo
         {showSymbol && (
           <Link
             href={`/stocks/${seg(post.symbol)}`}
-            className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 hover:underline dark:bg-slate-800 dark:text-brand-100"
+            className="chip px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-100"
           >
             {post.symbol}
           </Link>
         )}
-        <time dateTime={post.created_at} className="text-xs text-slate-500 dark:text-slate-400">
+        <time dateTime={post.created_at} className="text-xs text-slate-600 dark:text-slate-400">
           {formatRelative(post.created_at, locale, undefined, timeZone)}
         </time>
         <span className="ml-auto">
@@ -185,7 +185,7 @@ function PostBody({ post, showSymbol = false }: { post: CommunityPost; showSymbo
               {tc("delete")}
             </button>
           ) : reported ? (
-            <span role="status" className="px-2 text-xs text-slate-500 dark:text-slate-400">
+            <span role="status" className="px-2 text-xs text-slate-600 dark:text-slate-400">
               {t("reported")}
             </span>
           ) : (
@@ -253,7 +253,7 @@ function Comments({ post }: { post: CommunityPost }) {
         {t("comments", { count: post.comments })}
       </button>
       {open && (
-        <div id={id} className="mt-2 space-y-3 border-l-2 border-slate-200 pl-3 dark:border-slate-700">
+        <div id={id} className="mt-2 space-y-3 border-l-2 border-(--panel-line) pl-3">
           <CommentList post={post} />
           <Composer path={`community/posts/${post.id}/comments`} label={t("commentLabel")} placeholder={t("commentPlaceholder")} submit={t("comment")} />
         </div>
@@ -298,28 +298,7 @@ export function StockDiscussion({ symbol }: { symbol: string }) {
         <Composer path={path} label={t("postLabel", { symbol })} placeholder={t("postPlaceholder", { symbol })} submit={t("post")} />
         <PostList id={["stock", symbol]} path={path} empty={t("noPosts", { symbol })} showSymbol={false} />
       </div>
-      <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">{t("disclaimer")}</p>
+      <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">{t("disclaimer")}</p>
     </Card>
-  );
-}
-
-export function Tabs<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onChange: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1.5">
-      {options.map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-          className={cx(
-            "min-h-9 rounded-full px-3 text-sm font-medium",
-            value === key ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-          )}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
   );
 }

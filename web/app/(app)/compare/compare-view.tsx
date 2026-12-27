@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { CompareChart, compareColor, normalise } from "@/components/compare-chart";
 import { Disclaimer, PriceChange } from "@/components/market";
-import { Button, Card, EmptyState, ErrorBox, PageTitle, Skeleton, cx } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorBox, PageTitle, Skeleton, Segments } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import { CHART_RANGES, type CandlesResponse, type ChartRange } from "@/lib/types";
 
@@ -97,7 +97,7 @@ export function CompareView() {
                 aria-invalid={inputError ? true : undefined}
                 aria-describedby={inputError ? "compare-symbol-error" : undefined}
                 disabled={symbols.length >= MAX_COMPARE}
-                className="h-10 w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="field h-11 w-40 px-3 text-base sm:text-sm"
               />
               {inputError && (
                 <p id="compare-symbol-error" className="mt-1 text-xs text-red-700 dark:text-red-300">
@@ -110,23 +110,7 @@ export function CompareView() {
               {t("add")}
             </Button>
           </form>
-          <div role="radiogroup" aria-label={t("range")} className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-            {CHART_RANGES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={range === r}
-                onClick={() => update(symbols, r)}
-                className={cx(
-                  "min-h-9 min-w-11 rounded-md px-2.5 text-sm font-medium",
-                  range === r ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-                )}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          <Segments label={t("range")} value={range} options={CHART_RANGES.map((r) => [r, r] as const)} onChange={(r) => update(symbols, r)} />
         </div>
 
         {symbols.length > 0 && (
@@ -136,7 +120,7 @@ export function CompareView() {
               const pts = r?.data ? normalise(r.data.candles) : [];
               const last = pts[pts.length - 1];
               return (
-                <li key={s} className="inline-flex items-center gap-2 rounded-full border border-slate-200 py-1 pr-1 pl-3 text-sm dark:border-slate-700">
+                <li key={s} className="inline-flex items-center gap-2 cell py-1 pr-1 pl-3 text-sm">
                   <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: compareColor(i) }} />
                   <Link href={`/stocks/${seg(s)}`} className="font-semibold hover:underline">
                     {s}
@@ -151,7 +135,7 @@ export function CompareView() {
                   <button
                     type="button"
                     onClick={() => update(symbols.filter((x) => x !== s))}
-                    className="rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+                    className="inline-flex size-7 items-center justify-center rounded text-slate-600 transition-colors hover:bg-slate-500/20 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     aria-label={t("remove", { symbol: s })}
                   >
                     <X className="size-3.5" aria-hidden />
@@ -170,7 +154,7 @@ export function CompareView() {
                   key={set.join()}
                   type="button"
                   onClick={() => update(set)}
-                  className="rounded-full border border-slate-300 px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="chip min-h-9 px-3 text-sm font-medium"
                 >
                   {set.join(" vs ")}
                 </button>
@@ -184,7 +168,7 @@ export function CompareView() {
         ) : (
           <CompareChart series={series} locale={locale} label={t("chartLabel", { symbols: symbols.join(", "), range })} />
         )}
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t("note")}</p>
+        <p className="text-xs text-slate-600 dark:text-slate-400">{t("note")}</p>
         <Disclaimer />
       </Card>
     </>

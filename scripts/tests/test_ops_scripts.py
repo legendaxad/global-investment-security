@@ -107,12 +107,22 @@ def test_server_deploy_runs_every_step_after_the_migration(tmp_path: Path, fakeb
     result = _run(["bash", "scripts/server_deploy.sh", TAG], folder, fakebin, log, FAKE_CERT="1")
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(log)
-    order = [" pull ", " run --rm -T migrate", " backend worker", " web bot", " up -d --wait --wait-timeout 180 --remove-orphans"]
+    order = [" pull ", " run --rm -T migrate", " backend worker", " web bot", " up -d --wait --wait-timeout 600 --remove-orphans"]
     positions = [next(i for i, c in enumerate(calls) if needle in f" {c}") for needle in order]
     assert positions == sorted(positions)
     assert (folder / ".env.tag").read_text() == f"TAG={TAG}\n"
     assert not (folder / ".env.tag.next").exists()
     assert f"{TAG} is live" in result.stdout
+
+
+def test_deploying_the_same_tag_again_keeps_the_previous_version(tmp_path: Path, fakebin: Path) -> None:
+    folder = _deploy_folder(tmp_path / "gis")
+    (folder / ".env.tag").write_text("TAG=v1.0.0\n")
+    log = tmp_path / "docker.log"
+    for _ in range(2):
+        assert _run(["bash", "scripts/server_deploy.sh", TAG], folder, fakebin, log, FAKE_CERT="1").returncode == 0
+    assert (folder / ".env.tag").read_text() == f"TAG={TAG}\n"
+    assert (folder / ".env.tag.previous").read_text() == "TAG=v1.0.0\n"
 
 
 def test_server_deploy_uses_the_small_profile(tmp_path: Path, fakebin: Path) -> None:

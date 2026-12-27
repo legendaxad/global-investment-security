@@ -54,7 +54,7 @@ export function AlertForm({ symbol, onCreated }: { symbol?: string; onCreated?: 
           </Link>
         </Notice>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
         {symbol ? (
           <input type="hidden" {...register("symbol")} />
         ) : (

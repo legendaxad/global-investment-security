@@ -9,7 +9,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <>
       <AppNav />
       <LocaleSync />
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main id="main" className="mx-auto w-full max-w-shell flex-1 px-4 py-8 sm:px-6">
         {children}
       </main>
     </>

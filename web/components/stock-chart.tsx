@@ -5,27 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { formatPrice } from "@/lib/format";
+import { chartLook, chartPalette, isDark, onThemeChange } from "@/lib/fx/palette";
 import { rsi, sma } from "@/lib/indicators";
 import { intlLocale } from "@/lib/locales";
 import type { Candle } from "@/lib/types";
 
-function isDark(): boolean {
-  const theme = document.documentElement.dataset.theme;
-  if (theme === "dark") return true;
-  if (theme === "light") return false;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
-function palette(dark: boolean) {
-  return dark
-    ? { bg: "#0f172a", text: "#cbd5e1", grid: "#1e293b", up: "#34d399", down: "#f87171", upVol: "rgba(52,211,153,0.35)", downVol: "rgba(248,113,113,0.35)" }
-    : { bg: "#ffffff", text: "#334155", grid: "#f1f5f9", up: "#0f8a4f", down: "#c62f2f", upVol: "rgba(15,138,79,0.3)", downVol: "rgba(198,47,47,0.3)" };
-}
-
 export type Indicator = "sma20" | "sma50" | "rsi";
 export const INDICATORS: readonly Indicator[] = ["sma20", "sma50", "rsi"];
 /** Distinct from the green/red candles in both themes. */
-const INDICATOR_COLOR: Record<Indicator, string> = { sma20: "#f59e0b", sma50: "#6366f1", rsi: "#0ea5e9" };
+const INDICATOR_COLOR: Record<Indicator, string> = { sma20: "#f5a524", sma50: "#8f7bff", rsi: "#2e9bff" };
 export const indicatorColor = (i: Indicator) => INDICATOR_COLOR[i];
 
 type Line = ISeriesApi<"Line">;
@@ -59,14 +47,13 @@ export function StockChart({
     let disposed = false;
     let cleanup = () => {};
     void import("lightweight-charts").then((lib) => {
-      const { createChart, CandlestickSeries, HistogramSeries, ColorType } = lib;
+      const { createChart, CandlestickSeries, HistogramSeries } = lib;
       if (disposed || !container.current) return;
       libRef.current = lib;
-      const colors = palette(isDark());
+      const colors = chartPalette(isDark());
       const chart = createChart(container.current, {
         autoSize: true,
-        layout: { background: { type: ColorType.Solid, color: colors.bg }, textColor: colors.text, attributionLogo: true },
-        grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+        ...chartLook(lib),
         rightPriceScale: { borderVisible: false },
         timeScale: { borderVisible: false },
         localization: { locale: intlLocale(locale) },
@@ -91,19 +78,13 @@ export function StockChart({
       chartRef.current = { chart, price, volume };
 
       const restyle = () => {
-        const c = palette(isDark());
-        chart.applyOptions({
-          layout: { background: { type: ColorType.Solid, color: c.bg }, textColor: c.text },
-          grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
-        });
+        const c = chartPalette(isDark());
+        chart.applyOptions(chartLook(lib));
         price.applyOptions({ upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down });
       };
-      const media = window.matchMedia("(prefers-color-scheme: dark)");
-      media.addEventListener("change", restyle);
-      window.addEventListener("themechange", restyle);
+      const stopWatching = onThemeChange(restyle);
       cleanup = () => {
-        media.removeEventListener("change", restyle);
-        window.removeEventListener("themechange", restyle);
+        stopWatching();
         chart.remove();
         chartRef.current = null;
         linesRef.current = {};
@@ -121,7 +102,7 @@ export function StockChart({
   function setData(rows: Candle[]) {
     const ref = chartRef.current;
     if (!ref) return;
-    const colors = palette(isDark());
+    const colors = chartPalette(isDark());
     const byDay = rows.map((c) => ({ ...c, time: c.ts.slice(0, 10) }));
     ref.price.setData(byDay.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
     ref.volume.setData(
@@ -183,7 +164,7 @@ export function StockChart({
     <figure className="m-0">
       <div
         ref={container}
-        role="img"
+        role="group"
         aria-label={t("chartLabel", { symbol, range })}
         className={indicators.includes("rsi") ? "h-96 w-full sm:h-[30rem]" : "h-72 w-full sm:h-96"}
         data-testid="stock-chart"

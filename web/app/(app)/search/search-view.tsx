@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
+import { TopMovers } from "@/components/market-pulse";
 import { Card, EmptyState, ErrorBox, LoadingRows, PageTitle } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import { useDebounced } from "@/lib/hooks";
@@ -46,10 +47,10 @@ export function SearchView() {
             spellCheck={false}
             maxLength={64}
             autoFocus
-            className="block min-h-12 w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-3 text-base dark:border-slate-700 dark:bg-slate-900"
+            className="block min-h-12 w-full field py-2 pl-11 pr-3 text-lg"
           />
         </div>
-        <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
           {t("hint")}
         </p>
 
@@ -63,16 +64,16 @@ export function SearchView() {
           ) : results.length > 0 ? (
             <>
               <p className="sr-only">{t("results", { count: results.length })}</p>
-              <ul id={`${id}-results`} className="divide-y divide-slate-200 dark:divide-slate-800">
+              <ul id={`${id}-results`} className="divide-y divide-(--panel-line)">
                 {results.map((r) => (
                   <li key={r.symbol}>
                     <Link
                       href={`/stocks/${seg(r.symbol)}`}
-                      className="flex min-h-12 items-center gap-3 rounded-md px-2 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                      className="flex min-h-12 items-center gap-3 row-link px-2 py-2"
                     >
                       <span className="w-20 shrink-0 font-semibold text-slate-900 dark:text-white">{r.symbol}</span>
                       <span className="min-w-0 flex-1 truncate text-sm text-slate-700 dark:text-slate-300">{r.name}</span>
-                      <span className="hidden text-xs text-slate-500 sm:inline">{r.exchange}</span>
+                      <span className="hidden text-xs text-slate-600 dark:text-slate-400 sm:inline">{r.exchange}</span>
                       <ChevronRight className="size-4 text-slate-400" aria-hidden />
                     </Link>
                   </li>
@@ -82,6 +83,7 @@ export function SearchView() {
           ) : null}
         </div>
       </Card>
+      {!query && <TopMovers wide className="arrive mt-5" />}
     </>
   );
 }

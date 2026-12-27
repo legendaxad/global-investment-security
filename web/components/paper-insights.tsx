@@ -67,7 +67,7 @@ function Donut({ slices, label }: { slices: Slice[]; label: string }) {
   });
   return (
     <svg viewBox="0 0 42 42" className="size-40 shrink-0" role="img" aria-label={label}>
-      <circle cx="21" cy="21" r={r} fill="none" stroke="currentColor" strokeWidth="6" className="text-slate-100 dark:text-slate-800" />
+      <circle cx="21" cy="21" r={r} fill="none" stroke="currentColor" strokeWidth="6" className="text-slate-500/15" />
       {arcs.map(({ s, len, offset }) => (
         <circle
           key={s.key}
@@ -111,8 +111,8 @@ export function PaperInsights({ portfolio }: { portfolio: PaperPortfolio }) {
           {ins.best && <PositionStat label={t("best")} pos={ins.best} />}
           {ins.worst && <PositionStat label={t("worst")} pos={ins.worst} />}
           {ins.largest && (
-            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-              <dt className="text-xs text-slate-500 dark:text-slate-400">{t("largest")}</dt>
+            <div className="cell p-3">
+              <dt className="text-xs text-slate-600 dark:text-slate-400">{t("largest")}</dt>
               <dd className="mt-1">
                 <Link href={`/stocks/${seg(ins.largest.position.symbol)}`} className="font-semibold hover:underline">
                   {ins.largest.position.symbol}
@@ -122,13 +122,13 @@ export function PaperInsights({ portfolio }: { portfolio: PaperPortfolio }) {
               </dd>
             </div>
           )}
-          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-            <dt className="text-xs text-slate-500 dark:text-slate-400">{t("cashShare")}</dt>
+          <div className="cell p-3">
+            <dt className="text-xs text-slate-600 dark:text-slate-400">{t("cashShare")}</dt>
             <dd className="tabular mt-1 font-semibold">{formatPercent(ins.cashPct, locale, { signed: false, digits: 1 })}</dd>
           </div>
         </dl>
       </div>
-      <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">{t("note")}</p>
+      <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">{t("note")}</p>
     </Card>
   );
 }
@@ -136,14 +136,14 @@ export function PaperInsights({ portfolio }: { portfolio: PaperPortfolio }) {
 function PositionStat({ label, pos }: { label: string; pos: PaperPosition }) {
   const locale = useLocale();
   return (
-    <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-      <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+    <div className="cell p-3">
+      <dt className="text-xs text-slate-600 dark:text-slate-400">{label}</dt>
       <dd className="mt-1">
         <Link href={`/stocks/${seg(pos.symbol)}`} className="font-semibold hover:underline">
           {pos.symbol}
         </Link>{" "}
         <PriceChange pct={pos.unrealized_pnl_pct} showAbsolute={false} className="text-sm" />
-        <span className="block text-xs text-slate-500 dark:text-slate-400">{formatPrice(pos.unrealized_pnl, locale)}</span>
+        <span className="block text-xs text-slate-600 dark:text-slate-400">{formatPrice(pos.unrealized_pnl, locale)}</span>
       </dd>
     </div>
   );

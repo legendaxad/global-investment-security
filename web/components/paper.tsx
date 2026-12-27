@@ -19,7 +19,7 @@ export function PnL({ value, pct, className }: { value: number | null; pct?: num
   return (
     <span
       className={cx(
-        "tabular-nums",
+        "tabular",
         value > 0 && "text-emerald-700 dark:text-emerald-400",
         value < 0 && "text-red-700 dark:text-red-400",
         className,
@@ -39,7 +39,7 @@ export function OrderStatus({ order }: { order: PaperOrder }) {
     <span>
       {t(`statuses.${order.status}` as never)}
       {order.status === "rejected" && (
-        <span className="text-slate-500 dark:text-slate-400">
+        <span className="text-slate-600 dark:text-slate-400">
           {" "}
           · {t(`reasons.${["insufficient_cash", "insufficient_shares", "position_limit", "reset"].includes(reason) ? reason : "other"}` as never)}
         </span>
@@ -59,7 +59,7 @@ export function OrderRow({ order, timeZone, withCancel }: { order: PaperOrder; t
   });
   const filled = order.status === "filled";
   return (
-    <tr data-testid={`paper-order-${order.id}`} data-status={order.status} className="border-t border-slate-100 align-top dark:border-slate-800">
+    <tr data-testid={`paper-order-${order.id}`} data-status={order.status} className="border-t border-(--panel-line) align-top">
       <td className="py-2 pr-3 font-medium">
         <span className={order.side === "buy" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>
           {t(`sides.${order.side}`)}
@@ -112,9 +112,9 @@ export function OrdersTable({ orders, timeZone, withCancel }: { orders: PaperOrd
   const t = useTranslations("paper");
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="data-table w-full text-sm">
         <thead>
-          <tr className="text-left text-xs text-slate-500 dark:text-slate-400">
+          <tr className="text-left text-xs text-slate-600 dark:text-slate-400">
             <th className="pb-2 pr-3 font-medium">{t("side")}</th>
             <th className="pb-2 pr-3 font-medium">{t("status")}</th>
             <th className="pb-2 pr-3 font-medium">{t("fillPrice")}</th>

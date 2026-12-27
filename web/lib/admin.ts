@@ -199,13 +199,13 @@ export function worst(levels: Level[]): Level {
 export function levelClasses(level: Level): { dot: string; border: string; text: string } {
   switch (level) {
     case "ok":
-      return { dot: "bg-emerald-500", border: "border-l-emerald-500", text: "text-emerald-700 dark:text-emerald-300" };
+      return { dot: "bg-emerald-500", border: "border-b-emerald-500", text: "text-emerald-700 dark:text-emerald-300" };
     case "warn":
-      return { dot: "bg-amber-500", border: "border-l-amber-500", text: "text-amber-700 dark:text-amber-300" };
+      return { dot: "bg-amber-500", border: "border-b-amber-500", text: "text-amber-700 dark:text-amber-300" };
     case "error":
-      return { dot: "bg-red-600", border: "border-l-red-600", text: "text-red-700 dark:text-red-300" };
+      return { dot: "bg-red-600", border: "border-b-red-600", text: "text-red-700 dark:text-red-300" };
     default:
-      return { dot: "bg-slate-400", border: "border-l-slate-400", text: "text-slate-600 dark:text-slate-400" };
+      return { dot: "bg-slate-400", border: "border-b-slate-400", text: "text-slate-600 dark:text-slate-400" };
   }
 }
 

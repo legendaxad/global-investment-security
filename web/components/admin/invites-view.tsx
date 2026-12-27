@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { Button, Card, CardTitle, EmptyState, ErrorBox, Field, Input, LoadingRows, Notice, PageTitle, Select, cx, describedBy } from "@/components/ui";
+import { Button, Card, CardTitle, EmptyState, ErrorBox, Field, Input, LoadingRows, Notice, PageTitle, Select, cx, describedBy, Tabs } from "@/components/ui";
 import { api, seg } from "@/lib/api";
 import { inviteChipClasses, type CreatedInvite, type Invite, type InviteStatus } from "@/lib/admin";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -55,21 +55,13 @@ export function InvitesView() {
           )}
         </div>
         <Card>
-          <div role="group" aria-label={t("filter")} className="mb-3 flex flex-wrap gap-1.5">
-            {FILTERS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={filter === f}
-                onClick={() => setFilter(f)}
-                className={cx(
-                  "min-h-9 rounded-full px-3 text-sm font-medium",
-                  filter === f ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-                )}
-              >
-                {f === "all" ? t("filterAll") : t(`invite_${f}`)}
-              </button>
-            ))}
+          <div className="mb-4">
+            <Tabs
+              label={t("filter")}
+              value={filter}
+              options={FILTERS.map((f) => [f, f === "all" ? t("filterAll") : t(`invite_${f}`)] as const)}
+              onChange={setFilter}
+            />
           </div>
           {invites.isPending ? (
             <LoadingRows />
@@ -78,7 +70,7 @@ export function InvitesView() {
           ) : invites.data.items.length === 0 ? (
             <EmptyState icon={<Ticket className="size-6" />} title={t("noInvites")} />
           ) : (
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800" data-testid="invite-list">
+            <ul className="divide-y divide-(--panel-line)" data-testid="invite-list">
               {invites.data.items.map((invite) => (
                 <InviteRow key={invite.id} invite={invite} />
               ))}
@@ -160,7 +152,7 @@ function InviteRow({ invite }: { invite: Invite }) {
           <StatusChip status={invite.status} />
           {invite.note && <span className="truncate text-sm text-slate-600 dark:text-slate-400">{invite.note}</span>}
         </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           {t("created", { date: formatDate(invite.created_at, locale, timeZone) })} ·{" "}
           {invite.expires_at ? t("expires", { date: formatDate(invite.expires_at, locale, timeZone) }) : t("noExpiry")}
         </p>
