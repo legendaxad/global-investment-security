@@ -56,6 +56,7 @@ test("Telegram: settings shows a code, a deep link and a countdown", async ({ pa
 
 test("language: the switcher saves to the profile and the UI follows", async ({ page }) => {
   await registerAndLogin(page, "lang");
+  await page.getByRole("button", { name: "Account menu" }).click(); // the switcher is in this menu
   await page.getByRole("combobox", { name: "Language" }).first().selectOption("uz");
   await expect(page.getByRole("heading", { name: /Salom, E2E lang/ })).toBeVisible();
   await page.goto("/settings");
