@@ -98,7 +98,7 @@ def test_watchlist_message_escapes_names() -> None:
                WatchlistItem(symbol="MSFT", name="Microsoft", exchange="NASDAQ", quote=None)],
     )
     text = watchlist_message(wl, "en")
-    assert text.startswith("⭐ <b>&lt;My&gt; &amp; list</b> (2)")
+    assert text.startswith("◆ <b>GIS</b> ┃ ⭐ <b>&lt;My&gt; &amp; list</b> (2)")
     assert "<b>AAPL</b> · $345.87 ▼ -0.28%" in text and "<b>MSFT</b> · no price" in text
     empty = watchlist_message(Watchlist(id="w1", name="My Watchlist", items=[]), "uz")
     assert "bo‘sh" in empty

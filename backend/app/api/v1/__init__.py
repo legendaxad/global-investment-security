@@ -12,6 +12,7 @@ from app.api.v1 import (
     dividends,
     earnings,
     internal_telegram,
+    internal_telegram_screens,
     market,
     notifications,
     paper,
@@ -41,3 +42,4 @@ api_router.include_router(access_requests.router)
 api_router.include_router(admin.router)
 # Bot-only routes. Nginx must block /api/v1/internal/ from the internet (Week 5).
 api_router.include_router(internal_telegram.router)
+api_router.include_router(internal_telegram_screens.router)

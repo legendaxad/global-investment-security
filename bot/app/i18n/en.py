@@ -4,35 +4,34 @@ are filled with already-escaped values by app.formatting."""
 MESSAGES: dict[str, str] = {
     "lang_name": "English",
     "welcome": (
-        "👋 <b>Welcome to Global Investment &amp; Security!</b>\n\n"
-        "I show delayed US stock prices, your watchlist and your price alerts. "
-        "No real trading: a virtual-money simulator only. No deposits, no prizes, no real money, ever.\n\n"
-        "<b>Link your account</b>\n"
+        "<b>Global Investment &amp; Security</b> in Telegram: delayed US stock prices, alerts, news and a "
+        "practice portfolio with virtual money.\n\n"
+        "No real trading, no deposits, no prizes, ever.\n\n"
+        "<b>Start in two steps</b>\n"
         "1. Log in on the website and open Settings → Telegram.\n"
-        "2. Tap “Link Telegram” and open the link, or send me <code>/link CODE</code>.\n\n"
-        "Send /help to see all commands."
+        "2. Tap “Link Telegram” and open the link, or send me <code>/link CODE</code>."
     ),
     "help": (
-        "<b>Commands</b>\n"
-        "/price AAPL – price and today's change\n"
-        "/market – US market overview (SPY, QQQ, DIA)\n"
-        "/watchlist – your watchlist\n"
-        "/add MSFT – add to your watchlist\n"
-        "/remove MSFT – remove from your watchlist\n"
-        "/alert AAPL &gt; 200 – price alert (also &lt; 180, +5%, -5%)\n"
-        "/alerts – your active alerts\n"
-        "/paper – virtual portfolio (simulation)\n"
-        "/buy AAPL 10 | /sell AAPL 5 – virtual order\n"
-        "/orders – your virtual orders · /cancel ID\n"
-        "/reset – start the simulation again\n"
-        "/forgot – password reset link\n"
-        "/lang en|uz|ko|ru – language\n"
-
+        "Type a company or symbol (<code>apple</code>, <code>NVDA</code>) to open its card, or an alert like "
+        "<code>AAPL &gt; 200</code>.\n\n"
+        "<b>Market</b>\n"
+        "/price AAPL · /market · /movers\n"
+        "/news · /calendar – earnings and dividends\n\n"
+        "<b>Yours</b>\n"
+        "/watchlist · /add MSFT · /remove MSFT\n"
+        "/alerts · /alert AAPL &gt; 200 (also &lt; 180, +5%, -5%)\n"
+        "/activity – recent messages and totals\n"
+        "/ask – ask the AI assistant\n\n"
+        "<b>Practice (virtual money)</b>\n"
+        "/paper · /buy AAPL 10 · /sell AAPL 5\n"
+        "/orders · /cancel ID · /reset\n\n"
+        "<b>Account</b>\n"
+        "/menu · /settings · /lang en|uz|ko|ru\n"
         "/notify_off | /notify_on – announcements off / on\n"
-        "/unlink – unlink this Telegram account\n"
-        "/link CODE – link your account"
+        "/forgot – password reset link\n"
+        "/link CODE · /unlink"
     ),
-    "linked": "✅ Linked! Hello, <b>{name}</b>.\nTry /price AAPL or /help.",
+    "linked": "✅ Linked! Hello, <b>{name}</b>.\nType a company name, or open the menu.",
     "link_usage": "Send the 8-character code from the website, for example:\n<code>/link ABCD2345</code>",
     "symbol_usage": "Send a symbol, for example: <code>/{command} AAPL</code>",
     "alert_usage": (
@@ -233,4 +232,133 @@ MESSAGES: dict[str, str] = {
     'err_paper_conflict': 'Your portfolio changed. Please try again.',
     'err_confirm_expired': 'This button has expired. Start again.',
     'err_cannot_reset_superadmin': 'Not for the superadmin account: use the server CLI.',
+    # --- the button menu, screens and buttons ---
+    "tagline": "YOUR MARKET. YOUR SIGNAL.",
+    "home_hello": "Hello, <b>{name}</b>.",
+    "home_no_market": "Market prices are unavailable right now.",
+    "home_counts": "Watching <b>{watching}</b> · Active alerts <b>{alerts}</b>",
+    "home_hint": "Type a company or symbol to open its card.",
+    "about": (
+        "Global Investment &amp; Security shows market information for learning. It isn't a broker: nothing here "
+        "buys, sells or holds real money.\n\n"
+        "Prices are delayed. The practice portfolio uses virtual money only. The AI assistant explains and can be "
+        "wrong; it gives no predictions and no advice to buy or sell.\n\n"
+        "I will never ask for a payment, a card number or your website password."
+    ),
+    "slow_down": "Too fast. Wait a few seconds and try again.",
+    "saved": "Saved",
+    "bot_description": (
+        "Delayed US stock prices, price alerts, news and a practice portfolio with virtual money.\n\n"
+        "Works with your Global Investment & Security account. No real trading, no deposits. "
+        "Educational information, not financial advice."
+    ),
+    "bot_short_description": "US stock prices, alerts and a practice portfolio. Virtual money only.",
+    "nav_market": "📊 Market",
+    "nav_movers": "⚡ Movers",
+    "nav_watchlist": "⭐ Watchlist",
+    "nav_alerts": "🔔 Alerts",
+    "nav_news": "📰 News",
+    "nav_calendar": "📅 Calendar",
+    "nav_paper": "🧪 Practice",
+    "nav_ask": "✦ Ask AI",
+    "nav_activity": "🕘 Activity",
+    "nav_settings": "⚙️ Settings",
+    "nav_help": "Help",
+    "nav_about": "About",
+    "btn_home": "◆ Menu",
+    "btn_refresh": "↻ Refresh",
+    "btn_back": "‹ Back",
+    "btn_open_home": "◆ Open the menu",
+    "btn_link_account": "Link my account",
+    "btn_register": "Create an account",
+    "btn_open_site": "Full page on the website ↗",
+    "btn_watch": "☆ Watch",
+    "btn_unwatch": "★ Stop watching",
+    "btn_set_alert": "🔔 Set alert",
+    "btn_news": "📰 News",
+    "btn_paper_buy": "🧪 Practice buy",
+    "btn_paper_sell": "🧪 Practice sell",
+    "btn_orders": "Orders",
+    "btn_portfolio": "🧪 Portfolio",
+    "btn_reset": "Start again",
+    "btn_cancel_order": "✖ Cancel #{id}",
+    "btn_language": "🌐 Language",
+    "btn_timezone": "🕒 Time zone",
+    "btn_forgot": "🔑 Password reset",
+    "btn_unlink": "Unlink",
+    "btn_end_chat": "End chat",
+    "set_earnings": "Earnings reminders",
+    "set_dividends": "Dividend reminders",
+    "set_announcements": "Announcements",
+    "card_sessions": "{n} sessions {pct}",
+    "card_52w": "52-week range",
+    "card_cap": "Market cap",
+    "card_yield": "Dividend yield",
+    "card_watching": "★ Watching",
+    "card_alerts": "🔔 Active alerts: {count}",
+    "card_held": "🧪 Practice shares: {qty}",
+    "search_title": "Search",
+    "search_none": "Nothing found for “{query}”. Try the symbol or the company's English name.",
+    "search_pick": "Results for “{query}”. Pick one:",
+    "search_too_long": "Send a company name or symbol, up to 50 characters.",
+    "movers_none": "None right now.",
+    "movers_note": "Biggest moves today among {count} large US stocks",
+    "movers_up": "Rising",
+    "movers_down": "Falling",
+    "news_none": "No news right now.",
+    "calendar_empty": "No upcoming earnings or dividends for the stocks you watch or hold.",
+    "calendar_more": "And {count} more on the website.",
+    "calendar_incomplete": "⚠️ Some dates couldn't be loaded. Refresh in a minute.",
+    "cal_earnings": "Earnings",
+    "cal_ex_dividend": "Ex-dividend date",
+    "cal_dividend_pay": "Dividend payment",
+    "cal_bmo": "before the open",
+    "cal_amc": "after the close",
+    "cal_dmh": "during market hours",
+    "activity_alerts": "Alerts: <b>{active}</b> active, {paused} paused",
+    "activity_messages": "Messages for you: <b>{count}</b>",
+    "activity_orders": "Practice orders: <b>{filled}</b> filled, {pending} pending",
+    "activity_latest": "Latest messages",
+    "activity_none": "Nothing yet. Set an alert and it will show up here when it triggers.",
+    "activity_queued": "queued",
+    "activity_failed": "not delivered",
+    "activity_expired": "expired",
+    "settings_account": "Account: <b>{name}</b>",
+    "settings_language": "Language: {language}",
+    "settings_timezone": "Time zone: {timezone}",
+    "settings_hint": "Tap a reminder to turn it on or off. Price alerts aren't affected.",
+    "language_pick": "Choose the language for me and the website.",
+    "timezone_pick": "Now: <b>{timezone}</b>. Other time zones are in the website's settings.",
+    "alert_pick": "{symbol} is at <b>{price}</b>. Tell me when it reaches:",
+    "size_buy": "How many shares of <b>{symbol}</b>?\nAvailable: {available}\nAny other number: <code>/buy {symbol} 7</code>",
+    "size_sell": "How many shares of <b>{symbol}</b> to sell?\nAny other number: <code>/sell {symbol} 7</code>",
+    "ask_intro": (
+        "Ask about a company, a market term or your watchlist. Just type your question.\n\n"
+        "<i>I explain; I don't predict prices or say what to buy or sell. AI can be wrong.</i>"
+    ),
+    "ask_ended": "Chat ended.",
+    "ask_busy": "I'm still working on your last question.",
+    "ask_footer": "AI answer, can be wrong. Not financial advice. Questions left today: {remaining}",
+    "err_assistant_disabled": "The AI assistant isn't available right now.",
+    "err_assistant_rate_limited": "Too many questions at once. Wait a minute.",
+    "err_assistant_daily_limit": "You've used today's questions. Try again tomorrow.",
+    "err_assistant_timeout": "That took too long. Try a shorter question.",
+    "err_assistant_busy": "The assistant is busy. Try again in a minute.",
+    "err_assistant_unavailable": "The assistant can't answer right now. Try again later.",
+    "err_assistant_bad_message": "I can't read that question. Try shorter plain text.",
+    "cmd_menu": "Open the menu",
+    "cmd_movers": "Biggest moves today",
+    "cmd_news": "Market news",
+    "cmd_calendar": "Earnings and dividends",
+    "cmd_activity": "Recent messages and totals",
+    "cmd_settings": "Settings",
+    "adm_btn_status": "🩺 Status",
+    "adm_btn_stats": "📈 Today",
+    "adm_btn_users": "👥 Users",
+    "adm_btn_requests": "📩 Requests",
+    "adm_btn_invites": "🎟 Invites",
+    "adm_btn_audit": "📜 Audit",
+    "adm_btn_lock": "🔒 Lock",
+    "adm_btn_menu": "‹ Admin",
+    "adm_requests_count": "Pending requests: {count}",
 }

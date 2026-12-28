@@ -1,37 +1,36 @@
-"""Russian messages. Missing keys fall back to English."""
+"""Russian messages. Must have every key in en.py."""
 
 MESSAGES: dict[str, str] = {
     "lang_name": "Русский",
     "welcome": (
-        "👋 <b>Добро пожаловать в Global Investment &amp; Security!</b>\n\n"
-        "Я показываю цены акций США с задержкой, ваш список наблюдения и ценовые оповещения. "
-        "Никакой реальной торговли: только симулятор на виртуальные деньги. Без депозитов, призов и реальных денег.\n\n"
-        "<b>Привяжите аккаунт</b>\n"
+        "<b>Global Investment &amp; Security</b> в Telegram: цены акций США с задержкой, оповещения, новости и "
+        "учебный портфель на виртуальные деньги.\n\n"
+        "Никакой реальной торговли, депозитов и призов.\n\n"
+        "<b>Начните за два шага</b>\n"
         "1. Войдите на сайт и откройте Настройки → Telegram.\n"
-        "2. Нажмите «Привязать Telegram» и откройте ссылку или отправьте мне <code>/link КОД</code>.\n\n"
-        "Все команды: /help"
+        "2. Нажмите «Привязать Telegram» и откройте ссылку или отправьте мне <code>/link КОД</code>."
     ),
     "help": (
-        "<b>Команды</b>\n"
-        "/price AAPL – цена и изменение за день\n"
-        "/market – обзор рынка США (SPY, QQQ, DIA)\n"
-        "/watchlist – ваш список наблюдения\n"
-        "/add MSFT – добавить в список\n"
-        "/remove MSFT – удалить из списка\n"
-        "/alert AAPL &gt; 200 – ценовое оповещение (также &lt; 180, +5%, -5%)\n"
-        "/alerts – активные оповещения\n"
-        "/paper – виртуальный портфель (симуляция)\n"
-        "/buy AAPL 10 | /sell AAPL 5 – виртуальная заявка\n"
-        "/orders – ваши виртуальные заявки · /cancel ID\n"
-        "/reset – начать симуляцию заново\n"
-        "/forgot – ссылка для сброса пароля\n"
-        "/lang en|uz|ko|ru – язык\n"
-
+        "Напишите компанию или тикер (<code>apple</code>, <code>NVDA</code>), чтобы открыть карточку, или "
+        "оповещение вида <code>AAPL &gt; 200</code>.\n\n"
+        "<b>Рынок</b>\n"
+        "/price AAPL · /market · /movers\n"
+        "/news · /calendar – отчётность и дивиденды\n\n"
+        "<b>Ваше</b>\n"
+        "/watchlist · /add MSFT · /remove MSFT\n"
+        "/alerts · /alert AAPL &gt; 200 (также &lt; 180, +5%, -5%)\n"
+        "/activity – последние сообщения и итоги\n"
+        "/ask – спросить ИИ-помощника\n\n"
+        "<b>Практика (виртуальные деньги)</b>\n"
+        "/paper · /buy AAPL 10 · /sell AAPL 5\n"
+        "/orders · /cancel ID · /reset\n\n"
+        "<b>Аккаунт</b>\n"
+        "/menu · /settings · /lang en|uz|ko|ru\n"
         "/notify_off | /notify_on – отключить / включить объявления\n"
-        "/unlink – отвязать этот Telegram-аккаунт\n"
-        "/link КОД – привязать аккаунт"
+        "/forgot – ссылка для сброса пароля\n"
+        "/link КОД · /unlink"
     ),
-    "linked": "✅ Готово! Здравствуйте, <b>{name}</b>.\nПопробуйте /price AAPL или /help.",
+    "linked": "✅ Готово! Здравствуйте, <b>{name}</b>.\nНапишите название компании или откройте меню.",
     "link_usage": "Отправьте 8-символьный код с сайта, например:\n<code>/link ABCD2345</code>",
     "symbol_usage": "Укажите тикер, например: <code>/{command} AAPL</code>",
     "alert_usage": (
@@ -161,4 +160,198 @@ MESSAGES: dict[str, str] = {
     'err_paper_conflict': 'Портфель изменился. Попробуйте ещё раз.',
     'err_confirm_expired': 'Срок действия кнопки истёк. Начните заново.',
     'err_cannot_reset_superadmin': 'Не для аккаунта суперадмина: используйте серверный CLI.',
+    # --- the button menu, screens and buttons ---
+    "tagline": "ВАШ РЫНОК. ВАШ СИГНАЛ.",
+    "home_hello": "Здравствуйте, <b>{name}</b>.",
+    "home_no_market": "Рыночные цены сейчас недоступны.",
+    "home_counts": "В списке <b>{watching}</b> · Активные оповещения <b>{alerts}</b>",
+    "home_hint": "Напишите компанию или тикер, чтобы открыть карточку.",
+    "about": (
+        "Global Investment &amp; Security показывает рыночную информацию для обучения. Это не брокер: здесь ничего "
+        "не покупают, не продают и не хранят на реальные деньги.\n\n"
+        "Цены с задержкой. Учебный портфель использует только виртуальные деньги. ИИ-помощник объясняет и может "
+        "ошибаться; он не делает прогнозов и не советует покупать или продавать.\n\n"
+        "Я никогда не попрошу оплату, номер карты или пароль от сайта."
+    ),
+    "slow_down": "Слишком быстро. Подождите несколько секунд и попробуйте снова.",
+    "saved": "Сохранено",
+    "bot_description": (
+        "Цены акций США с задержкой, ценовые оповещения, новости и учебный портфель на виртуальные деньги.\n\n"
+        "Работает с вашим аккаунтом Global Investment & Security. Без реальной торговли и депозитов. "
+        "Образовательная информация, не финансовый совет."
+    ),
+    "bot_short_description": "Цены акций США, оповещения и учебный портфель. Только виртуальные деньги.",
+    "nav_market": "📊 Рынок",
+    "nav_movers": "⚡ Движения",
+    "nav_watchlist": "⭐ Список",
+    "nav_alerts": "🔔 Оповещения",
+    "nav_news": "📰 Новости",
+    "nav_calendar": "📅 Календарь",
+    "nav_paper": "🧪 Практика",
+    "nav_ask": "✦ Спросить ИИ",
+    "nav_activity": "🕘 Активность",
+    "nav_settings": "⚙️ Настройки",
+    "nav_help": "Помощь",
+    "nav_about": "О боте",
+    "btn_home": "◆ Меню",
+    "btn_refresh": "↻ Обновить",
+    "btn_back": "‹ Назад",
+    "btn_open_home": "◆ Открыть меню",
+    "btn_link_account": "Привязать аккаунт",
+    "btn_register": "Создать аккаунт",
+    "btn_open_site": "Полная страница на сайте ↗",
+    "btn_watch": "☆ Следить",
+    "btn_unwatch": "★ Не следить",
+    "btn_set_alert": "🔔 Оповещение",
+    "btn_news": "📰 Новости",
+    "btn_paper_buy": "🧪 Учебная покупка",
+    "btn_paper_sell": "🧪 Учебная продажа",
+    "btn_orders": "Заявки",
+    "btn_portfolio": "🧪 Портфель",
+    "btn_reset": "Начать заново",
+    "btn_cancel_order": "✖ Отменить #{id}",
+    "btn_language": "🌐 Язык",
+    "btn_timezone": "🕒 Часовой пояс",
+    "btn_forgot": "🔑 Сброс пароля",
+    "btn_unlink": "Отвязать",
+    "btn_end_chat": "Завершить чат",
+    "set_earnings": "Напоминания об отчётности",
+    "set_dividends": "Напоминания о дивидендах",
+    "set_announcements": "Объявления",
+    "card_sessions": "торговых дней: {n}, {pct}",
+    "card_52w": "Диапазон за 52 недели",
+    "card_cap": "Капитализация",
+    "card_yield": "Дивидендная доходность",
+    "card_watching": "★ В списке",
+    "card_alerts": "🔔 Активные оповещения: {count}",
+    "card_held": "🧪 Учебные акции: {qty}",
+    "search_title": "Поиск",
+    "search_none": "По запросу «{query}» ничего не найдено. Попробуйте тикер или английское название компании.",
+    "search_pick": "Результаты по запросу «{query}». Выберите:",
+    "search_too_long": "Отправьте название компании или тикер, до 50 символов.",
+    "movers_none": "Сейчас нет.",
+    "movers_note": "Самые большие изменения за день среди крупных акций США (всего {count})",
+    "movers_up": "Растут",
+    "movers_down": "Падают",
+    "news_none": "Сейчас новостей нет.",
+    "calendar_empty": "Нет ближайших отчётов и дивидендов по акциям из вашего списка и портфеля.",
+    "calendar_more": "Ещё {count} на сайте.",
+    "calendar_incomplete": "⚠️ Некоторые даты не загрузились. Обновите через минуту.",
+    "cal_earnings": "Отчётность",
+    "cal_ex_dividend": "Экс-дивидендная дата",
+    "cal_dividend_pay": "Выплата дивидендов",
+    "cal_bmo": "до открытия",
+    "cal_amc": "после закрытия",
+    "cal_dmh": "во время торгов",
+    "activity_alerts": "Оповещения: активных <b>{active}</b>, на паузе {paused}",
+    "activity_messages": "Сообщений для вас: <b>{count}</b>",
+    "activity_orders": "Учебные заявки: исполнено <b>{filled}</b>, ожидает {pending}",
+    "activity_latest": "Последние сообщения",
+    "activity_none": "Пока пусто. Создайте оповещение, и оно появится здесь, когда сработает.",
+    "activity_queued": "в очереди",
+    "activity_failed": "не доставлено",
+    "activity_expired": "устарело",
+    "settings_account": "Аккаунт: <b>{name}</b>",
+    "settings_language": "Язык: {language}",
+    "settings_timezone": "Часовой пояс: {timezone}",
+    "settings_hint": "Нажмите на напоминание, чтобы включить или выключить его. На ценовые оповещения это не влияет.",
+    "language_pick": "Выберите язык для бота и сайта.",
+    "timezone_pick": "Сейчас: <b>{timezone}</b>. Другие часовые пояса есть в настройках сайта.",
+    "alert_pick": "{symbol} сейчас <b>{price}</b>. Сообщить, когда достигнет:",
+    "size_buy": "Сколько акций <b>{symbol}</b>?\nДоступно: {available}\nДругое число: <code>/buy {symbol} 7</code>",
+    "size_sell": "Сколько акций <b>{symbol}</b> продать?\nДругое число: <code>/sell {symbol} 7</code>",
+    "ask_intro": (
+        "Спросите о компании, рыночном термине или вашем списке. Просто напишите вопрос.\n\n"
+        "<i>Я объясняю, но не предсказываю цены и не говорю, что покупать или продавать. ИИ может ошибаться.</i>"
+    ),
+    "ask_ended": "Чат завершён.",
+    "ask_busy": "Я ещё отвечаю на ваш прошлый вопрос.",
+    "ask_footer": "Ответ ИИ, возможны ошибки. Не финансовый совет. Осталось вопросов сегодня: {remaining}",
+    "err_assistant_disabled": "ИИ-помощник сейчас недоступен.",
+    "err_assistant_rate_limited": "Слишком много вопросов. Подождите минуту.",
+    "err_assistant_daily_limit": "Вопросы на сегодня закончились. Попробуйте завтра.",
+    "err_assistant_timeout": "Ответ занял слишком много времени. Задайте вопрос короче.",
+    "err_assistant_busy": "Помощник занят. Попробуйте через минуту.",
+    "err_assistant_unavailable": "Помощник сейчас не может ответить. Попробуйте позже.",
+    "err_assistant_bad_message": "Не удалось прочитать вопрос. Отправьте короткий обычный текст.",
+    "cmd_menu": "Открыть меню",
+    "cmd_movers": "Самые большие изменения за день",
+    "cmd_news": "Новости рынка",
+    "cmd_calendar": "Отчётность и дивиденды",
+    "cmd_activity": "Последние сообщения и итоги",
+    "cmd_settings": "Настройки",
+    # --- superadmin ---
+    "adm_btn_status": "🩺 Статус",
+    "adm_btn_stats": "📈 Сегодня",
+    "adm_btn_users": "👥 Пользователи",
+    "adm_btn_requests": "📩 Запросы",
+    "adm_btn_invites": "🎟 Приглашения",
+    "adm_btn_audit": "📜 Аудит",
+    "adm_btn_lock": "🔒 Закрыть",
+    "adm_btn_menu": "‹ Админ",
+    "adm_requests_count": "Ожидают решения: {count}",
+    "adm_ask_totp": "🔐 Отправьте текущий 6-значный код 2FA. Я сразу удалю ваше сообщение.",
+    "adm_ask_password": "🔐 Отправьте пароль администратора. Я сразу удалю ваше сообщение.",
+    "adm_unlocked": "🔓 Админ-режим открыт на {minutes} мин.\n\n{commands}",
+    "adm_already": "🔓 Админ-режим открыт (осталось {minutes} мин).\n\n{commands}",
+    "adm_commands": (
+        "/status – сводка состояния\n/invite [дни] [заметка] – новое приглашение\n/invites – неиспользованные приглашения\n"
+        "/revoke ID – отозвать приглашение\n/requests – запросы на доступ\n/lock – закрыть сейчас\n/stats – цифры за сегодня\n"
+        "/users – все пользователи\n/user EMAIL – один пользователь и действия\n/audit – последние события аудита\n/broadcast ТЕКСТ – объявление пользователям"
+    ),
+    "adm_wrong": "❌ Неверный код. Отправьте ещё раз или начните заново: /admin.",
+    "adm_lockout": "⛔ Слишком много неверных кодов. Админ-режим заблокирован на {minutes} мин.",
+    "adm_locked": "🔒 Закрыто. Отправьте /admin, чтобы открыть.",
+    "adm_need_2fa": "Сначала включите 2FA на сайте (Настройки → Двухфакторная аутентификация).",
+    "adm_need_password": "Пароля администратора ещё нет: задайте его на сервере командой scripts/admin.sh set-password.",
+    "adm_lock_done": "🔒 Админ-режим закрыт.",
+    "adm_invite_usage": "Пример: <code>/invite [дни 1-90] [заметка]</code>, например <code>/invite 7 для Dana</code>",
+    "adm_invite_created": "🎟 Приглашение (одноразовое, {expiry}):\n{link}\n\nПерешлите это сообщение нужному человеку.",
+    "adm_expires_days": "срок действия в днях: {days}",
+    "adm_no_expiry": "бессрочно",
+    "adm_invites_none": "Неиспользованных приглашений нет.",
+    "adm_invites_title": "<b>Неиспользованные приглашения</b> (отозвать: /revoke ID)",
+    "adm_revoke_usage": "Пример: <code>/revoke ID</code> (первые 8 символов из /invites)",
+    "adm_revoked": "Приглашение {id} отозвано.",
+    "adm_invite_gone": "Неиспользованного приглашения с таким ID нет.",
+    "adm_requests_none": "Нет запросов на доступ.",
+    "adm_request": "📩 <b>{name}</b> ({email}){tg}{account}\n{reason}",
+    "adm_has_account": "\n⚠️ аккаунт с этим email уже есть",
+    "adm_approved": "✅ Одобрено: {name}",
+    "adm_approved_link": "🎟 Приглашение для {name} (одноразовое, 14 дней):\n{link}\n\nПерешлите это сообщение.",
+    "adm_rejected": "❌ Отклонено: {name}",
+    "adm_request_done": "Решение уже принято.",
+    "btn_approve": "Одобрить",
+    "btn_reject": "Отклонить",
+    "adm_users_title": "<b>Пользователи</b> ({total}) · страница {page}/{pages}",
+    "adm_last_login": "последний вход",
+    "adm_user_usage": "Пример: <code>/user email@example.com</code>",
+    "adm_user": "👤 <b>{email}</b>\n{name} · {status} · {role}\nсоздан {created}\nпоследний вход {last_login}\n2FA {two_fa} · Telegram {telegram} · объявления {announcements} · {language}\nсессии {sessions} · оповещения {alerts} · списки {watchlists}",
+    "adm_active": "активен",
+    "adm_disabled": "отключён",
+    "adm_yes": "да",
+    "adm_no": "нет",
+    "adm_user_not_found": "Аккаунта с таким email нет.",
+    "adm_not_self": "Не для собственного аккаунта суперадмина (используйте серверный CLI).",
+    "adm_confirm_expired": "Срок действия кнопки истёк. Начните заново.",
+    "adm_confirm_disable": "Отключить <b>{email}</b>? Все сессии завершатся, вход будет закрыт. (Действует {minutes} мин.)",
+    "adm_confirm_enable": "Снова включить <b>{email}</b>? (Действует {minutes} мин.)",
+    "adm_confirm_revoke": "Завершить все сессии <b>{email}</b>? (Действует {minutes} мин.)",
+    "adm_confirm_reset": "Создать одноразовую ссылку сброса пароля для <b>{email}</b>? Старые ссылки перестанут работать. (Действует {minutes} мин.)",
+    "adm_done_disable": "⛔ Отключён: {email}",
+    "adm_done_enable": "✅ Включён: {email}",
+    "adm_done_revoke": "🚪 {email}: завершено сессий: {count}.",
+    "adm_done_reset": "🔑 Ссылка сброса для {email} (одноразовая, до {expires}):\n{link}\n\nОтправьте её сами. Любой, у кого есть ссылка, может задать пароль.",
+    "adm_audit_title": "<b>Журнал аудита</b> (последние 15)",
+    "adm_audit_none": "Событий аудита пока нет.",
+    "adm_broadcast_usage": "Пример: <code>/broadcast ваш текст</code>\nПридёт привязанным пользователям, которые не отключили объявления. Сначала вы увидите предпросмотр.",
+    "adm_broadcast_preview": "📢 <b>Предпросмотр</b>, получателей: {count} (действует {minutes} мин):\n\n{text}",
+    "adm_broadcast_queued": "📢 В очереди, получателей: {count}. Отправка займёт несколько минут.",
+    "adm_broadcast_limit": "Сегодня слишком много объявлений. Попробуйте завтра.",
+    "adm_broadcast_too_long": "Слишком длинно (не более 1000 символов).",
+    "btn_disable": "⛔ Отключить",
+    "btn_enable": "✅ Включить",
+    "btn_revoke_sessions": "🚪 Завершить сессии",
+    "btn_reset_link": "🔑 Ссылка сброса",
+    "btn_confirm": "✅ Подтвердить",
 }

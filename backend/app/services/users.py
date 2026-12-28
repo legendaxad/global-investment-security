@@ -24,3 +24,18 @@ async def update_profile(
         user.timezone = timezone
     await db.commit()
     return user
+
+
+async def update_reminders(db: AsyncSession, user: User, *, earnings: bool | None, dividends: bool | None) -> User:
+    """Turn the Telegram earnings and/or dividend reminders on or off (None = leave as it is)."""
+    changed = False
+    if earnings is not None and earnings != user.earnings_reminders:
+        user.earnings_reminders = earnings
+        changed = True
+    if dividends is not None and dividends != user.dividend_reminders:
+        user.dividend_reminders = dividends
+        changed = True
+    if changed:
+        await db.commit()
+        await db.refresh(user)
+    return user

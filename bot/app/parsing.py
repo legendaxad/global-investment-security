@@ -10,7 +10,8 @@ from decimal import Decimal, InvalidOperation
 from app.models import Condition
 
 LANGUAGES = ("en", "uz", "ko", "ru")
-_SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,15}$")
+SYMBOL_PATTERN = r"^[A-Z0-9][A-Z0-9.\-]{0,15}$"
+_SYMBOL_RE = re.compile(SYMBOL_PATTERN)
 _NUMBER = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 _ALERT_RE = re.compile(
     rf"""^\$?(?P<symbol>[A-Za-z0-9][A-Za-z0-9.\-]{{0,15}}?)\s*
@@ -39,12 +40,13 @@ def parse_symbol(text: str | None) -> str | None:
     return candidate if _SYMBOL_RE.fullmatch(candidate) else None
 
 
-def _number(raw: str) -> Decimal | None:
+def parse_number(raw: str) -> Decimal | None:
+    """A positive number with at most MAX_DECIMALS decimals, else None."""
     try:
         value = Decimal(raw.replace(",", ""))
     except InvalidOperation:
         return None
-    if value <= 0 or -value.as_tuple().exponent > MAX_DECIMALS:  # type: ignore[operator]
+    if not value.is_finite() or value <= 0 or -value.as_tuple().exponent > MAX_DECIMALS:  # type: ignore[operator]
         return None
     return value
 
@@ -64,10 +66,10 @@ def parse_alert(text: str | None) -> AlertRequest | None:
     if symbol is None:
         return None
     if match["op"]:
-        value = _number(match["price"])
+        value = parse_number(match["price"])
         condition: Condition = "price_above" if match["op"] == ">" else "price_below"
     else:
-        value = _number(match["pct"])
+        value = parse_number(match["pct"])
         condition = "pct_change_up" if match["sign"] == "+" else "pct_change_down"
     if value is None:
         return None

@@ -6,7 +6,7 @@ from app.api.deps import Client, CurrentUser, DbSession, RedisClient
 from app.schemas.auth import DeleteAccountRequest, UserOut, UserUpdate
 from app.services import admin_bot
 from app.services.account import delete_account
-from app.services.users import update_profile
+from app.services.users import update_profile, update_reminders
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -26,16 +26,7 @@ async def update_me(data: UserUpdate, user: CurrentUser, db: DbSession) -> UserO
     )
     if data.announcements_enabled is not None:
         user = await admin_bot.set_announcements(db, user, data.announcements_enabled, channel="web")
-    changed = False
-    if data.earnings_reminders is not None and data.earnings_reminders != user.earnings_reminders:
-        user.earnings_reminders = data.earnings_reminders
-        changed = True
-    if data.dividend_reminders is not None and data.dividend_reminders != user.dividend_reminders:
-        user.dividend_reminders = data.dividend_reminders
-        changed = True
-    if changed:
-        await db.commit()
-        await db.refresh(user)
+    user = await update_reminders(db, user, earnings=data.earnings_reminders, dividends=data.dividend_reminders)
     return UserOut.model_validate(user)
 
 

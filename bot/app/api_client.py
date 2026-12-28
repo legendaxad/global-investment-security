@@ -19,17 +19,24 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from app.models import (
     AccessRequestView,
+    Activity,
     AddedStock,
     AdminInvite,
     AdminState,
     AdminUserDetail,
     Alert,
     ApprovedRequest,
+    AssistantReply,
     AuditItem,
+    BotSettings,
+    CalendarView,
     Condition,
     Confirmed,
     ForgotLink,
+    Home,
     LinkedUser,
+    Movers,
+    NewsItem,
     Overview,
     PaperConfirmed,
     PaperOrder,
@@ -38,6 +45,8 @@ from app.models import (
     Prepared,
     Quote,
     Stats,
+    StockCard,
+    SymbolMatch,
     UsersPage,
     Watchlist,
 )
@@ -76,7 +85,18 @@ KNOWN_CODES = {
     "paper_conflict",
     "confirm_expired",
     "cannot_reset_superadmin",
+    # AI assistant
+    "assistant_disabled",
+    "assistant_rate_limited",
+    "assistant_daily_limit",
+    "assistant_timeout",
+    "assistant_busy",
+    "assistant_unavailable",
+    "assistant_bad_message",
 }
+
+# The backend answers a question within 100 s (AI_CHAT_DEADLINE_SECONDS); wait a little longer.
+ASSISTANT_TIMEOUT_SECONDS = 110.0
 
 
 class ErrorKind(StrEnum):
@@ -192,10 +212,14 @@ class BackendClient:
         telegram_id: int | None = None,
         json: Any = None,
         params: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> tuple[httpx.Response, UserPrefs | None]:
         headers = {"X-Telegram-Id": str(telegram_id)} if telegram_id is not None else None
         try:
-            response = await self._client.request(method, path, headers=headers, json=json, params=params)
+            response = await self._client.request(
+                method, path, headers=headers, json=json, params=params,
+                timeout=httpx.USE_CLIENT_DEFAULT if timeout is None else timeout,
+            )
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             logger.warning("backend %s failed: %s", endpoint, type(exc).__name__)
             raise ApiError(ErrorKind.unavailable) from exc
@@ -241,6 +265,54 @@ class BackendClient:
     async def set_announcements(self, telegram_id: int, enabled: bool) -> ApiResult[LinkedUser]:
         return await self._get(LinkedUser, "PUT", "/announcements", endpoint="announcements",
                                telegram_id=telegram_id, json={"enabled": enabled})
+
+    async def site_url(self) -> str:
+        """The website's address (no user needed)."""
+        response, _ = await self._request("GET", "/config", endpoint="config")
+        try:
+            return str(response.json()["site_url"])
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ApiError(ErrorKind.unavailable, status=response.status_code) from exc
+
+    # --- screens: one call each --------------------------------------------------------------
+
+    async def home(self, telegram_id: int) -> ApiResult[Home]:
+        return await self._get(Home, "GET", "/home", endpoint="home", telegram_id=telegram_id)
+
+    async def search(self, telegram_id: int, query: str) -> ApiResult[list[SymbolMatch]]:
+        result = await self._get(_SearchBody, "POST", "/search", endpoint="search", telegram_id=telegram_id,
+                                 json={"query": query})
+        return ApiResult(result.data.results, result.prefs)
+
+    async def stock(self, telegram_id: int, symbol: str) -> ApiResult[StockCard]:
+        return await self._get(StockCard, "GET", f"/stock/{urlquote(symbol, safe='')}", endpoint="stock",
+                               telegram_id=telegram_id)
+
+    async def movers(self, telegram_id: int) -> ApiResult[Movers]:
+        return await self._get(Movers, "GET", "/movers", endpoint="movers", telegram_id=telegram_id)
+
+    async def news(self, telegram_id: int, symbol: str | None = None) -> ApiResult[list[NewsItem]]:
+        path = f"/news/{urlquote(symbol, safe='')}" if symbol else "/news"
+        result = await self._get(_NewsBody, "GET", path, endpoint="news", telegram_id=telegram_id)
+        return ApiResult(result.data.items, result.prefs)
+
+    async def calendar(self, telegram_id: int) -> ApiResult[CalendarView]:
+        return await self._get(CalendarView, "GET", "/calendar", endpoint="calendar", telegram_id=telegram_id)
+
+    async def activity(self, telegram_id: int) -> ApiResult[Activity]:
+        return await self._get(Activity, "GET", "/activity", endpoint="activity", telegram_id=telegram_id)
+
+    async def settings(self, telegram_id: int) -> ApiResult[BotSettings]:
+        return await self._get(BotSettings, "GET", "/settings", endpoint="settings", telegram_id=telegram_id)
+
+    async def update_settings(self, telegram_id: int, **changes: Any) -> ApiResult[BotSettings]:
+        return await self._get(BotSettings, "PATCH", "/settings", endpoint="settings_update",
+                               telegram_id=telegram_id, json=changes)
+
+    async def ask(self, telegram_id: int, question: str, history: list[dict[str, str]]) -> ApiResult[AssistantReply]:
+        """One question to the AI assistant. The question is only in the body and never logged."""
+        return await self._get(AssistantReply, "POST", "/assistant", endpoint="assistant", telegram_id=telegram_id,
+                               json={"message": question, "history": history}, timeout=ASSISTANT_TIMEOUT_SECONDS)
 
     # --- market data -----------------------------------------------------------------------
 
@@ -416,6 +488,14 @@ class BackendClient:
         result = await self._get(_AuditBody, "GET", "/admin/audit", endpoint="admin_audit", telegram_id=telegram_id,
                                  params={"limit": limit})
         return ApiResult(result.data.items, result.prefs)
+
+
+class _SearchBody(BaseModel):
+    results: list[SymbolMatch]
+
+
+class _NewsBody(BaseModel):
+    items: list[NewsItem]
 
 
 class _OrdersBody(BaseModel):

@@ -523,3 +523,18 @@ async def chat(
 
     return ChatResult(reply="That needed too many lookups. Try a narrower question.", tools_used=tools_used,
                       remaining_today=remaining, stopped="tool_limit")
+
+
+async def ask(
+    db: AsyncSession, redis: Redis, market: MarketDataService, user: User, history: list[ChatTurn], question: str
+) -> ChatResult:
+    """One question from the website or the bot: switched on, within the limits, within the deadline."""
+    if not settings.assistant_enabled:
+        raise AppError(503, "The AI assistant is not configured", code="assistant_disabled")
+    remaining = await check_quota(redis, user)
+    try:
+        async with asyncio.timeout(settings.AI_CHAT_DEADLINE_SECONDS):
+            return await chat(db, market, user, history, question, remaining)
+    except TimeoutError:
+        raise AppError(503, "The AI assistant took too long. Try a simpler question.",
+                       code="assistant_timeout") from None

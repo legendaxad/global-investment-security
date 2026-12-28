@@ -4,7 +4,6 @@ Explains and analyses only: no price predictions, no buy or sell instructions. S
 app.services.assistant for the tools and the rules Claude follows.
 """
 
-import asyncio
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -12,7 +11,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.api.deps import CurrentUser, DbSession, MarketData, RedisClient, market_rate_limit
 from app.core.config import settings
-from app.core.errors import AppError
 from app.services import assistant
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
@@ -62,13 +60,5 @@ async def chat(
 ) -> ChatResponse:
     """Answer one question. The page sends the earlier turns (text only) as `history`;
     nothing is stored. 503 when no Claude API key is configured, 429 over the limits."""
-    if not settings.assistant_enabled:
-        raise AppError(503, "The AI assistant is not configured", code="assistant_disabled")
-    remaining = await assistant.check_quota(redis, user)
-    try:
-        async with asyncio.timeout(settings.AI_CHAT_DEADLINE_SECONDS):
-            result = await assistant.chat(db, market, user, body.history, body.message, remaining)
-    except TimeoutError:
-        raise AppError(503, "The AI assistant took too long. Try a simpler question.",
-                       code="assistant_timeout") from None
+    result = await assistant.ask(db, redis, market, user, body.history, body.message)
     return ChatResponse(**result.model_dump())

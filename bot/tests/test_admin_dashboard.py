@@ -96,7 +96,7 @@ async def test_users_list_with_buttons_and_paging(env: Any, respx_mock: respx.Mo
     assert "<b>Users</b> (9) · page 1/2" in text and "Eve &lt;script&gt;" in text and "· TG" in text
     [markup] = sent_markup(session)
     data = [b.callback_data for row in markup.inline_keyboard for b in row]
-    assert data == [f"adm:u:{USER_ID}", "adm:ul:2"]
+    assert data == [f"adm:u:{USER_ID}", "adm:ul:2", "adm:p:menu"]
 
     session.calls.clear()
     await feed(env, callback("adm:ul:2"))

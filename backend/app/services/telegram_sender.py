@@ -36,7 +36,7 @@ from app.models.features import Notification, NotificationChannel, NotificationS
 from app.models.user import AuditEvent, User
 from app.providers.errors import ProviderRateLimited
 from app.providers.http import get_http_client, redact
-from app.services.alert_messages import announcement_parts, is_announcement, notification_text
+from app.services.alert_messages import announcement_parts, is_announcement, notification_text, pause_label, symbols_in
 from app.services.dividend_messages import dividend_title, is_dividend, render_dividend
 from app.services.earnings_messages import earnings_title, is_earnings, render_earnings
 from app.services.paper_messages import is_paper, render_paper
@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 RUN_LOCK_KEY = "lock:send_telegram"
 PAUSE_KEY = "telegram:paused"  # set while Telegram asked us to back off (429)
 LIMITER_NAME = "telegram"
+MAX_SYMBOL_BUTTONS = 3
 
 
 class SendResult(StrEnum):
@@ -99,35 +100,53 @@ class TelegramSender:
         return SendOutcome(SendResult.error, reason=f"HTTP {status} {description}".strip())
 
 
-def render(notification: Notification, language: str | None) -> str:
-    """The Telegram HTML message in the user's language. Every dynamic part is escaped.
+def describe(notification: Notification, language: str | None) -> tuple[str, str, str]:
+    """(icon, title, plain text) in `language`; not escaped.
 
-    Rows with structured `data` are rendered in `language`; older rows send their stored text.
+    Rows with structured `data` are rendered in `language`; older rows give their stored text.
+    """
+    data = notification.data or {}
+    if is_announcement(notification.data):
+        title, body, _ = announcement_parts(data, language)
+        return "\U0001f4e2", title, body
+    for matches, renderer, title_for, icon in (
+        (is_earnings, render_earnings, earnings_title, "\U0001f4c5"),
+        (is_dividend, render_dividend, dividend_title, "\U0001f4b0"),
+        (is_paper, render_paper, paper_title, "\U0001f9ea"),
+    ):
+        if matches(notification.data):
+            try:
+                body = renderer(data, language)
+            except (KeyError, ValueError, TypeError):
+                body = notification.message
+            return icon, title_for(language), body
+    return "\U0001f514", alert_title(language), notification_text(notification.message, notification.data, language)
+
+
+def render(notification: Notification, language: str | None) -> str:
+    """The Telegram HTML message in the user's language. Every dynamic part is escaped."""
+    icon, title, body = describe(notification, language)
+    text = f"{icon} <b>{html.escape(title)}</b>\n{html.escape(body, quote=False)}"
+    if is_announcement(notification.data):
+        footer = announcement_parts(notification.data or {}, language)[2]
+        text += f"\n\n<i>{html.escape(footer, quote=False)}</i>"
+    return text
+
+
+def buttons(notification: Notification, language: str | None) -> dict[str, Any] | None:
+    """Inline buttons under a message: open the stock(s) it is about, pause the alert.
+
+    The callback data is what the bot's keyboards use (bot/app/keyboards.py: StockCb, AlertCb).
+    A press is checked by the backend like any other, so old or forged buttons are harmless.
     """
     if is_announcement(notification.data):
-        title, body, footer = announcement_parts(notification.data or {}, language)
-        return (f"\U0001f4e2 <b>{html.escape(title)}</b>\n{html.escape(body, quote=False)}\n\n"
-                f"<i>{html.escape(footer, quote=False)}</i>")
-    if is_earnings(notification.data):
-        try:
-            body = render_earnings(notification.data or {}, language)
-        except (KeyError, ValueError, TypeError):
-            body = notification.message
-        return f"\U0001f4c5 <b>{html.escape(earnings_title(language))}</b>\n{html.escape(body, quote=False)}"
-    if is_dividend(notification.data):
-        try:
-            body = render_dividend(notification.data or {}, language)
-        except (KeyError, ValueError, TypeError):
-            body = notification.message
-        return f"\U0001f4b0 <b>{html.escape(dividend_title(language))}</b>\n{html.escape(body, quote=False)}"
-    if is_paper(notification.data):
-        try:
-            body = render_paper(notification.data or {}, language)
-        except (KeyError, ValueError, TypeError):
-            body = notification.message
-        return f"\U0001f9ea <b>{html.escape(paper_title(language))}</b>\n{html.escape(body, quote=False)}"
-    text = notification_text(notification.message, notification.data, language)
-    return f"\U0001f514 <b>{html.escape(alert_title(language))}</b>\n{html.escape(text, quote=False)}"
+        return None
+    row = [{"text": f"\U0001f4c8 {symbol}", "callback_data": f"st:new:{symbol}"}
+           for symbol in symbols_in(notification.data)[:MAX_SYMBOL_BUTTONS]]
+    rows = [row] if row else []
+    if notification.alert_id is not None:
+        rows.append([{"text": pause_label(language), "callback_data": f"al:mute:{notification.alert_id}"}])
+    return {"inline_keyboard": rows} if rows else None
 
 
 @dataclass
@@ -223,7 +242,9 @@ async def _deliver_one(
             return None
 
         await limiter.acquire(LIMITER_NAME, max_wait=5)
-        outcome = await sender.send_message(user.telegram_id, render(notification, user.language.value))
+        outcome = await sender.send_message(
+            user.telegram_id, render(notification, user.language.value), buttons(notification, user.language.value)
+        )
         now = utcnow()
         if outcome.result is SendResult.sent:
             notification.status = NotificationStatus.sent
