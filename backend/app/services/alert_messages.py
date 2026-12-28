@@ -7,6 +7,7 @@ with their stored `message`, as they are.
 """
 
 import logging
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -131,3 +132,28 @@ def announcement_parts(data: dict[str, Any], language: str | None) -> tuple[str,
     """(title, text, footer) in `language`."""
     t = ANNOUNCEMENT.get(language or "", ANNOUNCEMENT[DEFAULT_LANGUAGE])
     return t["title"], str(data.get("text", "")), t["footer"]
+
+
+# --- buttons under a Telegram message -------------------------------------------------------
+
+PAUSE_LABELS = {
+    "en": "⏸ Pause this alert",
+    "uz": "⏸ Ogohlantirishni to‘xtatish",
+    "ko": "⏸ 이 알림 일시정지",
+    "ru": "⏸ Приостановить оповещение",
+}
+_SYMBOL_RE = re.compile(r"[A-Z0-9][A-Z0-9.\-]{0,15}")
+
+
+def pause_label(language: str | None) -> str:
+    return PAUSE_LABELS.get(language or "", PAUSE_LABELS[DEFAULT_LANGUAGE])
+
+
+def symbols_in(data: dict[str, Any] | None) -> list[str]:
+    """The stocks a notification is about: `symbol` (alerts, paper) or `items` (reminders)."""
+    if not isinstance(data, dict):
+        return []
+    items = data.get("items")
+    found = [data.get("symbol"), *(i.get("symbol") for i in items if isinstance(i, dict))] if isinstance(items, list) \
+        else [data.get("symbol")]
+    return list(dict.fromkeys(s for s in found if isinstance(s, str) and _SYMBOL_RE.fullmatch(s)))
