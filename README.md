@@ -25,8 +25,11 @@ buy/sell, order or brokerage features, and there never will be.
   checked by a worker, delivered **in-app and on Telegram**.
 - **Accounts:** register/login (open, **invite-only** or closed: `REGISTRATION_MODE`), TOTP **2FA** with recovery codes, sessions with rotating
   refresh tokens, profile language (en, uz, ko, ru) and timezone, **delete my account**.
-- **Telegram bot:** `/price`, `/market`, `/watchlist`, `/add`, `/alert`, … after linking the
-  account with a one-time code.
+- **Telegram bot:** a button menu and stock cards after linking the account with a one-time
+  code. Type a company or symbol to open its card (price, small chart, ranges, key numbers),
+  set alerts and practise trades by button, and see movers, news, the earnings and dividend
+  calendar, your activity and settings. `/ask` talks to the website's AI assistant. In English,
+  Uzbek, Korean and Russian; every command still works.
 - **Superadmin (v1.1):** one account, promoted only on the server, manages invites (links
   with Copy/Share/QR), access requests from the public `/request-access` form, users
   (disable, end sessions) and the audit log, and sees a live status dashboard at `/admin`,
@@ -37,7 +40,7 @@ buy/sell, order or brokerage features, and there never will be.
   cap is hit.
 - **Bot dashboard (v1.1.1):** the superadmin gets instant Telegram messages (new sign-ups,
   admin logins, repeated failed logins, the sign-up cap) and a daily report at 09:00 KST, and
-  after `/admin` can use `/stats`, `/users`, `/user <email>` (Disable, Enable, Revoke
+  after `/admin` gets a button panel and can use `/stats`, `/users`, `/user <email>` (Disable, Enable, Revoke
   sessions, Reset link; each confirmed and audited), `/audit` and `/broadcast <text>`. Users
   can turn announcements off with `/notify_off` or in Settings.
 - **Security:** BFF with httpOnly cookies, CSRF Origin check, nonce CSP, per-IP and
@@ -364,10 +367,17 @@ phone ──Telegram── bot container ──HTTP (Docker network)──> back
 - Linking: `POST /api/v1/auth/telegram/link-code` (logged in) returns a 10-minute, single-use
   code and a `https://t.me/<bot>?start=<code>` deep link. Opening it (or sending `/link CODE`)
   links the account. `DELETE /api/v1/auth/telegram` unlinks.
-- Commands: `/price AAPL`, `/market`, `/watchlist`, `/add MSFT`, `/remove MSFT`,
-  `/alert AAPL > 200` (also `< 180`, `+5%`, `-5%`), `/alerts`, `/lang uz`, `/notify_off`,
-  `/notify_on` (announcements), `/unlink`, `/help`.
-  Private chats only.
+- Commands: `/menu`, `/price AAPL`, `/market`, `/movers`, `/news`, `/calendar`, `/watchlist`,
+  `/add MSFT`, `/remove MSFT`, `/alert AAPL > 200` (also `< 180`, `+5%`, `-5%`), `/alerts`,
+  `/activity`, `/ask`, `/settings`, `/lang uz`, `/notify_off`, `/notify_on` (announcements),
+  `/unlink`, `/help`, and the paper trading ones. Private chats only.
+- Screens: each button is one call to `internal_telegram_screens.py` and one edited message.
+  Plain text is an alert (`AAPL > 200`), a question while the AI chat is open, or a search.
+  AI questions use the website's rules and daily allowance; the last turns are kept in the
+  bot's memory only, for 15 minutes.
+- Limits: the backend allows `BOT_REQUESTS_PER_MINUTE` per person; the bot itself drops more
+  than 25 updates in 10 seconds from one person and a second tap on a button still being handled.
+- Adding a text: put the key in all four files of `bot/app/i18n/` (`tests/test_i18n.py` checks).
 - Delivery: the worker job `send_telegram_notifications` (every `NOTIFY_INTERVAL_SECONDS`)
   sends queued alert notifications. 429: waits `retry_after`. 403 (user blocked the bot):
   marks failed and unlinks. Other errors: retried with backoff, failed after 3 attempts.
