@@ -1,4 +1,4 @@
-"""Superadmin commands: /admin (unlock), /status, /stats, /users, /user, /audit, /broadcast,
+"""Superadmin commands: /admin (unlock, then a button panel), /status, /stats, /users, /user, /audit, /broadcast,
 /invite, /invites, /revoke, /requests, /lock, the [Approve] [Reject] buttons on access request
 messages, and the user action buttons ([Disable] [Enable] [Revoke sessions] [Reset link]).
 
@@ -22,7 +22,7 @@ minutes) and the lockout (3 wrong codes -> 1 hour) are kept by the backend.
 import html
 import logging
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from aiogram import Bot, F, Router
@@ -34,11 +34,14 @@ from app.api_client import ApiError, ApiResult, BackendClient, ErrorKind
 from app.formatting import fmt_time
 from app.handlers.common import lang_tz, private_router, telegram_lang
 from app.i18n import normalize_language, t
-from app.models import AccessRequestView, AdminInvite, AdminUser, AdminUserDetail, Confirmed, Prepared
+from app.keyboards import NavCb
+from app.models import AccessRequestView, AdminInvite, AdminUser, AdminUserDetail, AuditItem, Confirmed, Prepared
+from app.ui import header, show
 
 logger = logging.getLogger(__name__)
 
 PROMPT_SECONDS = 120
+LATE_SECONDS = 15 * 60
 
 
 class AdminPrompts:
@@ -54,7 +57,14 @@ class AdminPrompts:
         until = self._until.get(chat_id)
         if until is None:
             return False
-        if until < time.monotonic():
+        return until >= time.monotonic()
+
+    def late(self, chat_id: int) -> bool:
+        """The prompt ran out a short while ago: the next text may still be the secret."""
+        until = self._until.get(chat_id)
+        if until is None:
+            return False
+        if until + LATE_SECONDS < time.monotonic():
             del self._until[chat_id]
             return False
         return True
@@ -132,24 +142,44 @@ async def admin(message: Message, api: BackendClient, admin_prompts: AdminPrompt
         return
     if state.unlocked:
         await message.answer(t(lang, "adm_already", minutes=max(1, state.seconds_left // 60),
-                               commands=t(lang, "adm_commands")))
+                               commands=t(lang, "adm_commands")), reply_markup=panel_keyboard(lang))
         return
     admin_prompts.start(message.chat.id)
     await message.answer(t(lang, "adm_ask_password" if state.method == "password" else "adm_ask_totp"))
 
 
+def _is_text(message: Message) -> bool:
+    return message.text is not None and not message.text.startswith("/")
+
+
 async def _code_expected(message: Message, admin_prompts: AdminPrompts) -> bool:
-    return message.text is not None and not message.text.startswith("/") and admin_prompts.pending(message.chat.id)
+    return _is_text(message) and admin_prompts.pending(message.chat.id)
+
+
+async def _code_late(message: Message, admin_prompts: AdminPrompts) -> bool:
+    return _is_text(message) and admin_prompts.late(message.chat.id)
+
+
+async def _delete(message: Message, bot: Bot) -> None:
+    try:
+        await bot.delete_message(message.chat.id, message.message_id)
+    except Exception as exc:  # noqa: BLE001 - e.g. older than 48 h; carry on
+        logger.warning("could not delete the unlock message: %s", type(exc).__name__)
+
+
+async def late_code(message: Message, bot: Bot, admin_prompts: AdminPrompts) -> None:
+    """Sent after the prompt ran out: it may be the password, so it never becomes a stock search
+    or a question to the AI."""
+    admin_prompts.clear(message.chat.id)
+    await _delete(message, bot)
+    await message.answer(t(telegram_lang(message.from_user), "adm_locked"))
 
 
 async def code(message: Message, bot: Bot, api: BackendClient, admin_prompts: AdminPrompts) -> None:
     """The unlock code or password: delete it first, then check it. Never logged."""
     admin_prompts.clear(message.chat.id)
     secret = (message.text or "").strip()
-    try:
-        await bot.delete_message(message.chat.id, message.message_id)
-    except Exception as exc:  # noqa: BLE001 - e.g. older than 48 h; carry on, it's still checked
-        logger.warning("could not delete the unlock message: %s", type(exc).__name__)
+    await _delete(message, bot)
     try:
         result = await api.admin_unlock(_tg_id(message), secret)
     except ApiError as err:
@@ -157,7 +187,7 @@ async def code(message: Message, bot: Bot, api: BackendClient, admin_prompts: Ad
         return
     lang, _ = lang_tz(result, message.from_user)
     await message.answer(t(lang, "adm_unlocked", minutes=max(1, result.data.seconds_left // 60),
-                           commands=t(lang, "adm_commands")))
+                           commands=t(lang, "adm_commands")), reply_markup=panel_keyboard(lang))
 
 
 async def lock(message: Message, api: BackendClient, admin_prompts: AdminPrompts) -> None:
@@ -179,11 +209,42 @@ def _mb(value: object) -> str:
     return f"{int(value) // 1048576} MB" if isinstance(value, (int, float)) else "?"
 
 
+def _ago(value: object, now: datetime) -> str:
+    """'3 min ago' for an ISO time; '?' if there is none."""
+    try:
+        seconds = (now - datetime.fromisoformat(str(value))).total_seconds()
+    except (ValueError, TypeError):
+        return "?"
+    if seconds < 90:
+        return f"{max(int(seconds), 0)} s ago"
+    return f"{int(seconds // 60)} min ago" if seconds < 5400 else f"{int(seconds // 3600)} h ago"
+
+
+def _job_lines(data: dict[str, Any]) -> list[str]:
+    """The worker's last runs, provider budgets and their latest errors."""
+    now = datetime.now(UTC)
+    lines = []
+    jobs = (("alert check", (data.get("alerts") or {}).get("last_check")), ("paper fills", (data.get("paper") or {}).get("last_run")))
+    ran = [f"{name} {_ago(run.get('at'), now)}" for name, run in jobs if run]
+    if ran:
+        lines.append("last runs: " + " · ".join(ran))
+    for item in (data.get("providers") or {}).get("items", []):
+        if not item.get("configured"):
+            continue
+        line = (f"{ICON.get(item.get('level', 'unknown'), '❔')} {html.escape(str(item['name']))}: "
+                f"{item.get('calls_last_minute', 0)}/{item.get('limit_per_minute', '?')} calls a minute")
+        error = item.get("last_error")
+        if isinstance(error, dict):
+            line += f" · last error {_ago(error.get('at'), now)}"
+        lines.append(line)
+    return lines
+
+
 def status_text(data: dict[str, Any]) -> str:
     """A short summary for a phone screen (English: it's an operator view)."""
     lines = [f"{ICON.get(data.get('level', 'unknown'), '❔')} <b>Status</b>"]
-    services = " · ".join(f"{ICON.get(s['level'], '❔')} {html.escape(s['name'])}" for s in data.get("services", []))
-    lines.append(services)
+    names = " · ".join(f"{ICON.get(s['level'], '❔')} {html.escape(s['name'])}" for s in data.get("services", []))
+    lines.append(names)
     host = data.get("host") or {}
     if host.get("mem_total"):
         swap_used = (host.get("swap_total") or 0) - (host.get("swap_free") or 0)
@@ -195,6 +256,7 @@ def status_text(data: dict[str, Any]) -> str:
     notes = (data.get("alerts") or {}).get("notifications_24h") or {}
     lines.append(f"queue: {notes.get('queued', 0)} queued · {notes.get('sent', 0)} sent · "
                  f"{notes.get('failed', 0)} failed (24 h)")
+    lines += _job_lines(data)
     security = data.get("security") or {}
     lines.append(f"{ICON.get(security.get('level', 'unknown'))} failed logins (24 h): {security.get('failed_logins_24h', 0)}"
                  f" · rate-limited IPs: {security.get('rate_limited_ips', 0)}")
@@ -267,16 +329,18 @@ async def invites(message: Message, api: BackendClient) -> None:
     except ApiError as err:
         await _handle_error(err, message)
         return
-    lang, _ = lang_tz(result, message.from_user)
-    if not result.data:
-        await message.answer(t(lang, "adm_invites_none"))
-        return
+    await message.answer(invites_text(lang_tz(result, message.from_user)[0], result.data))
+
+
+def invites_text(lang: str, items: list[AdminInvite]) -> str:
+    if not items:
+        return t(lang, "adm_invites_none")
     lines = [t(lang, "adm_invites_title")]
-    for item in result.data:
+    for item in items:
         expires = item.expires_at.strftime("%Y-%m-%d") if item.expires_at else "∞"
         note = f" · {html.escape(item.note)}" if item.note else ""
         lines.append(f"<code>{item.id[:8]}</code> {html.escape(item.prefix or '????')}-… → {expires}{note}")
-    await message.answer("\n".join(lines))
+    return "\n".join(lines)
 
 
 async def revoke(message: Message, command: CommandObject, api: BackendClient) -> None:
@@ -410,7 +474,7 @@ def users_text(lang: str, tz: str, items: list[AdminUser], page: int, pages: int
     return "\n".join(lines)
 
 
-def users_keyboard(items: list[AdminUser], page: int, pages: int) -> InlineKeyboardMarkup:
+def users_keyboard(items: list[AdminUser], page: int, pages: int, lang: str) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     for user in items:
         kb.button(text=user.email[:40], callback_data=f"adm:u:{user.id}")
@@ -421,7 +485,8 @@ def users_keyboard(items: list[AdminUser], page: int, pages: int) -> InlineKeybo
         nav.append(("▶", f"adm:ul:{page + 1}"))
     for text, data in nav:
         kb.button(text=text, callback_data=data)
-    kb.adjust(*([1] * len(items)), len(nav) or 1)
+    _panel_button(kb, lang, "menu")
+    kb.adjust(*([1] * len(items)), *([len(nav)] if nav else []), 1)
     return kb.as_markup()
 
 
@@ -436,7 +501,7 @@ async def users(message: Message, command: CommandObject, api: BackendClient) ->
     lang, tz = lang_tz(result, message.from_user)
     data = result.data
     await message.answer(users_text(lang, tz, data.items, data.page, data.pages, data.total),
-                         reply_markup=users_keyboard(data.items, data.page, data.pages))
+                         reply_markup=users_keyboard(data.items, data.page, data.pages, lang))
 
 
 async def users_page(callback: CallbackQuery, api: BackendClient) -> None:
@@ -449,8 +514,8 @@ async def users_page(callback: CallbackQuery, api: BackendClient) -> None:
     lang, tz = lang_tz(result, callback.from_user)
     data = result.data
     if isinstance(callback.message, Message):
-        await callback.message.edit_text(users_text(lang, tz, data.items, data.page, data.pages, data.total),
-                                         reply_markup=users_keyboard(data.items, data.page, data.pages))
+        await show(callback, users_text(lang, tz, data.items, data.page, data.pages, data.total),
+                   users_keyboard(data.items, data.page, data.pages, lang))
     await callback.answer()
 
 
@@ -587,15 +652,104 @@ async def audit(message: Message, api: BackendClient) -> None:
         await _handle_error(err, message)
         return
     lang, tz = lang_tz(result, message.from_user)
-    if not result.data:
-        await message.answer(t(lang, "adm_audit_none"))
-        return
+    await message.answer(audit_text(lang, tz, result.data))
+
+
+def audit_text(lang: str, tz: str, items: list[AuditItem]) -> str:
+    if not items:
+        return t(lang, "adm_audit_none")
     lines = [t(lang, "adm_audit_title")]
-    for item in result.data:
+    for item in items:
         who = f" · {html.escape(item.email)}" if item.email else ""
         ip = f" · {html.escape(item.ip)}" if item.ip else ""
         lines.append(f"<code>{fmt_time(item.created_at, tz)[5:16]}</code> {html.escape(item.event)}{who}{ip}")
-    await message.answer("\n".join(lines))
+    return "\n".join(lines)
+
+
+# --- the button panel ------------------------------------------------------------------------
+
+PANEL = ("status", "stats", "users", "requests", "invites", "audit")
+
+
+def _panel_button(kb: InlineKeyboardBuilder, lang: str, view: str) -> None:
+    kb.button(text=t(lang, f"adm_btn_{view}"), callback_data=f"adm:p:{view}")
+
+
+def panel_keyboard(lang: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    for view in PANEL:
+        _panel_button(kb, lang, view)
+    _panel_button(kb, lang, "lock")
+    kb.button(text=t(lang, "btn_home"), callback_data=NavCb(page="home"))
+    kb.adjust(2)
+    return kb.as_markup()
+
+
+def back_keyboard(lang: str, view: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t(lang, "btn_refresh"), callback_data=f"adm:p:{view}")
+    _panel_button(kb, lang, "menu")
+    return kb.as_markup()
+
+
+async def panel(callback: CallbackQuery, api: BackendClient, admin_prompts: AdminPrompts) -> None:
+    """One panel button. The backend checks the person and the unlock on every call, as for commands."""
+    view = (callback.data or "").rsplit(":", 1)[1]
+    telegram_id = _tg_id(callback)
+    result: ApiResult[Any]
+    try:
+        if view == "menu":
+            result = await api.admin_state(telegram_id)
+        elif view == "status":
+            result = await api.admin_status(telegram_id)
+        elif view == "stats":
+            result = await api.admin_stats(telegram_id)
+        elif view == "users":
+            result = await api.admin_users(telegram_id, 1)
+        elif view == "requests":
+            result = await api.admin_requests(telegram_id)
+        elif view == "invites":
+            result = await api.admin_invites(telegram_id)
+        elif view == "audit":
+            result = await api.admin_audit(telegram_id, 15)
+        else:
+            admin_prompts.clear(telegram_id)
+            result = await api.admin_lock(telegram_id)
+    except ApiError as err:
+        await _callback_error(err, callback)
+        return
+    lang, tz = lang_tz(result, callback.from_user)
+    keyboard = back_keyboard(lang, view)
+    if view == "menu":
+        if not result.data.unlocked:
+            await callback.answer(plain_text(t(lang, "adm_locked")), show_alert=True)
+            return
+        text = t(lang, "adm_already", minutes=max(1, result.data.seconds_left // 60), commands=t(lang, "adm_commands"))
+        keyboard = panel_keyboard(lang)
+    elif view == "status":
+        text = status_text(result.data)
+    elif view == "stats":
+        text = result.data.text  # built (and escaped) by the backend
+    elif view == "users":
+        text = users_text(lang, tz, result.data.items, result.data.page, result.data.pages, result.data.total)
+        keyboard = users_keyboard(result.data.items, result.data.page, result.data.pages, lang)
+    elif view == "requests":
+        count = len(result.data)
+        text = header(t(lang, "adm_btn_requests")) + "\n\n" + (
+            t(lang, "adm_requests_count", count=count) if count else t(lang, "adm_requests_none"))
+    elif view == "invites":
+        text = invites_text(lang, result.data)
+    elif view == "audit":
+        text = audit_text(lang, tz, result.data)
+    else:
+        await show(callback, t(lang, "adm_lock_done"))
+        await callback.answer()
+        return
+    await show(callback, text, keyboard)
+    if view == "requests" and isinstance(callback.message, Message):
+        for request in result.data:  # each with its own Approve / Reject
+            await callback.message.answer(request_text(lang, request), reply_markup=request_keyboard(request.id, lang))
+    await callback.answer()
 
 
 # --- /broadcast ------------------------------------------------------------------------------
@@ -627,6 +781,7 @@ def build_router() -> Router:
     router = private_router("admin")
     router.message.register(admin, Command("admin"))
     router.message.register(code, _code_expected)
+    router.message.register(late_code, _code_late)
     router.message.register(status, Command("status"))
     router.message.register(invite, Command("invite"))
     router.message.register(invites, Command("invites"))
@@ -638,6 +793,7 @@ def build_router() -> Router:
     router.message.register(user, Command("user"))
     router.message.register(audit, Command("audit"))
     router.message.register(broadcast, Command("broadcast"))
+    router.callback_query.register(panel, F.data.regexp(r"^adm:p:(menu|status|stats|users|requests|invites|audit|lock)$"))
     router.callback_query.register(decide, F.data.regexp(r"^adm:(ap|rj):[0-9a-f-]{36}$"))
     router.callback_query.register(users_page, F.data.regexp(r"^adm:ul:[1-9][0-9]{0,4}$"))
     router.callback_query.register(user_open, F.data.regexp(rf"^adm:u:{UUID_RE}$"))

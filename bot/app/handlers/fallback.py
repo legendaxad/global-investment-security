@@ -1,4 +1,4 @@
-"""Anything not handled above: unknown commands and plain text get a short hint."""
+"""Anything not handled above: unknown commands, photos and stickers get a short hint."""
 
 from aiogram import Router
 from aiogram.types import CallbackQuery, Message
@@ -8,7 +8,7 @@ from app.i18n import t
 
 
 async def unknown(message: Message) -> None:
-    # Telegram's language, so a stream of random text costs no backend calls.
+    # Telegram's language, so a stream of random messages costs no backend calls.
     await message.answer(t(telegram_lang(message.from_user), "unknown"))
 
 

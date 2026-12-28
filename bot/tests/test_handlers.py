@@ -11,8 +11,15 @@ import pytest
 import respx
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage, TelegramMethod
-from aiogram.types import CallbackQuery, Chat, Message, Update, User
+from aiogram.methods import (
+    AnswerCallbackQuery,
+    EditMessageText,
+    GetMyDescription,
+    GetMyShortDescription,
+    SendMessage,
+    TelegramMethod,
+)
+from aiogram.types import BotDescription, BotShortDescription, CallbackQuery, Chat, Message, Update, User
 
 from app.api_client import BackendClient
 from app.main import build_dispatcher
@@ -32,9 +39,17 @@ class RecordingSession(BaseSession):
     def __init__(self) -> None:
         super().__init__()
         self.calls: list[TelegramMethod[Any]] = []
+        self.errors: dict[type[Any], Exception] = {}  # method -> what Telegram answers instead
+        self.description = ""  # what BotFather has for this bot
 
     async def make_request(self, bot: Bot, method: TelegramMethod[Any], timeout: int | None = None) -> Any:
         self.calls.append(method)
+        if type(method) in self.errors:
+            raise self.errors[type(method)]
+        if isinstance(method, GetMyDescription):
+            return BotDescription(description=self.description)
+        if isinstance(method, GetMyShortDescription):
+            return BotShortDescription(short_description=self.description)
         return True
 
     async def stream_content(self, *args: Any, **kwargs: Any) -> AsyncGenerator[bytes, None]:
@@ -134,10 +149,10 @@ async def test_start_with_deep_link_code_links(env: Any, respx_mock: respx.MockR
 
 
 async def test_plain_start_shows_welcome(env: Any, respx_mock: respx.MockRouter) -> None:
-    respx_mock.get(f"{API}/me").mock(return_value=httpx.Response(401, json={"code": "not_linked"}))
+    respx_mock.get(f"{API}/home").mock(return_value=httpx.Response(401, json={"code": "not_linked"}))
     session = await feed(env, message("/start", language_code="ko"))
     [text] = session.sent()
-    assert "환영합니다" in text
+    assert "두 단계로 시작하기" in text and "/link" in text
 
 
 async def test_alert_parsing_and_creation(env: Any, respx_mock: respx.MockRouter) -> None:
@@ -168,8 +183,8 @@ async def test_alerts_pause_button(env: Any, respx_mock: respx.MockRouter) -> No
     assert answers[0].text == "⏸ Alert paused."
 
 
-async def test_unknown_text_gets_hint(env: Any, respx_mock: respx.MockRouter) -> None:
-    session = await feed(env, message("hello there"))
+async def test_unknown_command_gets_hint(env: Any, respx_mock: respx.MockRouter) -> None:
+    session = await feed(env, message("/hello there"))
     assert session.sent() == ["I don't know that command. Send /help to see what I can do."]
     assert not respx_mock.calls
 

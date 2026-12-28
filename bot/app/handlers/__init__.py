@@ -2,10 +2,12 @@
 
 from aiogram import Router
 
-from app.handlers import admin, alerts, errors, fallback, market, paper, settings, start, watchlist
+from app.handlers import admin, alerts, assistant, errors, fallback, home, paper, settings, start, stocks, watchlist
 
 
 def routers() -> list[Router]:
-    # admin early: while an unlock code is expected, the next text message is that code.
-    modules = (errors, admin, start, market, watchlist, alerts, paper, settings, fallback)
-    return [module.build_router() for module in modules]
+    # admin first: while an unlock code is expected, the next text message is that code.
+    # assistant next: while its chat is open, plain text is a question.
+    # home handles every navigation button left over, so it comes after paper and assistant.
+    modules = (errors, admin, assistant, start, stocks, watchlist, alerts, paper, settings, home)
+    return [*(module.build_router() for module in modules), stocks.build_text_router(), fallback.build_router()]

@@ -1,6 +1,6 @@
 """Typed views of the backend's internal API responses (only the fields the bot uses)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -68,6 +68,130 @@ class LinkedUser(BaseModel):
 class AddedStock(BaseModel):
     symbol: str
     name: str
+
+
+# --- screens ------------------------------------------------------------------------------------
+
+
+class Features(BaseModel):
+    """What to offer this user. The backend decides again on every call."""
+
+    assistant: bool = False
+    paper_trading: bool = False
+
+
+class MarketHours(BaseModel):
+    is_open: bool
+    closes_at: datetime | None = None
+    next_open: datetime | None = None
+
+
+class Home(BaseModel):
+    display_name: str
+    market: MarketHours
+    overview: list[MarketItem] = []
+    stale: bool = False
+    as_of: datetime | None = None
+    watchlist_count: int
+    active_alerts: int
+    features: Features
+
+
+class SymbolMatch(BaseModel):
+    symbol: str
+    name: str
+    type: str | None = None
+    exchange: str | None = None
+
+
+class StockCard(BaseModel):
+    quote: Quote
+    name: str
+    exchange: str | None = None
+    industry: str | None = None
+    market_cap: float | None = None
+    pe: float | None = None
+    dividend_yield: float | None = None
+    week52_high: float | None = None
+    week52_low: float | None = None
+    closes: list[float] = []
+    in_watchlist: bool = False
+    active_alerts: int = 0
+    held_qty: int = 0
+    features: Features
+
+
+class Mover(BaseModel):
+    symbol: str
+    name: str
+    price: float
+    change_pct: float | None = None
+
+
+class Movers(BaseModel):
+    gainers: list[Mover]
+    losers: list[Mover]
+    universe: int
+    stale: bool = False
+    as_of: datetime | None = None
+
+
+class NewsItem(BaseModel):
+    headline: str
+    source: str | None = None
+    url: str
+    published_at: datetime
+
+
+class CalendarEvent(BaseModel):
+    kind: Literal["earnings", "ex_dividend", "dividend_pay"]
+    date: date
+    symbol: str
+    name: str
+    hour: str | None = None
+    eps_estimate: float | None = None
+    amount: float | None = None
+    currency: str | None = None
+
+
+class CalendarView(BaseModel):
+    items: list[CalendarEvent]
+    more: int = 0
+    days: int
+    incomplete: bool = False
+
+
+class ActivityEntry(BaseModel):
+    icon: str
+    title: str
+    text: str
+    status: str
+    created_at: datetime
+
+
+class Activity(BaseModel):
+    items: list[ActivityEntry]
+    alerts_active: int
+    alerts_paused: int
+    messages_total: int
+    orders_filled: int
+    orders_pending: int
+    features: Features
+
+
+class BotSettings(BaseModel):
+    display_name: str
+    language: str
+    timezone: str
+    announcements: bool
+    earnings_reminders: bool
+    dividend_reminders: bool
+
+
+class AssistantReply(BaseModel):
+    reply: str
+    remaining_today: int
+    stopped: str = "done"
 
 
 # --- superadmin (only the superadmin's telegram_id gets these) -------------------------------
@@ -205,12 +329,6 @@ class PaperPosition(BaseModel):
     unrealized_pnl_pct: float | None = None
 
 
-class PaperMarket(BaseModel):
-    is_open: bool
-    closes_at: datetime | None = None
-    next_open: datetime | None = None
-
-
 class PaperPortfolio(BaseModel):
     starting_cash: float
     cash: float
@@ -224,7 +342,7 @@ class PaperPortfolio(BaseModel):
     total_pnl_pct: float
     positions: list[PaperPosition]
     pending_orders: list[PaperOrder]
-    market: PaperMarket
+    market: MarketHours
     resets_left: int
 
 

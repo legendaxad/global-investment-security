@@ -3,36 +3,34 @@
 MESSAGES: dict[str, str] = {
     "lang_name": "O‘zbekcha",
     "welcome": (
-        "👋 <b>Global Investment &amp; Security’ga xush kelibsiz!</b>\n\n"
-        "Men AQSh aksiyalarining kechiktirilgan narxlarini, kuzatuv ro‘yxatingizni va narx "
-        "ogohlantirishlaringizni ko‘rsataman. Haqiqiy savdo yo‘q: faqat virtual pul bilan simulyator. "
-        "Depozit yo‘q, sovrin yo‘q, hech qachon haqiqiy pul yo‘q.\n\n"
-        "<b>Hisobingizni ulang</b>\n"
+        "Telegramdagi <b>Global Investment &amp; Security</b>: AQSh aksiyalarining kechiktirilgan narxlari, "
+        "ogohlantirishlar, yangiliklar va virtual pulli mashq portfeli.\n\n"
+        "Haqiqiy savdo yo‘q, depozit yo‘q, sovrin yo‘q.\n\n"
+        "<b>Ikki qadamda boshlang</b>\n"
         "1. Saytga kiring va Sozlamalar → Telegram bo‘limini oching.\n"
-        "2. “Telegramni ulash” tugmasini bosib havolani oching yoki menga <code>/link KOD</code> yuboring.\n\n"
-        "Barcha buyruqlar uchun /help yuboring."
+        "2. “Telegramni ulash” tugmasini bosib havolani oching yoki menga <code>/link KOD</code> yuboring."
     ),
     "help": (
-        "<b>Buyruqlar</b>\n"
-        "/price AAPL – narx va bugungi o‘zgarish\n"
-        "/market – AQSh bozori sharhi (SPY, QQQ, DIA)\n"
-        "/watchlist – kuzatuv ro‘yxatingiz\n"
-        "/add MSFT – ro‘yxatga qo‘shish\n"
-        "/remove MSFT – ro‘yxatdan olib tashlash\n"
-        "/alert AAPL &gt; 200 – narx ogohlantirishi (shuningdek &lt; 180, +5%, -5%)\n"
-        "/alerts – faol ogohlantirishlar\n"
-        "/paper – virtual portfel (simulyatsiya)\n"
-        "/buy AAPL 10 | /sell AAPL 5 – virtual buyruq\n"
-        "/orders – virtual buyruqlaringiz · /cancel ID\n"
-        "/reset – simulyatsiyani qaytadan boshlash\n"
-        "/forgot – parolni tiklash havolasi\n"
-        "/lang en|uz|ko|ru – til\n"
-
+        "Kartani ochish uchun kompaniya nomi yoki tikerni yozing (<code>apple</code>, <code>NVDA</code>), "
+        "ogohlantirish uchun esa <code>AAPL &gt; 200</code>.\n\n"
+        "<b>Bozor</b>\n"
+        "/price AAPL · /market · /movers\n"
+        "/news · /calendar – hisobotlar va dividendlar\n\n"
+        "<b>Sizniki</b>\n"
+        "/watchlist · /add MSFT · /remove MSFT\n"
+        "/alerts · /alert AAPL &gt; 200 (shuningdek &lt; 180, +5%, -5%)\n"
+        "/activity – oxirgi xabarlar va jami sonlar\n"
+        "/ask – AI yordamchidan so‘rash\n\n"
+        "<b>Mashq (virtual pul)</b>\n"
+        "/paper · /buy AAPL 10 · /sell AAPL 5\n"
+        "/orders · /cancel ID · /reset\n\n"
+        "<b>Hisob</b>\n"
+        "/menu · /settings · /lang en|uz|ko|ru\n"
         "/notify_off | /notify_on – e’lonlarni o‘chirish / yoqish\n"
-        "/unlink – ushbu Telegram hisobini uzish\n"
-        "/link KOD – hisobingizni ulash"
+        "/forgot – parolni tiklash havolasi\n"
+        "/link KOD · /unlink"
     ),
-    "linked": "✅ Ulandi! Salom, <b>{name}</b>.\n/price AAPL yoki /help buyrug‘ini sinab ko‘ring.",
+    "linked": "✅ Ulandi! Salom, <b>{name}</b>.\nKompaniya nomini yozing yoki menyuni oching.",
     "link_usage": "Saytdagi 8 belgili kodni yuboring, masalan:\n<code>/link ABCD2345</code>",
     "symbol_usage": "Tikerni yuboring, masalan: <code>/{command} AAPL</code>",
     "alert_usage": (
@@ -233,4 +231,133 @@ MESSAGES: dict[str, str] = {
     'err_paper_conflict': 'Portfelingiz o‘zgardi. Qaytadan urinib ko‘ring.',
     'err_confirm_expired': 'Bu tugmaning muddati tugagan. Qaytadan boshlang.',
     'err_cannot_reset_superadmin': 'Superadmin hisobi uchun emas: server CLI dan foydalaning.',
+    # --- the button menu, screens and buttons ---
+    "tagline": "SIZNING BOZORINGIZ. SIZNING SIGNALINGIZ.",
+    "home_hello": "Salom, <b>{name}</b>.",
+    "home_no_market": "Bozor narxlari hozir mavjud emas.",
+    "home_counts": "Kuzatuvda <b>{watching}</b> · Faol ogohlantirishlar <b>{alerts}</b>",
+    "home_hint": "Kartani ochish uchun kompaniya nomi yoki tikerni yozing.",
+    "about": (
+        "Global Investment &amp; Security o‘rganish uchun bozor ma’lumotlarini ko‘rsatadi. Bu broker emas: bu yerda "
+        "haqiqiy pul bilan hech narsa sotib olinmaydi, sotilmaydi va saqlanmaydi.\n\n"
+        "Narxlar kechiktirilgan. Mashq portfeli faqat virtual puldan foydalanadi. AI yordamchi tushuntiradi va "
+        "xato qilishi mumkin; u bashorat qilmaydi va sotib olish yoki sotishni maslahat bermaydi.\n\n"
+        "Men hech qachon to‘lov, karta raqami yoki saytdagi parolingizni so‘ramayman."
+    ),
+    "slow_down": "Juda tez. Bir necha soniya kutib, qayta urinib ko‘ring.",
+    "saved": "Saqlandi",
+    "bot_description": (
+        "AQSh aksiyalarining kechiktirilgan narxlari, narx ogohlantirishlari, yangiliklar va virtual pulli mashq portfeli.\n\n"
+        "Global Investment & Security hisobingiz bilan ishlaydi. Haqiqiy savdo va depozit yo‘q. "
+        "Ta’limiy ma’lumot, moliyaviy maslahat emas."
+    ),
+    "bot_short_description": "AQSh aksiyalari narxi, ogohlantirishlar va mashq portfeli. Faqat virtual pul.",
+    "nav_market": "📊 Bozor",
+    "nav_movers": "⚡ Harakatlar",
+    "nav_watchlist": "⭐ Kuzatuv",
+    "nav_alerts": "🔔 Ogohlantirishlar",
+    "nav_news": "📰 Yangiliklar",
+    "nav_calendar": "📅 Taqvim",
+    "nav_paper": "🧪 Mashq",
+    "nav_ask": "✦ AI’dan so‘rash",
+    "nav_activity": "🕘 Faollik",
+    "nav_settings": "⚙️ Sozlamalar",
+    "nav_help": "Yordam",
+    "nav_about": "Bot haqida",
+    "btn_home": "◆ Menyu",
+    "btn_refresh": "↻ Yangilash",
+    "btn_back": "‹ Orqaga",
+    "btn_open_home": "◆ Menyuni ochish",
+    "btn_link_account": "Hisobimni ulash",
+    "btn_register": "Hisob yaratish",
+    "btn_open_site": "Saytdagi to‘liq sahifa ↗",
+    "btn_watch": "☆ Kuzatish",
+    "btn_unwatch": "★ Kuzatmaslik",
+    "btn_set_alert": "🔔 Ogohlantirish",
+    "btn_news": "📰 Yangiliklar",
+    "btn_paper_buy": "🧪 Mashq: olish",
+    "btn_paper_sell": "🧪 Mashq: sotish",
+    "btn_orders": "Buyruqlar",
+    "btn_portfolio": "🧪 Portfel",
+    "btn_reset": "Qayta boshlash",
+    "btn_cancel_order": "✖ Bekor qilish #{id}",
+    "btn_language": "🌐 Til",
+    "btn_timezone": "🕒 Vaqt mintaqasi",
+    "btn_forgot": "🔑 Parolni tiklash",
+    "btn_unlink": "Uzish",
+    "btn_end_chat": "Suhbatni tugatish",
+    "set_earnings": "Hisobot eslatmalari",
+    "set_dividends": "Dividend eslatmalari",
+    "set_announcements": "E’lonlar",
+    "card_sessions": "{n} savdo kuni {pct}",
+    "card_52w": "52 haftalik oraliq",
+    "card_cap": "Bozor qiymati",
+    "card_yield": "Dividend daromadi",
+    "card_watching": "★ Kuzatuvda",
+    "card_alerts": "🔔 Faol ogohlantirishlar: {count}",
+    "card_held": "🧪 Mashqdagi aksiyalar: {qty}",
+    "search_title": "Qidiruv",
+    "search_none": "“{query}” bo‘yicha hech narsa topilmadi. Tiker yoki kompaniyaning inglizcha nomini yozing.",
+    "search_pick": "“{query}” bo‘yicha natijalar. Birini tanlang:",
+    "search_too_long": "Kompaniya nomi yoki tikerni yuboring, ko‘pi bilan 50 belgi.",
+    "movers_none": "Hozircha yo‘q.",
+    "movers_note": "{count} ta yirik AQSh aksiyasi orasida bugungi eng katta o‘zgarishlar",
+    "movers_up": "O‘sayotganlar",
+    "movers_down": "Tushayotganlar",
+    "news_none": "Hozircha yangilik yo‘q.",
+    "calendar_empty": "Kuzatayotgan yoki portfelingizdagi aksiyalar bo‘yicha yaqin hisobot yoki dividend yo‘q.",
+    "calendar_more": "Yana {count} tasi saytda.",
+    "calendar_incomplete": "⚠️ Ba’zi sanalar yuklanmadi. Bir daqiqadan so‘ng yangilang.",
+    "cal_earnings": "Moliyaviy hisobot",
+    "cal_ex_dividend": "Eks-dividend sanasi",
+    "cal_dividend_pay": "Dividend to‘lovi",
+    "cal_bmo": "bozor ochilishidan oldin",
+    "cal_amc": "bozor yopilgandan keyin",
+    "cal_dmh": "savdo vaqtida",
+    "activity_alerts": "Ogohlantirishlar: <b>{active}</b> faol, {paused} to‘xtatilgan",
+    "activity_messages": "Siz uchun xabarlar: <b>{count}</b>",
+    "activity_orders": "Mashq buyruqlari: <b>{filled}</b> bajarilgan, {pending} kutilmoqda",
+    "activity_latest": "Oxirgi xabarlar",
+    "activity_none": "Hali hech narsa yo‘q. Ogohlantirish o‘rnating, u ishga tushganda shu yerda ko‘rinadi.",
+    "activity_queued": "navbatda",
+    "activity_failed": "yetkazilmadi",
+    "activity_expired": "muddati o‘tgan",
+    "settings_account": "Hisob: <b>{name}</b>",
+    "settings_language": "Til: {language}",
+    "settings_timezone": "Vaqt mintaqasi: {timezone}",
+    "settings_hint": "Eslatmani yoqish yoki o‘chirish uchun bosing. Narx ogohlantirishlariga ta’sir qilmaydi.",
+    "language_pick": "Bot va sayt uchun tilni tanlang.",
+    "timezone_pick": "Hozir: <b>{timezone}</b>. Boshqa vaqt mintaqalari sayt sozlamalarida.",
+    "alert_pick": "{symbol} hozir <b>{price}</b>. Qaysi darajada xabar beray?",
+    "size_buy": "<b>{symbol}</b> dan nechta aksiya?\nMavjud: {available}\nBoshqa son: <code>/buy {symbol} 7</code>",
+    "size_sell": "<b>{symbol}</b> dan nechta aksiya sotilsin?\nBoshqa son: <code>/sell {symbol} 7</code>",
+    "ask_intro": (
+        "Kompaniya, bozor atamasi yoki kuzatuv ro‘yxatingiz haqida so‘rang. Savolingizni shunchaki yozing.\n\n"
+        "<i>Men tushuntiraman; narxni bashorat qilmayman va nima olish yoki sotishni aytmayman. AI xato qilishi mumkin.</i>"
+    ),
+    "ask_ended": "Suhbat tugadi.",
+    "ask_busy": "Oldingi savolingiz ustida hali ishlayapman.",
+    "ask_footer": "AI javobi, xato bo‘lishi mumkin. Moliyaviy maslahat emas. Bugun qolgan savollar: {remaining}",
+    "err_assistant_disabled": "AI yordamchi hozir mavjud emas.",
+    "err_assistant_rate_limited": "Savollar juda ko‘p. Bir daqiqa kuting.",
+    "err_assistant_daily_limit": "Bugungi savollar tugadi. Ertaga urinib ko‘ring.",
+    "err_assistant_timeout": "Javob juda uzoq cho‘zildi. Qisqaroq savol bering.",
+    "err_assistant_busy": "Yordamchi band. Bir daqiqadan so‘ng urinib ko‘ring.",
+    "err_assistant_unavailable": "Yordamchi hozir javob bera olmaydi. Keyinroq urinib ko‘ring.",
+    "err_assistant_bad_message": "Bu savolni o‘qiy olmadim. Qisqaroq oddiy matn yuboring.",
+    "cmd_menu": "Menyuni ochish",
+    "cmd_movers": "Bugungi eng katta o‘zgarishlar",
+    "cmd_news": "Bozor yangiliklari",
+    "cmd_calendar": "Hisobotlar va dividendlar",
+    "cmd_activity": "Oxirgi xabarlar va jami sonlar",
+    "cmd_settings": "Sozlamalar",
+    "adm_btn_status": "🩺 Holat",
+    "adm_btn_stats": "📈 Bugun",
+    "adm_btn_users": "👥 Foydalanuvchilar",
+    "adm_btn_requests": "📩 So‘rovlar",
+    "adm_btn_invites": "🎟 Takliflar",
+    "adm_btn_audit": "📜 Audit",
+    "adm_btn_lock": "🔒 Yopish",
+    "adm_btn_menu": "‹ Admin",
+    "adm_requests_count": "Kutilayotgan so‘rovlar: {count}",
 }

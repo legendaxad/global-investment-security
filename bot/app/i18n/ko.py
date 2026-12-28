@@ -1,37 +1,36 @@
-"""Korean messages. Missing keys fall back to English."""
+"""Korean messages. Must have every key in en.py."""
 
 MESSAGES: dict[str, str] = {
     "lang_name": "한국어",
     "welcome": (
-        "👋 <b>Global Investment &amp; Security에 오신 것을 환영합니다!</b>\n\n"
-        "미국 주식의 지연 시세, 관심 종목, 가격 알림을 보여 드립니다. "
-        "실제 거래는 없습니다. 가상 머니 시뮬레이터만 제공합니다. 입금, 상품, 실제 돈은 절대 없습니다.\n\n"
-        "<b>계정 연결</b>\n"
+        "텔레그램에서 만나는 <b>Global Investment &amp; Security</b>: 미국 주식 지연 시세, 알림, 뉴스, "
+        "그리고 가상 머니 연습 포트폴리오.\n\n"
+        "실제 거래, 입금, 상품은 절대 없습니다.\n\n"
+        "<b>두 단계로 시작하기</b>\n"
         "1. 웹사이트에 로그인한 뒤 설정 → 텔레그램을 여세요.\n"
-        "2. “텔레그램 연결”을 눌러 링크를 열거나 <code>/link 코드</code>를 보내 주세요.\n\n"
-        "전체 명령어는 /help 를 보내 주세요."
+        "2. “텔레그램 연결”을 눌러 링크를 열거나 <code>/link 코드</code>를 보내 주세요."
     ),
     "help": (
-        "<b>명령어</b>\n"
-        "/price AAPL – 시세와 오늘의 등락\n"
-        "/market – 미국 시장 개요 (SPY, QQQ, DIA)\n"
-        "/watchlist – 관심 종목\n"
-        "/add MSFT – 관심 종목에 추가\n"
-        "/remove MSFT – 관심 종목에서 삭제\n"
-        "/alert AAPL &gt; 200 – 가격 알림 (&lt; 180, +5%, -5%도 가능)\n"
-        "/alerts – 활성 알림\n"
-        "/paper – 가상 포트폴리오 (시뮬레이션)\n"
-        "/buy AAPL 10 | /sell AAPL 5 – 가상 주문\n"
-        "/orders – 가상 주문 내역 · /cancel ID\n"
-        "/reset – 시뮬레이션 다시 시작\n"
-        "/forgot – 비밀번호 재설정 링크\n"
-        "/lang en|uz|ko|ru – 언어\n"
-
+        "회사 이름이나 종목 코드(<code>apple</code>, <code>NVDA</code>)를 입력하면 종목 카드가 열리고, "
+        "<code>AAPL &gt; 200</code> 처럼 입력하면 알림이 설정됩니다.\n\n"
+        "<b>시장</b>\n"
+        "/price AAPL · /market · /movers\n"
+        "/news · /calendar – 실적과 배당\n\n"
+        "<b>내 정보</b>\n"
+        "/watchlist · /add MSFT · /remove MSFT\n"
+        "/alerts · /alert AAPL &gt; 200 (&lt; 180, +5%, -5%도 가능)\n"
+        "/activity – 최근 메시지와 합계\n"
+        "/ask – AI 도우미에게 질문\n\n"
+        "<b>연습 (가상 머니)</b>\n"
+        "/paper · /buy AAPL 10 · /sell AAPL 5\n"
+        "/orders · /cancel ID · /reset\n\n"
+        "<b>계정</b>\n"
+        "/menu · /settings · /lang en|uz|ko|ru\n"
         "/notify_off | /notify_on – 공지 끄기 / 켜기\n"
-        "/unlink – 이 텔레그램 계정 연결 해제\n"
-        "/link 코드 – 계정 연결"
+        "/forgot – 비밀번호 재설정 링크\n"
+        "/link 코드 · /unlink"
     ),
-    "linked": "✅ 연결되었습니다! 안녕하세요, <b>{name}</b>님.\n/price AAPL 또는 /help 를 사용해 보세요.",
+    "linked": "✅ 연결되었습니다! 안녕하세요, <b>{name}</b>님.\n회사 이름을 입력하거나 메뉴를 열어 보세요.",
     "link_usage": "웹사이트의 8자리 코드를 보내 주세요. 예:\n<code>/link ABCD2345</code>",
     "symbol_usage": "종목 코드를 보내 주세요. 예: <code>/{command} AAPL</code>",
     "alert_usage": (
@@ -161,4 +160,198 @@ MESSAGES: dict[str, str] = {
     'err_paper_conflict': '포트폴리오가 변경되었습니다. 다시 시도하세요.',
     'err_confirm_expired': '이 버튼은 만료되었습니다. 다시 시작하세요.',
     'err_cannot_reset_superadmin': '슈퍼관리자 계정에는 사용할 수 없습니다. 서버 CLI를 사용하세요.',
+    # --- the button menu, screens and buttons ---
+    "tagline": "당신의 시장. 당신의 시그널.",
+    "home_hello": "안녕하세요, <b>{name}</b>님.",
+    "home_no_market": "지금은 시장 시세를 가져올 수 없습니다.",
+    "home_counts": "관심 종목 <b>{watching}</b> · 활성 알림 <b>{alerts}</b>",
+    "home_hint": "회사 이름이나 종목 코드를 입력하면 종목 카드가 열립니다.",
+    "about": (
+        "Global Investment &amp; Security는 학습용 시장 정보를 보여 줍니다. 증권사가 아니며, 실제 돈으로 사고팔거나 "
+        "보관하는 기능은 없습니다.\n\n"
+        "시세는 지연됩니다. 연습 포트폴리오는 가상 머니만 사용합니다. AI 도우미는 설명을 제공하며 틀릴 수 있습니다. "
+        "가격을 예측하거나 매수·매도를 권하지 않습니다.\n\n"
+        "결제, 카드 번호, 웹사이트 비밀번호를 절대 요구하지 않습니다."
+    ),
+    "slow_down": "너무 빠릅니다. 몇 초 뒤에 다시 시도해 주세요.",
+    "saved": "저장했습니다",
+    "bot_description": (
+        "미국 주식 지연 시세, 가격 알림, 뉴스, 가상 머니 연습 포트폴리오.\n\n"
+        "Global Investment & Security 계정과 함께 사용합니다. 실제 거래와 입금은 없습니다. "
+        "교육용 정보이며 투자 조언이 아닙니다."
+    ),
+    "bot_short_description": "미국 주식 시세, 알림, 연습 포트폴리오. 가상 머니만 사용합니다.",
+    "nav_market": "📊 시장",
+    "nav_movers": "⚡ 급등락",
+    "nav_watchlist": "⭐ 관심 종목",
+    "nav_alerts": "🔔 알림",
+    "nav_news": "📰 뉴스",
+    "nav_calendar": "📅 캘린더",
+    "nav_paper": "🧪 연습",
+    "nav_ask": "✦ AI에게 질문",
+    "nav_activity": "🕘 활동",
+    "nav_settings": "⚙️ 설정",
+    "nav_help": "도움말",
+    "nav_about": "소개",
+    "btn_home": "◆ 메뉴",
+    "btn_refresh": "↻ 새로고침",
+    "btn_back": "‹ 뒤로",
+    "btn_open_home": "◆ 메뉴 열기",
+    "btn_link_account": "내 계정 연결",
+    "btn_register": "계정 만들기",
+    "btn_open_site": "웹사이트에서 자세히 보기 ↗",
+    "btn_watch": "☆ 관심 등록",
+    "btn_unwatch": "★ 관심 해제",
+    "btn_set_alert": "🔔 알림 설정",
+    "btn_news": "📰 뉴스",
+    "btn_paper_buy": "🧪 연습 매수",
+    "btn_paper_sell": "🧪 연습 매도",
+    "btn_orders": "주문",
+    "btn_portfolio": "🧪 포트폴리오",
+    "btn_reset": "다시 시작",
+    "btn_cancel_order": "✖ 취소 #{id}",
+    "btn_language": "🌐 언어",
+    "btn_timezone": "🕒 시간대",
+    "btn_forgot": "🔑 비밀번호 재설정",
+    "btn_unlink": "연결 해제",
+    "btn_end_chat": "대화 종료",
+    "set_earnings": "실적 발표 알림",
+    "set_dividends": "배당 알림",
+    "set_announcements": "공지",
+    "card_sessions": "{n}거래일 {pct}",
+    "card_52w": "52주 범위",
+    "card_cap": "시가총액",
+    "card_yield": "배당수익률",
+    "card_watching": "★ 관심 종목",
+    "card_alerts": "🔔 활성 알림: {count}",
+    "card_held": "🧪 연습 보유: {qty}주",
+    "search_title": "검색",
+    "search_none": "“{query}” 검색 결과가 없습니다. 종목 코드나 영문 회사 이름을 입력해 보세요.",
+    "search_pick": "“{query}” 검색 결과입니다. 하나를 선택하세요:",
+    "search_too_long": "회사 이름이나 종목 코드를 50자 이내로 보내 주세요.",
+    "movers_none": "지금은 없습니다.",
+    "movers_note": "미국 대형주 {count}개 중 오늘 가장 크게 움직인 종목",
+    "movers_up": "상승",
+    "movers_down": "하락",
+    "news_none": "지금은 뉴스가 없습니다.",
+    "calendar_empty": "관심 종목이나 보유 종목의 예정된 실적 발표 또는 배당이 없습니다.",
+    "calendar_more": "웹사이트에서 {count}건 더 볼 수 있습니다.",
+    "calendar_incomplete": "⚠️ 일부 날짜를 불러오지 못했습니다. 1분 후 새로고침해 주세요.",
+    "cal_earnings": "실적 발표",
+    "cal_ex_dividend": "배당락일",
+    "cal_dividend_pay": "배당 지급",
+    "cal_bmo": "개장 전",
+    "cal_amc": "마감 후",
+    "cal_dmh": "장중",
+    "activity_alerts": "알림: 활성 <b>{active}</b>, 일시정지 {paused}",
+    "activity_messages": "내 메시지: <b>{count}</b>",
+    "activity_orders": "연습 주문: 체결 <b>{filled}</b>, 대기 {pending}",
+    "activity_latest": "최근 메시지",
+    "activity_none": "아직 없습니다. 알림을 설정하면 조건이 충족될 때 여기에 표시됩니다.",
+    "activity_queued": "대기 중",
+    "activity_failed": "전송 실패",
+    "activity_expired": "만료됨",
+    "settings_account": "계정: <b>{name}</b>",
+    "settings_language": "언어: {language}",
+    "settings_timezone": "시간대: {timezone}",
+    "settings_hint": "알림 항목을 눌러 켜거나 끄세요. 가격 알림에는 영향이 없습니다.",
+    "language_pick": "봇과 웹사이트에서 사용할 언어를 선택하세요.",
+    "timezone_pick": "현재: <b>{timezone}</b>. 다른 시간대는 웹사이트 설정에서 선택할 수 있습니다.",
+    "alert_pick": "{symbol} 현재 가격은 <b>{price}</b>입니다. 언제 알려 드릴까요?",
+    "size_buy": "<b>{symbol}</b> 몇 주를 매수할까요?\n사용 가능: {available}\n다른 수량: <code>/buy {symbol} 7</code>",
+    "size_sell": "<b>{symbol}</b> 몇 주를 매도할까요?\n다른 수량: <code>/sell {symbol} 7</code>",
+    "ask_intro": (
+        "회사, 시장 용어, 관심 종목에 대해 물어보세요. 질문을 그냥 입력하면 됩니다.\n\n"
+        "<i>설명은 해 드리지만 가격 예측이나 매수·매도 추천은 하지 않습니다. AI는 틀릴 수 있습니다.</i>"
+    ),
+    "ask_ended": "대화를 종료했습니다.",
+    "ask_busy": "아직 이전 질문에 답하는 중입니다.",
+    "ask_footer": "AI 답변은 틀릴 수 있으며 투자 조언이 아닙니다. 오늘 남은 질문: {remaining}",
+    "err_assistant_disabled": "지금은 AI 도우미를 사용할 수 없습니다.",
+    "err_assistant_rate_limited": "질문이 너무 많습니다. 1분만 기다려 주세요.",
+    "err_assistant_daily_limit": "오늘의 질문을 모두 사용했습니다. 내일 다시 시도해 주세요.",
+    "err_assistant_timeout": "시간이 너무 오래 걸렸습니다. 더 짧게 질문해 주세요.",
+    "err_assistant_busy": "도우미가 바쁩니다. 1분 후 다시 시도해 주세요.",
+    "err_assistant_unavailable": "지금은 도우미가 답할 수 없습니다. 나중에 다시 시도해 주세요.",
+    "err_assistant_bad_message": "질문을 읽을 수 없습니다. 더 짧은 일반 텍스트로 보내 주세요.",
+    "cmd_menu": "메뉴 열기",
+    "cmd_movers": "오늘의 급등락 종목",
+    "cmd_news": "시장 뉴스",
+    "cmd_calendar": "실적과 배당 일정",
+    "cmd_activity": "최근 메시지와 합계",
+    "cmd_settings": "설정",
+    # --- superadmin ---
+    "adm_btn_status": "🩺 상태",
+    "adm_btn_stats": "📈 오늘",
+    "adm_btn_users": "👥 사용자",
+    "adm_btn_requests": "📩 요청",
+    "adm_btn_invites": "🎟 초대",
+    "adm_btn_audit": "📜 감사 로그",
+    "adm_btn_lock": "🔒 잠금",
+    "adm_btn_menu": "‹ 관리자",
+    "adm_requests_count": "대기 중인 요청: {count}",
+    "adm_ask_totp": "🔐 현재 6자리 2FA 코드를 보내 주세요. 메시지는 바로 삭제합니다.",
+    "adm_ask_password": "🔐 관리자 비밀번호를 보내 주세요. 메시지는 바로 삭제합니다.",
+    "adm_unlocked": "🔓 관리자 모드가 {minutes}분 동안 열렸습니다.\n\n{commands}",
+    "adm_already": "🔓 관리자 모드가 열려 있습니다 ({minutes}분 남음).\n\n{commands}",
+    "adm_commands": (
+        "/status – 상태 요약\n/invite [일수] [메모] – 새 초대 링크\n/invites – 사용되지 않은 초대\n"
+        "/revoke ID – 초대 취소\n/requests – 대기 중인 가입 요청\n/lock – 지금 잠그기\n/stats – 오늘의 수치\n"
+        "/users – 전체 사용자\n/user EMAIL – 사용자 한 명과 작업\n/audit – 최근 감사 로그\n/broadcast 내용 – 사용자에게 공지"
+    ),
+    "adm_wrong": "❌ 코드가 틀렸습니다. 다시 보내거나 /admin 으로 처음부터 시작하세요.",
+    "adm_lockout": "⛔ 잘못된 코드가 너무 많아 관리자 모드가 {minutes}분 동안 잠겼습니다.",
+    "adm_locked": "🔒 잠겨 있습니다. /admin 을 보내 여세요.",
+    "adm_need_2fa": "먼저 웹사이트에서 2FA를 켜세요 (설정 → 2단계 인증).",
+    "adm_need_password": "관리자 비밀번호가 없습니다. 서버에서 scripts/admin.sh set-password 로 설정하세요.",
+    "adm_lock_done": "🔒 관리자 모드를 잠갔습니다.",
+    "adm_invite_usage": "사용법: <code>/invite [일수 1-90] [메모]</code>, 예: <code>/invite 7 Dana</code>",
+    "adm_invite_created": "🎟 초대 (1회용, {expiry}):\n{link}\n\n이 메시지를 받을 사람에게 전달하세요.",
+    "adm_expires_days": "{days}일 동안 유효",
+    "adm_no_expiry": "만료 없음",
+    "adm_invites_none": "사용되지 않은 초대가 없습니다.",
+    "adm_invites_title": "<b>사용되지 않은 초대</b> (취소: /revoke ID)",
+    "adm_revoke_usage": "사용법: <code>/revoke ID</code> (/invites 에 표시된 앞 8자리)",
+    "adm_revoked": "초대 {id} 취소됨.",
+    "adm_invite_gone": "해당 ID의 사용되지 않은 초대가 없습니다.",
+    "adm_requests_none": "대기 중인 가입 요청이 없습니다.",
+    "adm_request": "📩 <b>{name}</b> ({email}){tg}{account}\n{reason}",
+    "adm_has_account": "\n⚠️ 이 이메일로 만든 계정이 이미 있습니다",
+    "adm_approved": "✅ 승인됨: {name}",
+    "adm_approved_link": "🎟 {name} 초대 (1회용, 14일):\n{link}\n\n이 메시지를 전달하세요.",
+    "adm_rejected": "❌ 거절됨: {name}",
+    "adm_request_done": "이미 처리되었습니다.",
+    "btn_approve": "승인",
+    "btn_reject": "거절",
+    "adm_users_title": "<b>사용자</b> ({total}) · {page}/{pages}쪽",
+    "adm_last_login": "마지막 로그인",
+    "adm_user_usage": "사용법: <code>/user email@example.com</code>",
+    "adm_user": "👤 <b>{email}</b>\n{name} · {status} · {role}\n가입 {created}\n마지막 로그인 {last_login}\n2FA {two_fa} · 텔레그램 {telegram} · 공지 {announcements} · {language}\n세션 {sessions} · 알림 {alerts} · 관심 목록 {watchlists}",
+    "adm_active": "활성",
+    "adm_disabled": "비활성",
+    "adm_yes": "예",
+    "adm_no": "아니요",
+    "adm_user_not_found": "해당 이메일의 계정이 없습니다.",
+    "adm_not_self": "슈퍼관리자 본인 계정에는 사용할 수 없습니다 (서버 CLI를 사용하세요).",
+    "adm_confirm_expired": "버튼이 만료되었습니다. 처음부터 다시 시작하세요.",
+    "adm_confirm_disable": "<b>{email}</b> 계정을 비활성화할까요? 모든 기기에서 로그아웃되고 로그인할 수 없습니다. ({minutes}분 동안 유효)",
+    "adm_confirm_enable": "<b>{email}</b> 계정을 다시 활성화할까요? ({minutes}분 동안 유효)",
+    "adm_confirm_revoke": "<b>{email}</b> 계정을 모든 세션에서 로그아웃할까요? ({minutes}분 동안 유효)",
+    "adm_confirm_reset": "<b>{email}</b> 계정의 1회용 비밀번호 재설정 링크를 만들까요? 이전 링크는 작동하지 않게 됩니다. ({minutes}분 동안 유효)",
+    "adm_done_disable": "⛔ 비활성화됨: {email}",
+    "adm_done_enable": "✅ 활성화됨: {email}",
+    "adm_done_revoke": "🚪 {email}: 세션 {count}개 종료됨.",
+    "adm_done_reset": "🔑 {email} 재설정 링크 (1회용, {expires}까지):\n{link}\n\n직접 전달하세요. 링크가 있는 사람은 누구나 비밀번호를 설정할 수 있습니다.",
+    "adm_audit_title": "<b>감사 로그</b> (최근 15건)",
+    "adm_audit_none": "아직 감사 로그가 없습니다.",
+    "adm_broadcast_usage": "사용법: <code>/broadcast 내용</code>\n공지를 끄지 않은 연결된 사용자에게 전송됩니다. 먼저 미리보기를 보여 드립니다.",
+    "adm_broadcast_preview": "📢 <b>미리보기</b>, {count}명에게 전송 ({minutes}분 동안 유효):\n\n{text}",
+    "adm_broadcast_queued": "📢 {count}명에게 보낼 공지를 대기열에 넣었습니다. 몇 분에 걸쳐 전송됩니다.",
+    "adm_broadcast_limit": "오늘 공지가 너무 많습니다. 내일 다시 시도하세요.",
+    "adm_broadcast_too_long": "너무 깁니다 (최대 1000자).",
+    "btn_disable": "⛔ 비활성화",
+    "btn_enable": "✅ 활성화",
+    "btn_revoke_sessions": "🚪 세션 종료",
+    "btn_reset_link": "🔑 재설정 링크",
+    "btn_confirm": "✅ 확인",
 }

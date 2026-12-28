@@ -1,27 +1,17 @@
-"""/watchlist (with Price / Remove buttons), /add SYMBOL, /remove SYMBOL."""
+"""/add SYMBOL, /remove SYMBOL and the watchlist's buttons (the list itself: app.handlers.home)."""
 
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject
-from aiogram.types import CallbackQuery, Message, User
+from aiogram.types import CallbackQuery, Message
 
 from app.api_client import BackendClient
-from app.formatting import added_message, plain, price_message, removed_message, watchlist_message
+from app.formatting import added_message, plain, price_message, removed_message
+from app.handlers import home
 from app.handlers.common import lang_tz, private_router, telegram_lang
 from app.i18n import t
-from app.keyboards import WatchCb, watchlist_keyboard
+from app.keyboards import NavCb, StockCb, WatchCb, home_only
 from app.parsing import parse_symbol
-
-
-async def _render(api: BackendClient, user: User) -> tuple[str, object, str]:
-    result = await api.watchlist(user.id)
-    lang, _ = lang_tz(result, user)
-    return watchlist_message(result.data, lang), watchlist_keyboard(result.data, lang), lang
-
-
-async def show(message: Message, api: BackendClient) -> None:
-    assert message.from_user is not None
-    text, keyboard, _ = await _render(api, message.from_user)
-    await message.answer(text, reply_markup=keyboard)  # type: ignore[arg-type]
+from app.site import SiteInfo
 
 
 async def add_or_remove(message: Message, command: CommandObject, api: BackendClient) -> None:
@@ -34,14 +24,18 @@ async def add_or_remove(message: Message, command: CommandObject, api: BackendCl
     if command.command == "add":
         added = await api.add_to_watchlist(user.id, symbol)
         lang, _ = lang_tz(added, user)
-        await message.answer(added_message(added.data.symbol, added.data.name, lang))
+        text = added_message(added.data.symbol, added.data.name, lang)
     else:
         removed = await api.remove_from_watchlist(user.id, symbol)
         lang, _ = lang_tz(removed, user)
-        await message.answer(removed_message(symbol, lang))
+        text = removed_message(symbol, lang)
+    keyboard = home_only(lang, (f"📈 {symbol}", StockCb(action="new", symbol=symbol)),
+                         (t(lang, "nav_watchlist"), NavCb(page="watchlist")))
+    await message.answer(text, reply_markup=keyboard)
 
 
 async def on_price(callback: CallbackQuery, callback_data: WatchCb, api: BackendClient) -> None:
+    """The Price button of older lists still in the chat (new ones open the stock card)."""
     result = await api.quote(callback.from_user.id, callback_data.symbol)
     lang, tz = lang_tz(result, callback.from_user)
     if isinstance(callback.message, Message):
@@ -49,18 +43,15 @@ async def on_price(callback: CallbackQuery, callback_data: WatchCb, api: Backend
     await callback.answer()
 
 
-async def on_remove(callback: CallbackQuery, callback_data: WatchCb, api: BackendClient) -> None:
+async def on_remove(callback: CallbackQuery, callback_data: WatchCb, api: BackendClient, site: SiteInfo) -> None:
     removed = await api.remove_from_watchlist(callback.from_user.id, callback_data.symbol)
     lang, _ = lang_tz(removed, callback.from_user)
-    if isinstance(callback.message, Message):
-        text, keyboard, _ = await _render(api, callback.from_user)
-        await callback.message.edit_text(text, reply_markup=keyboard)  # type: ignore[arg-type]
+    await home.update(callback, "watchlist", api, site)
     await callback.answer(plain(removed_message(callback_data.symbol, lang)))
 
 
 def build_router() -> Router:
     router = private_router("watchlist")
-    router.message.register(show, Command("watchlist"))
     router.message.register(add_or_remove, Command("add", "remove"))
     router.callback_query.register(on_price, WatchCb.filter(F.action == "price"))
     router.callback_query.register(on_remove, WatchCb.filter(F.action == "remove"))
