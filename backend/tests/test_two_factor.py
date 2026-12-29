@@ -1,7 +1,7 @@
 """TOTP two-factor authentication: setup, verify, login flow, replay, recovery codes, limits."""
 
 import re
-import time
+from types import SimpleNamespace
 
 import pyotp
 import pytest
@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import create_access_token, create_mfa_token
 from app.models import AuditEvent, AuditLog, RecoveryCode, Session, User
+from app.services import two_factor
 from app.services.two_factor import decrypt_secret
 from tests.conftest import PASSWORD, login_user, register_user
 
@@ -20,9 +21,20 @@ EMAIL = "alice@example.com"
 RECOVERY_FORMAT = re.compile(r"^[A-Z2-9]{4}-[A-Z2-9]{4}$")
 
 
+# The middle of a 30-second TOTP step. The tests and the server read this one clock, so a
+# test can't build a code in one step while the server checks it in the next (that made
+# code_at(secret, -1) fall outside the window now and then, and failed CI on Dec 28).
+FROZEN_NOW = 1_800_000_015.0
+
+
+@pytest.fixture(autouse=True)
+def frozen_totp_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(two_factor, "time", SimpleNamespace(time=lambda: FROZEN_NOW))
+
+
 def code_at(secret: str, steps_ahead: int = 0) -> str:
     """A TOTP code for the current step + steps_ahead (valid_window=1 accepts +-1)."""
-    return pyotp.TOTP(secret).at(time.time() + 30 * steps_ahead)
+    return pyotp.TOTP(secret).at(FROZEN_NOW + 30 * steps_ahead)
 
 
 def bearer(token: str) -> dict[str, str]:
@@ -209,7 +221,8 @@ async def test_disable_needs_password_and_code_and_revokes_other_sessions(
     current = await login_user(client)  # this browser
     headers = bearer(current["access_token"])
     secret = (await client.post(f"{AUTH}/2fa/setup", headers=headers)).json()["secret"]
-    await client.post(f"{AUTH}/2fa/verify", json={"code": code_at(secret, -1)}, headers=headers)
+    verify = await client.post(f"{AUTH}/2fa/verify", json={"code": code_at(secret, -1)}, headers=headers)
+    assert verify.status_code == 200, verify.text
 
     bad_pw = await client.post(f"{AUTH}/2fa/disable", json={"password": "wrong-password!", "code": code_at(secret)}, headers=headers)
     assert bad_pw.status_code == 401
